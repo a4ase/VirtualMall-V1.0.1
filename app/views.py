@@ -1099,13 +1099,8 @@ def place_order(request):
                     if quantity < 1:
                         raise ValueError()
 
-                    product = Product.objects.select_for_update().select_related(
-                        'vendor'
-                    ).get(
-                        id=product_id,
-                        status='active'
-                    )
-
+                    product = Product.objects.select_for_update(of=('self',)).select_related('vendor').get(id=product_id,status='active')
+                    
                 except (Product.DoesNotExist, ValueError, TypeError):
                     raise ValueError(
                         'One or more products are unavailable.'

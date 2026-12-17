@@ -6217,134 +6217,255 @@ def add_payout(request, vendor_id):
 
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-
     vendor = get_object_or_404(Vendor_db, id=vendor_id)
 
-    from decimal import Decimal, InvalidOperation
-    from django.db import transaction
+    try:
+        year = int(request.POST.get('year', 0))
+        month = int(request.POST.get('month', 0))
+    except (ValueError, TypeError):
+        messages.error(request, 'Invalid settlement month.')
+        return redirect('vendor_payouts', vendor_id=vendor.id)
 
-    amount_value = request.POST.get('amount', '').strip()
+    detail_url = 'vendor_payout_month_detail'
+
+    def back_to_month():
+        return redirect(
+            detail_url,
+            vendor_id=vendor.id,
+            year=year,
+            month=month
+        )
+
+    # Validate month
+    if month < 1 or month > 12 or year < 2000 or year > 2100:
+        messages.error(request, 'Invalid settlement month.')
+        return redirect('vendor_payouts', vendor_id=vendor.id)
+
+    # Only allow payout during 1st to 4th of the following month
+    today = timezone.localdate()
+
+    if month == 12:
+        release_year = year + 1
+        release_month = 1
+    else:
+        release_year = year
+        release_month = month + 1
+
+    if (
+        today.year != release_year
+        or today.month != release_month
+        or today.day > 4
+    ):
+        messages.error(
+            request,
+            'Payout is allowed only from the 1st to 4th '
+            'of the following month.'
+        )
+        return back_to_month()
+
+    # Mandatory verification
+    if request.POST.get('verified_monthly_settlement') != '1':
+        messages.error(
+            request,
+            'Please verify the monthly settlement before payout.'
+        )
+        return back_to_month()
+
     method = request.POST.get('method', '').strip()
-    txn_ref = request.POST.get('transaction_ref', '').strip()
+    transaction_ref = request.POST.get('transaction_ref', '').strip()
     note = request.POST.get('note', '').strip()
+    attachment = request.FILES.get('attachment')
 
-    # VALIDATE AMOUNT
-    try:
-        amount = Decimal(amount_value)
-
-        if not amount.is_finite():
-            raise InvalidOperation
-
-    except (InvalidOperation, ValueError):
-        messages.error(request, 'Please enter a valid payout amount.')
-        return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-
-    if amount <= 0:
-        messages.error(request, 'Amount must be greater than zero.')
-        return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-
-    if amount.as_tuple().exponent < -2 or amount >= Decimal('10000000000'):
-        messages.error(
-            request,
-            'Amount must have a maximum of 2 decimal places.'
-        )
-        return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-
-    # VALIDATE PAYMENT METHOD
-    valid_methods = dict(PayoutHistory.METHOD_CHOICES)
-
-    if method not in valid_methods:
+    if method not in dict(PayoutHistory.METHOD_CHOICES):
         messages.error(request, 'Please select a valid payment method.')
-        return redirect('vendor_wallet_detail', vendor_id=vendor_id)
+        return back_to_month()
 
-    # VALIDATE TRANSACTION REFERENCE
-    if not txn_ref:
-        messages.error(
-            request,
-            'Transaction reference / UTR is required.'
-        )
-        return redirect('vendor_wallet_detail', vendor_id=vendor_id)
+    if not transaction_ref:
+        messages.error(request, 'Transaction reference is required.')
+        return back_to_month()
+
+    # Month date range
+    month_start = date(year, month, 1)
+
+    if month == 12:
+        next_month = date(year + 1, 1, 1)
+    else:
+        next_month = date(year, month + 1, 1)
+
+    start_dt = timezone.make_aware(
+        datetime.combine(month_start, time.min)
+    )
+
+    end_dt = timezone.make_aware(
+        datetime.combine(next_month, time.min)
+    )
+
+    zero = Decimal('0.00')
 
     try:
-
         with transaction.atomic():
 
             wallet, _ = VendorWallet.objects.get_or_create(
                 vendor=vendor
             )
 
-            # LOCK WALLET
             wallet = VendorWallet.objects.select_for_update().get(
-                id=wallet.id
+                pk=wallet.pk
             )
 
-            # LOCK PENDING BANNER CHARGES
-            pending_banners = list(
-                Banner_db.objects.select_for_update().filter(
-                    vendor=vendor,
-                    status='approved',
-                    payment_status='pending',
-                    admin_payment_amount__gt=0
-                ).order_by('id')
-            )
+            # Prevent duplicate payout for the same settlement month
+            existing_payout = wallet.payouts.filter(
+                settlement_year=year,
+                settlement_month=month
+            ).exists()
 
-            # REFRESH BALANCE INCLUDING BANNER CHARGES
-            refresh_vendor_wallet(wallet)
-
-            # CHECK AVAILABLE BALANCE
-            if amount > wallet.available_balance:
-
+            if existing_payout:
                 messages.error(
                     request,
-                    f'Payout amount ₹{amount:.2f} exceeds available '
-                    f'balance ₹{wallet.available_balance:.2f}.'
+                    'Payout has already been released for this month. '
+                    'Only one payout is allowed per month.'
                 )
+                return back_to_month()
 
-                return redirect(
-                    'vendor_wallet_detail',
-                    vendor_id=vendor_id
-                )
-
-            # CREATE PAYOUT
-            PayoutHistory.objects.create(
-                wallet=wallet,
-                amount=amount,
-                method=method,
-                transaction_ref=txn_ref,
-                note=note,
-                paid_by=request.user,
+            # PRODUCT ORDERS
+            orders = Order_db.objects.filter(
+                vendor=vendor,
+                order_type='vendor',
+                payment_status='paid',
+                order_status='delivered',
+                created_at__gte=start_dt,
+                created_at__lt=end_dt
             )
 
-            # SETTLE BANNER CHARGES
-            for banner in pending_banners:
+            product_earnings = (
+                orders.aggregate(total=Sum('vendor_amount'))['total']
+                or zero
+            )
 
-                banner.payment_status = 'paid'
+            # SERVICE BOOKINGS
+            bookings = ServiceBooking_db.objects.filter(
+                vendor=vendor,
+                booking_source='vendor',
+                booking_status='completed',
+                payment_status='paid',
+                completed_at__gte=start_dt,
+                completed_at__lt=end_dt
+            )
 
-                banner.save(update_fields=[
-                    'payment_status',
-                    'updated_at'
-                ])
+            service_earnings = (
+                bookings.aggregate(total=Sum('vendor_amount'))['total']
+                or zero
+            )
 
-            # REFRESH WALLET AFTER PAYOUT
-            refresh_vendor_wallet(wallet)
+            vendor_earnings = product_earnings + service_earnings
 
-        messages.success(
-            request,
-            f'Payout of ₹{amount:.2f} recorded successfully. '
-            f'Banner charges have also been settled.'
-        )
+            # BANNER CHARGES
+            banners = Banner_db.objects.filter(
+                vendor=vendor,
+                status='approved',
+                payment_status__in=['pending', 'paid'],
+                admin_payment_amount__gt=0,
+                created_at__gte=start_dt,
+                created_at__lt=end_dt
+            )
 
-    except Exception:
-        messages.error(
-            request,
-            'Unable to record payout. Please try again.'
-        )
+            banner_charges = (
+                banners.aggregate(
+                    total=Sum('admin_payment_amount')
+                )['total'] or zero
+            )
 
-    return redirect(
-        'vendor_wallet_detail',
-        vendor_id=vendor_id
-    )
+            # Previous payouts for this month
+            total_paid = (
+                wallet.payouts.filter(
+                    settlement_year=year,
+                    settlement_month=month
+                ).aggregate(total=Sum('amount'))['total']
+                or zero
+            )
 
+            # Full monthly payable amount
+            full_payable = vendor_earnings - banner_charges - total_paid
+
+            if full_payable <= zero:
+                messages.error(
+                    request,
+                    'No payable amount available for this month.'
+                )
+                return back_to_month()
+
+            # Validate submitted amount
+            try:
+                submitted_amount = Decimal(
+                    request.POST.get('amount', '').strip()
+                )
+            except (InvalidOperation, ValueError, TypeError):
+                messages.error(request, 'Invalid payout amount.')
+                return back_to_month()
+
+            # No partial payout or excess payout
+            if submitted_amount != full_payable:
+                messages.error(
+                    request,
+                    f'Only the full monthly payable amount '
+                    f'₹{full_payable:.2f} can be released.'
+                )
+                return back_to_month()
+
+            if submitted_amount <= zero:
+                messages.error(request, 'Invalid payout amount.')
+                return back_to_month()
+
+            # Validate attachment
+            if attachment:
+                temp_payout = PayoutHistory(
+                    wallet=wallet,
+                    amount=submitted_amount,
+                    method=method,
+                    attachment=attachment
+                )
+
+                temp_payout.full_clean(
+                    exclude=[
+                        'reference',
+                        'transaction_ref',
+                        'note',
+                        'paid_by',
+                        'settlement_year',
+                        'settlement_month'
+                    ]
+                )
+
+            # Create one full monthly payout
+            payout = PayoutHistory(
+                wallet=wallet,
+                amount=full_payable,
+                method=method,
+                transaction_ref=transaction_ref,
+                note=note,
+                attachment=attachment,
+                paid_by=request.user,
+                settlement_year=year,
+                settlement_month=month
+            )
+
+            payout.save()
+
+            messages.success(
+                request,
+                f'Full monthly payout of ₹{full_payable:.2f} '
+                f'released successfully.'
+            )
+
+            return back_to_month()
+
+    except ValidationError as e:
+        messages.error(request, ' '.join(e.messages))
+        return back_to_month()
+
+    except Exception as e:
+        messages.error(request, f'Payout failed: {str(e)}')
+        return back_to_month()
 
 @login_required(login_url='superadmin_login')
 @require_POST
@@ -12167,3 +12288,271 @@ def admin_quotation_convert_to_order(request, quotation_id):
     )
 
     return redirect('order_detail', id=order.id)
+
+@login_required(login_url='superadmin_login')
+def vendor_payouts(request, vendor_id):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    from decimal import Decimal
+    from datetime import date
+    import calendar
+    from django.db.models import Sum
+    from django.utils import timezone
+
+    vendor = get_object_or_404(Vendor_db.objects.select_related('plan'), id=vendor_id)
+    wallet, _ = VendorWallet.objects.get_or_create(vendor=vendor)
+
+    zero = Decimal('0.00')
+    monthly = {}
+
+    def get_month(year, month):
+        key = (year, month)
+        if key not in monthly:
+            monthly[key] = {
+                'year': year,
+                'month': month,
+                'month_name': calendar.month_name[month],
+                'total_sales': zero,
+                'admin_commission': zero,
+                'vendor_earnings': zero,
+                'banner_charges': zero,
+                'total_paid': zero,
+                'final_payable': zero,
+                'transaction_count': 0,
+                'payout_count': 0,
+                'is_released': False,
+            }
+        return monthly[key]
+
+    # PRODUCT ORDERS
+    orders = Order_db.objects.filter(
+        vendor=vendor,
+        order_type='vendor',
+        payment_status='paid',
+        order_status='delivered'
+    ).values('created_at', 'total_amount', 'admin_commission', 'vendor_amount')
+
+    for order in orders:
+        delivered = timezone.localtime(order['created_at']).date()
+        card = get_month(delivered.year, delivered.month)
+        card['total_sales'] += order['total_amount'] or zero
+        card['admin_commission'] += order['admin_commission'] or zero
+        card['vendor_earnings'] += order['vendor_amount'] or zero
+        card['transaction_count'] += 1
+
+    # SERVICE BOOKINGS
+    bookings = ServiceBooking_db.objects.filter(
+        vendor=vendor,
+        booking_source='vendor',
+        booking_status='completed',
+        payment_status='paid',
+        completed_at__isnull=False
+    ).values('completed_at', 'total_amount', 'admin_commission', 'vendor_amount')
+
+    for booking in bookings:
+        completed = timezone.localtime(booking['completed_at']).date()
+        card = get_month(completed.year, completed.month)
+        card['total_sales'] += booking['total_amount'] or zero
+        card['admin_commission'] += booking['admin_commission'] or zero
+        card['vendor_earnings'] += booking['vendor_amount'] or zero
+        card['transaction_count'] += 1
+
+    # BANNER CHARGES (created_at month)
+    banners = Banner_db.objects.filter(
+        vendor=vendor,
+        status='approved',
+        payment_status__in=['pending', 'paid'],
+        admin_payment_amount__gt=0,
+        created_at__isnull=False
+    ).values('created_at', 'admin_payment_amount')
+
+    for banner in banners:
+        created = timezone.localtime(banner['created_at']).date()
+        card = get_month(created.year, created.month)
+        card['banner_charges'] += banner['admin_payment_amount'] or zero
+
+    # PAYOUT HISTORY
+    payouts = wallet.payouts.all().values('paid_at', 'amount')
+
+    for payout in payouts:
+        paid_date = timezone.localtime(payout['paid_at']).date()
+        card = get_month(paid_date.year, paid_date.month)
+        card['total_paid'] += payout['amount'] or zero
+        card['payout_count'] += 1
+
+    # FINAL PAYABLE
+    for card in monthly.values():
+        card['final_payable'] = (
+            card['vendor_earnings']
+            - card['banner_charges']
+            - card['total_paid']
+        )
+        card['is_released'] = card['payout_count'] > 0
+
+    years = sorted({year for year, month in monthly.keys()}, reverse=True)
+    current_year = timezone.localdate().year
+
+    try:
+        selected_year = int(request.GET.get('year', current_year))
+        if selected_year < 2000 or selected_year > 2100:
+            raise ValueError
+    except (ValueError, TypeError):
+        selected_year = current_year
+
+    year_cards = [
+        card for (year, month), card in sorted(monthly.items(), reverse=True)
+        if year == selected_year
+    ]
+
+    context = {
+        'vendor': vendor,
+        'wallet': wallet,
+        'year_cards': year_cards,
+        'years': years,
+        'selected_year': selected_year,
+    }
+
+    return render(request, 'superadmin/vendor_payouts.html', context)
+
+
+
+@login_required(login_url='superadmin_login')
+def vendor_payout_month_detail(request, vendor_id, year, month):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    from decimal import Decimal
+    from datetime import date, datetime, time
+    from calendar import month_name
+    from django.db.models import Sum, Q
+    from django.utils import timezone
+
+    if month < 1 or month > 12 or year < 2000 or year > 2100:
+        messages.error(request, 'Invalid settlement month.')
+        return redirect('vendor_payouts', vendor_id=vendor_id)
+
+    vendor = get_object_or_404(Vendor_db, id=vendor_id)
+    wallet, _ = VendorWallet.objects.get_or_create(vendor=vendor)
+
+    month_start = date(year, month, 1)
+    next_month = date(
+        year + (month == 12),
+        1 if month == 12 else month + 1,
+        1
+    )
+
+    start_dt = timezone.make_aware(
+        datetime.combine(month_start, time.min)
+    )
+    end_dt = timezone.make_aware(
+        datetime.combine(next_month, time.min)
+    )
+
+    zero = Decimal('0.00')
+
+    # PRODUCT ORDERS
+    orders = Order_db.objects.filter(
+        vendor=vendor,
+        order_type='vendor',
+        payment_status='paid',
+        order_status='delivered',
+        created_at__gte=start_dt,
+        created_at__lt=end_dt
+    ).order_by('-created_at')
+
+    # SERVICE BOOKINGS
+    bookings = ServiceBooking_db.objects.filter(
+        vendor=vendor,
+        booking_source='vendor',
+        booking_status='completed',
+        payment_status='paid',
+        completed_at__gte=start_dt,
+        completed_at__lt=end_dt
+    ).order_by('-completed_at')
+
+    product_data = orders.aggregate(
+        sales=Sum('total_amount'),
+        commission=Sum('admin_commission'),
+        earnings=Sum('vendor_amount')
+    )
+
+    service_data = bookings.aggregate(
+        sales=Sum('total_amount'),
+        commission=Sum('admin_commission'),
+        earnings=Sum('vendor_amount')
+    )
+
+    total_sales = (
+        (product_data['sales'] or zero) +
+        (service_data['sales'] or zero)
+    )
+
+    total_commission = (
+        (product_data['commission'] or zero) +
+        (service_data['commission'] or zero)
+    )
+
+    vendor_earnings = (
+        (product_data['earnings'] or zero) +
+        (service_data['earnings'] or zero)
+    )
+
+    # BANNER CHARGES
+    banners = Banner_db.objects.filter(
+        vendor=vendor,
+        status='approved',
+        payment_status__in=['pending', 'paid'],
+        admin_payment_amount__gt=0,
+        created_at__gte=start_dt,
+        created_at__lt=end_dt
+    ).order_by('-created_at')
+
+    banner_charges = banners.aggregate(
+        total=Sum('admin_payment_amount')
+    )['total'] or zero
+
+    # MONTHLY PAYOUT HISTORY
+    payouts = wallet.payouts.filter(
+        Q(settlement_year=year, settlement_month=month) |
+        Q(
+            settlement_year__isnull=True,
+            settlement_month__isnull=True,
+            paid_at__gte=start_dt,
+            paid_at__lt=end_dt
+        )
+    ).select_related('paid_by').order_by('-paid_at')
+
+    total_paid = payouts.aggregate(
+        total=Sum('amount')
+    )['total'] or zero
+
+    final_payable = vendor_earnings - banner_charges - total_paid
+    available_payout = max(final_payable, zero)
+
+    context = {
+        'vendor': vendor,
+        'wallet': wallet,
+        'year': year,
+        'month': month,
+        'month_name': month_name[month],
+        'orders': orders,
+        'bookings': bookings,
+        'banners': banners,
+        'payouts': payouts,
+        'total_sales': total_sales,
+        'total_commission': total_commission,
+        'vendor_earnings': vendor_earnings,
+        'banner_charges': banner_charges,
+        'total_paid': total_paid,
+        'final_payable': final_payable,
+        'available_payout': available_payout,
+        'payment_methods': PayoutHistory.METHOD_CHOICES,
+        'is_released': payouts.exists(),
+    }
+
+    return render(
+        request,
+        'superadmin/vendor_payout_month_detail.html',
+        context
+    )

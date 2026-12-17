@@ -8593,9 +8593,9 @@ def vendor_banner_edit(request, banner_id):
 # ----vendor wallet-------
 
 
+
 @vendor_login_required
 def vendor_wallet(request):
-
     vendor_id = request.session.get('vendor_id')
 
     if not vendor_id:
@@ -8612,9 +8612,11 @@ def vendor_wallet(request):
         vendor=vendor
     )
 
+    zero = Decimal('0.00')
+
     commission_rate = (
         vendor.plan.commission_rate
-        if vendor.plan else Decimal('0.00')
+        if vendor.plan else zero
     )
 
     # MONTH FILTER
@@ -8627,7 +8629,7 @@ def vendor_wallet(request):
         month_date = datetime.strptime(
             selected_month, '%Y-%m'
         ).date()
-    except ValueError:
+    except (ValueError, TypeError):
         month_date = timezone.localdate()
         selected_month = month_date.strftime('%Y-%m')
 
@@ -8653,20 +8655,20 @@ def vendor_wallet(request):
 
     total_banner_charges = all_banner_charges.aggregate(
         total=Sum('admin_payment_amount')
-    )['total'] or Decimal('0.00')
+    )['total'] or zero
 
     pending_banner_charges = all_banner_charges.filter(
         payment_status='pending'
     ).aggregate(
         total=Sum('admin_payment_amount')
-    )['total'] or Decimal('0.00')
+    )['total'] or zero
 
     monthly_banner_charges = all_banner_charges.filter(
         created_at__date__gte=month_start,
         created_at__date__lt=next_month
     ).aggregate(
         total=Sum('admin_payment_amount')
-    )['total'] or Decimal('0.00')
+    )['total'] or zero
 
     # PAID AND DELIVERED PRODUCT ORDERS
     all_orders = Order_db.objects.filter(
@@ -8676,27 +8678,28 @@ def vendor_wallet(request):
         order_status='delivered'
     ).select_related(
         'customer'
-    ).order_by('-delivered_at')
+    ).order_by('-created_at')
 
     # PAID AND COMPLETED SERVICE BOOKINGS
     all_bookings = ServiceBooking_db.objects.filter(
         vendor=vendor,
         booking_source='vendor',
         booking_status='completed',
-        payment_status='paid'
+        payment_status='paid',
+        completed_at__isnull=False
     ).select_related(
         'customer', 'service'
-    ).order_by('-updated_at')
+    ).order_by('-completed_at')
 
-    # MONTHLY FILTER
+    # MONTHLY FILTER - SAME AS ADMIN PAYOUT LOGIC
     monthly_orders = all_orders.filter(
-        delivered_at__date__gte=month_start,
-        delivered_at__date__lt=next_month
+        created_at__date__gte=month_start,
+        created_at__date__lt=next_month
     )
 
     monthly_bookings = all_bookings.filter(
-        updated_at__date__gte=month_start,
-        updated_at__date__lt=next_month
+        completed_at__date__gte=month_start,
+        completed_at__date__lt=next_month
     )
 
     # EARNINGS CALCULATION
@@ -8705,19 +8708,19 @@ def vendor_wallet(request):
         product_rows = []
         service_rows = []
 
-        product_gross = Decimal('0.00')
-        product_commission = Decimal('0.00')
-        product_net = Decimal('0.00')
+        product_gross = zero
+        product_commission = zero
+        product_net = zero
 
-        service_gross = Decimal('0.00')
-        service_commission = Decimal('0.00')
-        service_net = Decimal('0.00')
+        service_gross = zero
+        service_commission = zero
+        service_net = zero
 
         for order in orders:
 
-            gross = order.total_amount or Decimal('0.00')
-            fee = order.admin_commission or Decimal('0.00')
-            net = order.vendor_amount or Decimal('0.00')
+            gross = order.total_amount or zero
+            fee = order.admin_commission or zero
+            net = order.vendor_amount or zero
 
             product_gross += gross
             product_commission += fee
@@ -8728,14 +8731,14 @@ def vendor_wallet(request):
                 'gross': gross,
                 'platform_fee': fee,
                 'net': net,
-                'date': order.delivered_at or order.updated_at,
+                'date': order.created_at,
             })
 
         for booking in bookings:
 
-            gross = booking.total_amount or Decimal('0.00')
-            fee = booking.admin_commission or Decimal('0.00')
-            net = booking.vendor_amount or Decimal('0.00')
+            gross = booking.total_amount or zero
+            fee = booking.admin_commission or zero
+            net = booking.vendor_amount or zero
 
             service_gross += gross
             service_commission += fee
@@ -8746,7 +8749,7 @@ def vendor_wallet(request):
                 'gross': gross,
                 'platform_fee': fee,
                 'net': net,
-                'date': booking.updated_at,
+                'date': booking.completed_at,
             })
 
         return {
@@ -8801,43 +8804,216 @@ def vendor_wallet(request):
         monthly_bookings
     )
 
-    monthly_total_orders = len(monthly_data['product_rows'])
-    monthly_total_bookings = len(monthly_data['service_rows'])
+    monthly_total_orders = len(
+        monthly_data['product_rows']
+    )
+
+    monthly_total_bookings = len(
+        monthly_data['service_rows']
+    )
 
     monthly_total_transactions = (
         monthly_total_orders + monthly_total_bookings
     )
 
     monthly_gross_income = (
-        monthly_data['product_gross'] +
-        monthly_data['service_gross']
+        monthly_data['product_gross']
+        + monthly_data['service_gross']
     )
 
     monthly_total_commission = (
-        monthly_data['product_commission'] +
-        monthly_data['service_commission']
+        monthly_data['product_commission']
+        + monthly_data['service_commission']
     )
 
     monthly_total_net = (
-        monthly_data['product_net'] +
-        monthly_data['service_net']
+        monthly_data['product_net']
+        + monthly_data['service_net']
     )
 
     monthly_payable_after_charges = (
         monthly_total_net - monthly_banner_charges
     )
 
-    # PAYOUT HISTORY - ADMIN CREATED RECORDS
+    # PAYOUT HISTORY
     payouts = wallet.payouts.select_related(
         'paid_by'
     ).order_by('-paid_at')
 
+    # MONTH-WISE PAYOUT CARDS
+    monthly = {}
+
+    def get_month_card(year, month):
+
+        key = (year, month)
+
+        if key not in monthly:
+
+            month_start_date = date(year, month, 1)
+
+            if month == 12:
+                next_month_date = date(year + 1, 1, 1)
+            else:
+                next_month_date = date(year, month + 1, 1)
+
+            monthly[key] = {
+                'year': year,
+                'month': month,
+                'month_key': f'{year}-{month:02d}',
+                'month_label': month_start_date.strftime('%B %Y'),
+
+                'total_sales': zero,
+                'total_commission': zero,
+                'total_net': zero,
+                'banner_charges': zero,
+                'total_paid': zero,
+                'final_payable': zero,
+
+                'total_transactions': 0,
+                'payout_count': 0,
+
+                'start_date': month_start_date,
+                'end_date': next_month_date - timedelta(days=1),
+
+                'status': 'NOT RELEASED',
+            }
+
+        return monthly[key]
+
+    # PRODUCT ORDERS - CREATED DATE
+    for order in all_orders:
+
+        if not order.created_at:
+            continue
+
+        order_date = timezone.localtime(
+            order.created_at
+        ).date()
+
+        card = get_month_card(
+            order_date.year,
+            order_date.month
+        )
+
+        card['total_sales'] += order.total_amount or zero
+        card['total_commission'] += order.admin_commission or zero
+        card['total_net'] += order.vendor_amount or zero
+        card['total_transactions'] += 1
+
+    # SERVICE BOOKINGS - COMPLETED DATE
+    for booking in all_bookings:
+
+        if not booking.completed_at:
+            continue
+
+        booking_date = timezone.localtime(
+            booking.completed_at
+        ).date()
+
+        card = get_month_card(
+            booking_date.year,
+            booking_date.month
+        )
+
+        card['total_sales'] += booking.total_amount or zero
+        card['total_commission'] += booking.admin_commission or zero
+        card['total_net'] += booking.vendor_amount or zero
+        card['total_transactions'] += 1
+
+    # BANNER CHARGES - CREATED DATE
+    for banner in all_banner_charges.filter(
+        created_at__isnull=False
+    ).values(
+        'created_at',
+        'admin_payment_amount'
+    ):
+
+        banner_date = timezone.localtime(
+            banner['created_at']
+        ).date()
+
+        card = get_month_card(
+            banner_date.year,
+            banner_date.month
+        )
+
+        card['banner_charges'] += (
+            banner['admin_payment_amount'] or zero
+        )
+
+    # PAYOUT HISTORY - PAID DATE
+    for payout in payouts:
+
+        if not payout.paid_at:
+            continue
+
+        paid_date = timezone.localtime(
+            payout.paid_at
+        ).date()
+
+        card = get_month_card(
+            paid_date.year,
+            paid_date.month
+        )
+
+        card['total_paid'] += payout.amount or zero
+        card['payout_count'] += 1
+
+    # FINAL PAYABLE & STATUS
+    for card in monthly.values():
+
+        card['final_payable'] = (
+            card['total_net']
+            - card['banner_charges']
+            - card['total_paid']
+        )
+
+        card['status'] = (
+            'RELEASED'
+            if card['payout_count'] > 0
+            else 'NOT RELEASED'
+        )
+
+    # YEAR FILTER
+    available_years = sorted(
+        {year for year, month in monthly.keys()},
+        reverse=True
+    )
+
+    current_year = timezone.localdate().year
+
+    try:
+        selected_year = int(
+            request.GET.get('year', current_year)
+        )
+
+        if selected_year < 2000 or selected_year > 2100:
+            raise ValueError
+
+    except (ValueError, TypeError):
+        selected_year = current_year
+
+    # SELECTED YEAR MONTH CARDS
+    payout_month_cards = [
+        card
+        for (year, month), card in sorted(
+            monthly.items(),
+            reverse=True
+        )
+        if year == selected_year
+    ]
+
+    # MONTHLY SECTION VISIBILITY
+    show_monthly_details = 'month' in request.GET
+
+    # PAYOUT TOTALS
     total_withdrawn = payouts.aggregate(
         total=Sum('amount')
-    )['total'] or Decimal('0.00')
+    )['total'] or zero
 
     total_payout_count = payouts.count()
 
+    # CONTEXT
     context = {
         'vendor': vendor,
         'wallet': wallet,
@@ -8874,12 +9050,16 @@ def vendor_wallet(request):
         'monthly_total_commission': monthly_total_commission,
         'monthly_total_net': monthly_total_net,
 
-        # MONTH FILTER
+        # MONTH FILTER & YEAR FILTER
         'selected_month': selected_month,
+        'selected_year': selected_year,
+        'available_years': available_years,
 
         # PAYOUTS
         'payouts': payouts,
         'total_payout_count': total_payout_count,
+        'payout_month_cards': payout_month_cards,
+        'show_monthly_details': show_monthly_details,
 
         # BANNER CHARGES
         'total_banner_charges': total_banner_charges,
@@ -8887,6 +9067,8 @@ def vendor_wallet(request):
         'total_payable_after_charges': total_payable_after_charges,
         'monthly_banner_charges': monthly_banner_charges,
         'monthly_payable_after_charges': monthly_payable_after_charges,
+        'monthly_product_net': monthly_data['product_net'],
+        'monthly_service_net': monthly_data['service_net'],
     }
 
     return render(

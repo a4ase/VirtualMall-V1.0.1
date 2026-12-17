@@ -134,7 +134,8 @@ urlpatterns = [
     path('wallet/payout/<int:pk>/delete/', views.delete_payout, name='delete_payout'),
     path('wallet/<int:vendor_id>/', views.vendor_wallet_detail, name='vendor_wallet_detail'),
     path('account-statements/', views.account_statements, name='account_statements'),
-
+    path('vendor/<int:vendor_id>/payouts/', views.vendor_payouts, name='vendor_payouts'),
+    path('vendor/<int:vendor_id>/payouts/<int:year>/<int:month>/',views.vendor_payout_month_detail,name='vendor_payout_month_detail'),
     # --- Reports ---
     path('sales-report/', views.sales_report, name='sales_report'),
     path('booking-report/',views.booking_report, name='booking_report'),
