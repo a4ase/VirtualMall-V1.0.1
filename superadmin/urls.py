@@ -18,6 +18,8 @@ urlpatterns = [
     path('edit-vendor/<int:id>/', views.edit_vendor, name='edit_vendor'),
     path('delete-vendor/<int:id>/', views.delete_vendor, name='delete_vendor'),
     path('vendor/<int:id>/change-plan/', views.change_vendor_plan, name='change_vendor_plan'),
+    path('vendor/<int:vendor_id>/payouts/', views.vendor_payouts, name='vendor_payouts'),
+    path('vendor/<int:vendor_id>/payouts/<int:year>/<int:month>/',views.vendor_payout_month_detail,name='vendor_payout_month_detail'),
 
     path('customers/', views.customers_list, name='customers_list'),
     path('customers/<int:id>/', views.customer_detail, name='customer_detail'),

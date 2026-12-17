@@ -1,4 +1,4 @@
-from django.db import models
+﻿from django.db import models
 from django.contrib.auth.models import User
 from django.utils.text import slugify
 from django.conf import settings
@@ -8,6 +8,8 @@ from django.db.models import Sum as DSum
 from django.utils import timezone
 from django.db.models import Q
 from django.core.exceptions import ValidationError
+from .fields import WebPImageField
+from django.core.validators import FileExtensionValidator
 
 # Create your models here.
 class AdminUser_db(models.Model):
@@ -27,7 +29,7 @@ class Category_db(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    image = models.ImageField(upload_to='category_images/', blank=True, null=True)
+    image = WebPImageField(upload_to='category_images/', blank=True, null=True)
     def save(self, *args, **kwargs):
         self.slug = slugify(self.name)
         super().save(*args, **kwargs)
@@ -43,7 +45,7 @@ class BusinessCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
     description = models.TextField(blank=True, help_text="Brief description of the business type")
-    icon = models.ImageField(upload_to='category_icons/', blank=True, null=True)
+    icon = WebPImageField(upload_to='category_icons/', blank=True, null=True)
     is_active = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0, help_text="Display order on the frontend")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -155,7 +157,7 @@ class Vendor_db(models.Model):
     name            = models.CharField(max_length=200)
     store_slug      = models.SlugField(max_length=100, unique=True, blank=True, null=True)
     shop_name       = models.CharField(max_length=200, blank=True)
-    logo            = models.ImageField(upload_to='vendor_logos/', blank=True, null=True)
+    logo            = WebPImageField(upload_to='vendor_logos/', blank=True, null=True)
     tagline         = models.CharField(max_length=300, blank=True)
     contact_person  = models.CharField(max_length=200, blank=True)
     email           = models.EmailField(unique=True)
@@ -266,7 +268,7 @@ class PlanHistory_db(models.Model):
         verbose_name_plural = "Plan Histories"
 
     def __str__(self):
-        return f"{self.vendor.name} — {self.plan_name} ({self.status})"
+        return f"{self.vendor.name} â€” {self.plan_name} ({self.status})"
 
 
 class Unit_db(models.Model):
@@ -290,9 +292,9 @@ class Unit_db(models.Model):
         return 0
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# PRODUCT MODEL — with barcode support
-# ─────────────────────────────────────────────────────────────────────────────
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+# PRODUCT MODEL â€” with barcode support
+# â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 
 
@@ -331,7 +333,7 @@ class Product(models.Model):
     compare_price     = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     stock             = models.PositiveIntegerField(default=0)
     sku               = models.CharField(max_length=100, blank=True)
-    cover_image       = models.ImageField(upload_to='product_covers/', blank=True, null=True)
+    cover_image       = WebPImageField(upload_to='product_covers/', blank=True, null=True)
     tags              = models.CharField(max_length=500, blank=True, help_text="Comma-separated tags")
     product_type      = models.CharField(max_length=20, choices=PRODUCT_TYPE_CHOICES, blank=True)
     status            = models.CharField(max_length=20, choices=STATUS_CHOICES, default='active')
@@ -368,7 +370,7 @@ class Product(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        # ── Auto-generate slug ────────────────────────────────────────────────
+        # â”€â”€ Auto-generate slug â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if not self.slug:
             base_slug = slugify(self.name)
             slug, counter = base_slug, 1
@@ -377,13 +379,13 @@ class Product(models.Model):
                 counter += 1
             self.slug = slug
 
-        # ── Auto-update status when stock hits 0 ──────────────────────────────
+        # â”€â”€ Auto-update status when stock hits 0 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if self.stock == 0 and self.status == 'active':
             self.status = 'out_of_stock'
 
         super().save(*args, **kwargs)
 
-        # ── Auto product_id after first save ──────────────────────────────────
+        # â”€â”€ Auto product_id after first save â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         if not self.product_id:
             self.product_id = f"PRD-{self.pk:06d}"
             Product.objects.filter(pk=self.pk).update(product_id=self.product_id)
@@ -394,7 +396,7 @@ class Product(models.Model):
 class ProductImage(models.Model):
     """Multiple product photos."""
     product    = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
-    image      = models.ImageField(upload_to='product_images/')
+    image      = WebPImageField(upload_to='product_images/')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -570,7 +572,7 @@ class GiftCardTransaction(models.Model):
         ordering = ['-date', '-created_at']
 
     def __str__(self):
-        return f"{self.gift_card.code} — {self.transaction_type} ₹{self.amount}"
+        return f"{self.gift_card.code} â€” {self.transaction_type} â‚¹{self.amount}"
 
 
 class Discount(models.Model):
@@ -580,7 +582,7 @@ class Discount(models.Model):
     )
 
     name          = models.CharField(max_length=200)
-    image = models.ImageField(upload_to='discount_banners/',null=True,blank=True)
+    image = WebPImageField(upload_to='discount_banners/',null=True,blank=True)
     discount_type = models.CharField(max_length=20, choices=DISCOUNT_TYPE_CHOICES)
     value         = models.DecimalField(max_digits=10, decimal_places=2)
     applicable_for = models.CharField(max_length=20, default='all')
@@ -774,7 +776,7 @@ class MoneyTransfer(models.Model):
         verbose_name_plural = "Money Transfers"
 
     def __str__(self):
-        return f"{self.reference_number} — {self.vendor.name} ₹{self.amount}"
+        return f"{self.reference_number} â€” {self.vendor.name} â‚¹{self.amount}"
 
     def save(self, *args, **kwargs):
         if not self.reference_number:
@@ -913,7 +915,7 @@ class Order_db(models.Model):
         verbose_name_plural = "Orders"
 
     def __str__(self):
-        return f"{self.order_number} — {self.customer.full_name if self.customer else 'Guest'}"
+        return f"{self.order_number} â€” {self.customer.full_name if self.customer else 'Guest'}"
 
     def save(self, *args, **kwargs):
         is_new = not self.pk
@@ -1022,7 +1024,7 @@ class OrderItem_db(models.Model):
         verbose_name = "Order Item"
         verbose_name_plural = "Order Items"
     def __str__(self):
-        return f"{self.order.order_number} — {self.product_name} x{self.quantity}"
+        return f"{self.order.order_number} â€” {self.product_name} x{self.quantity}"
     def save(self, *args, **kwargs):
         discount = Decimal(str(self.discount_amount or 0))
         tax = Decimal(str(self.tax_amount or 0))
@@ -1262,7 +1264,7 @@ class OrderStatusHistory_db(models.Model):
         verbose_name = "Order Status History"
         verbose_name_plural = "Order Status Histories"
     def __str__(self):
-        return f"{self.order.order_number}: {self.old_status} → {self.new_status}"
+        return f"{self.order.order_number}: {self.old_status} â†’ {self.new_status}"
 
 
 class SubCategory_db(models.Model):
@@ -1271,7 +1273,7 @@ class SubCategory_db(models.Model):
     slug        = models.SlugField(unique=True, blank=True)
     code        = models.CharField(max_length=50, blank=True)
     description = models.TextField(blank=True)
-    image       = models.ImageField(upload_to='subcategory_images/', blank=True, null=True)
+    image       = WebPImageField(upload_to='subcategory_images/', blank=True, null=True)
     is_active   = models.BooleanField(default=True)
     created_at  = models.DateTimeField(auto_now_add=True)
     updated_at  = models.DateTimeField(auto_now=True)
@@ -1339,7 +1341,7 @@ class SalesReturn(models.Model):
         verbose_name_plural = "Sales Returns"
     def __str__(self):
         customer_name = self.customer.full_name if self.customer else "Guest"
-        return f"{self.return_number} — {customer_name}"
+        return f"{self.return_number} â€” {customer_name}"
     def save(self, *args, **kwargs):
         is_new = not self.pk
         super().save(*args, **kwargs)
@@ -1400,7 +1402,7 @@ class SalesReturnItem(models.Model):
         verbose_name = "Sales Return Item"
         verbose_name_plural = "Sales Return Items"
     def __str__(self):
-        return f"{self.sales_return.return_number} — {self.product_name} x{self.quantity}"
+        return f"{self.sales_return.return_number} â€” {self.product_name} x{self.quantity}"
     def save(self, *args, **kwargs):
         from decimal import Decimal
         base       = self.unit_price * self.quantity
@@ -1440,7 +1442,7 @@ class Review(models.Model):
         verbose_name = "Review"
         verbose_name_plural = "Reviews"
     def __str__(self):
-        return f"{self.reviewer_name or 'Anonymous'} — {self.product.name} ({self.rating}★)"
+        return f"{self.reviewer_name or 'Anonymous'} â€” {self.product.name} ({self.rating}â˜…)"
     def save(self, *args, **kwargs):
         if self.customer and not self.reviewer_name:
             self.reviewer_name  = self.customer.full_name
@@ -1452,10 +1454,10 @@ class ServiceCategory_db(models.Model):
     name        = models.CharField(max_length=200)
     slug        = models.SlugField(unique=True, blank=True)
     description = models.TextField(blank=True)
-    icon        = models.ImageField(upload_to='service_category_icons/', blank=True, null=True)
+    icon        = WebPImageField(upload_to='service_category_icons/', blank=True, null=True)
     is_active   = models.BooleanField(default=True)
     order       = models.PositiveIntegerField(default=0)
-    vendor      = models.ForeignKey(          # ← ADD THIS
+    vendor      = models.ForeignKey(          # â† ADD THIS
         'Vendor_db',
         on_delete=models.CASCADE,
         null=True,
@@ -1546,11 +1548,11 @@ class Service_db(models.Model):
     compare_price       = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     duration            = models.PositiveIntegerField(default=60, help_text="Duration value e.g. 60")
     duration_unit       = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='minutes')
-    cover_image         = models.ImageField(upload_to='service_covers/', blank=True, null=True)
+    cover_image         = WebPImageField(upload_to='service_covers/', blank=True, null=True)
     tags                = models.CharField(max_length=500, blank=True, help_text="Comma-separated tags")
     is_home_service     = models.BooleanField(default=False, help_text="Can be done at customer's location")
  
-    # ── New fields ──
+    # â”€â”€ New fields â”€â”€
     location_type       = models.CharField(max_length=20, choices=LOCATION_TYPE_CHOICES, default='vendor_shop',help_text="Where is this service delivered?")
     min_notice          = models.PositiveIntegerField(default=2,help_text="Minimum advance notice required to book (in hours)")
     cancellation_policy = models.CharField(max_length=10, choices=CANCELLATION_POLICY_CHOICES, default='flexible')
@@ -1559,7 +1561,7 @@ class Service_db(models.Model):
     created_at          = models.DateTimeField(auto_now_add=True)
     updated_at          = models.DateTimeField(auto_now=True)
 
-    # ── Service Mode & Location Management ──
+    # â”€â”€ Service Mode & Location Management â”€â”€
     service_mode = models.CharField(max_length=10,choices=SERVICE_MODE_CHOICES,default='offline')
     location_scope = models.CharField(max_length=10,choices=LOCATION_SCOPE_CHOICES,blank=True,default='')
     service_location = models.CharField(max_length=255,blank=True,help_text="Selected service location")
@@ -1608,9 +1610,7 @@ class ServiceLocation_db(models.Model):
         on_delete=models.CASCADE,
         related_name='service_locations'
     )
-
     location_name = models.CharField(max_length=255)
-
     class Meta:
         db_table = 'service_locations'
 
@@ -1619,9 +1619,8 @@ class ServiceLocation_db(models.Model):
     
 class ServiceImage(models.Model):
     service    = models.ForeignKey(Service_db, on_delete=models.CASCADE, related_name='images')
-    image      = models.ImageField(upload_to='service_images/')
+    image      = WebPImageField(upload_to='service_images/')
     created_at = models.DateTimeField(auto_now_add=True)
- 
     def __str__(self):
         return f"Image for {self.service.name}"
 
@@ -1669,7 +1668,7 @@ class Collection_db(models.Model):
     name        = models.CharField(max_length=255)
     expiry_date = models.DateField(null=True, blank=True)
     order_id    = models.PositiveIntegerField(unique=True, null=True, blank=True)  
-    image = models.ImageField(upload_to='collections/', null=True, blank=True)
+    image = WebPImageField(upload_to='collections/', null=True, blank=True)
     status      = models.CharField(                                                 
         max_length=10,
         choices=[('show', 'Show'), ('hide', 'Hide')],
@@ -2016,14 +2015,14 @@ class ServiceBookingStatusHistory_db(models.Model):
     def __str__(self):
         return (
             f"{self.booking.booking_id}: "
-            f"{self.old_status} → {self.new_status}"
+            f"{self.old_status} â†’ {self.new_status}"
         )
 
 class ServiceBookingProgress_db(models.Model):
 
     booking = models.ForeignKey(ServiceBooking_db,on_delete=models.CASCADE,related_name='progress_updates')
     booking_status = models.CharField(max_length=20,choices=ServiceBooking_db.BOOKING_STATUS_CHOICES)
-    image = models.ImageField(
+    image = WebPImageField(
         upload_to='booking_progress/',
         blank=True,
         null=True
@@ -2042,7 +2041,7 @@ class ServiceBookingProgress_db(models.Model):
 class ServiceBookingProgressImage_db(models.Model):
 
     progress = models.ForeignKey(ServiceBookingProgress_db,on_delete=models.CASCADE,related_name='images')
-    image = models.ImageField(upload_to='booking_progress/')
+    image = WebPImageField(upload_to='booking_progress/')
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -2069,7 +2068,7 @@ class VendorWallet(models.Model):
         verbose_name_plural = "Vendor Wallets"
 
     def __str__(self):
-        return f"{self.vendor.name} — ₹{self.available_balance}"
+        return f"{self.vendor.name} â€” â‚¹{self.available_balance}"
     def recalculate(self):
         commission_rate = self.vendor.plan.commission_rate if self.vendor.plan else Decimal('0')
         delivered_orders = Order_db.objects.filter(
@@ -2118,30 +2117,44 @@ class WalletTransaction(models.Model):
         verbose_name = "Wallet Transaction"
 
     def __str__(self):
-        return f"{self.wallet.vendor.name} — {self.txn_type} ₹{self.net_amount}"
+        return f"{self.wallet.vendor.name} â€” {self.txn_type} â‚¹{self.net_amount}"
 
+
+
+
+def validate_payout_attachment_size(file):
+    if file.size > 5 * 1024 * 1024:
+        raise ValidationError('Maximum file size is 5 MB.')
 
 class PayoutHistory(models.Model):
     METHOD_CHOICES = (
         ('bank_transfer', 'Bank Transfer'),
-        ('upi',           'UPI'),
-        ('neft',          'NEFT'),
-        ('rtgs',          'RTGS'),
-        ('imps',          'IMPS'),
-        ('cash',          'Cash'),
+        ('upi', 'UPI'),
+        ('neft', 'NEFT'),
+        ('rtgs', 'RTGS'),
+        ('imps', 'IMPS'),
+        ('cash', 'Cash'),
     )
 
-    wallet          = models.ForeignKey(VendorWallet, on_delete=models.CASCADE, related_name='payouts')
-    reference       = models.CharField(max_length=20, unique=True, blank=True)
-    amount          = models.DecimalField(max_digits=12, decimal_places=2)
-    method          = models.CharField(max_length=20, choices=METHOD_CHOICES, default='bank_transfer')
+    wallet = models.ForeignKey(VendorWallet, on_delete=models.CASCADE, related_name='payouts')
+    reference = models.CharField(max_length=20, unique=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='bank_transfer')
     transaction_ref = models.CharField(max_length=100, blank=True)
-    note            = models.TextField(blank=True)
-    paid_by         = models.ForeignKey(
-                          User, on_delete=models.SET_NULL,
-                          null=True, blank=True, related_name='vendor_payouts'
-                      )
-    paid_at         = models.DateTimeField(auto_now_add=True)
+    note = models.TextField(blank=True)
+    attachment = models.FileField(
+        upload_to='vendor_payouts/', blank=True, null=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'pdf']),
+            validate_payout_attachment_size
+        ]
+    )
+    settlement_year = models.PositiveIntegerField(null=True, blank=True)
+    settlement_month = models.PositiveSmallIntegerField(null=True, blank=True)
+    paid_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='vendor_payouts')
+    settlement_year = models.PositiveIntegerField(null=True, blank=True)
+    settlement_month = models.PositiveSmallIntegerField(null=True, blank=True)
+    paid_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['-paid_at']
@@ -2153,8 +2166,7 @@ class PayoutHistory(models.Model):
     def save(self, *args, **kwargs):
         if not self.reference:
             last = PayoutHistory.objects.order_by('-id').first()
-            next_num = (last.id + 1) if last else 1001
-            self.reference = f"PAY{next_num}"
+            self.reference = f"PAY{last.id + 1 if last else 1001}"
         super().save(*args, **kwargs)
  
 # --------banner----------
@@ -2167,7 +2179,7 @@ class Banner_db(models.Model):
     )
     OFFER_TYPE_CHOICES = (
         ('percentage', 'Percentage (%)'),
-        ('flat', 'Flat Amount (₹)'),
+        ('flat', 'Flat Amount (â‚¹)'),
     )
     POSITION_CHOICES = (
         (1, '1st Position'),
@@ -2197,7 +2209,7 @@ class Banner_db(models.Model):
         blank=True,
         related_name='banners'
     )
-    image = models.ImageField(upload_to='vendor_banners/')
+    image = WebPImageField(upload_to='vendor_banners/')
     title = models.CharField(max_length=200)
     description = models.TextField()
     offer_type = models.CharField(max_length=15,choices=OFFER_TYPE_CHOICES)

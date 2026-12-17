@@ -633,10 +633,10 @@ Toast.fire({
                                 <div>
                                     <p class="text-muted mb-1">Product Orders</p>
                                     <h4 class="fw-bold mb-1">
-                                        {{ total_orders }}
+                                       {{ monthly_total_orders }}
                                     </h4>
                                     <span class="text-muted small">
-                                        ₹{{ total_product_net|floatformat:2 }} Earnings
+                                        ₹{{ monthly_product_net|floatformat:2 }} Earnings
                                     </span>
                                 </div>
                                 <span class="avatar avatar-lg bg-primary-transparent">
@@ -655,10 +655,10 @@ Toast.fire({
                                 <div>
                                     <p class="text-muted mb-1">Service Bookings</p>
                                     <h4 class="fw-bold mb-1">
-                                        {{ total_bookings }}
+                                        {{ monthly_total_bookings }}
                                     </h4>
                                     <span class="text-muted small">
-                                        ₹{{ total_service_net|floatformat:2 }} Earnings
+                                        ₹{{monthly_bookings_net|floatformat:2 }} Earnings
                                     </span>
                                 </div>
                                 <span class="avatar avatar-lg bg-success-transparent">
@@ -677,7 +677,7 @@ Toast.fire({
                                 <div>
                                     <p class="text-muted mb-1">Total Transactions</p>
                                     <h4 class="fw-bold mb-1">
-                                        {{ total_transactions }}
+                                        {{ monthly_total_transactions }}
                                     </h4>
                                     <span class="text-muted small">
                                         ₹{{ total_gross_income|floatformat:2 }} Gross Earnings

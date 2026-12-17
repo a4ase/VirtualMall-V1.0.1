@@ -1,0 +1,1111 @@
+
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+{% block title %}Monthly Payout Details{% endblock %}
+{% block content %}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+:root {
+    --brand:#FE9F43;
+    --brand-light:#fff0df;
+    --brand-soft:#fff7ed;
+    --success:#17b26a;
+    --success-bg:#ecfdf3;
+    --danger:#f04438;
+    --text-main:#111827;
+    --text-muted:#6b7280;
+    --border:#e5e7eb;
+    --radius:12px;
+    --shadow:0 2px 8px rgba(0,0,0,.07),0 8px 24px rgba(254,159,67,.06);
+}
+
+.wl-stat-card,
+.wl-table-card,
+.wl-info-card {
+    background:#fff;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+}
+
+.wl-stat-card {
+    padding:18px;
+    display:flex;
+    align-items:center;
+    gap:13px;
+}
+
+.wl-stat-icon {
+    width:44px;
+    height:44px;
+    border-radius:11px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:1.2rem;
+    flex-shrink:0;
+}
+
+.wl-stat-val {
+    font-size:1.2rem;
+    font-weight:800;
+    color:var(--text-main);
+}
+
+.wl-stat-lbl {
+    font-size:.69rem;
+    font-weight:700;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-top:4px;
+}
+
+.wl-badge {
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    padding:4px 10px;
+    border-radius:20px;
+    font-size:.71rem;
+    font-weight:700;
+}
+
+.wl-badge-success {
+    background:var(--success-bg);
+    color:var(--success);
+    border:1px solid #bbf7d0;
+}
+
+.wl-badge-info {
+    background:var(--brand-light);
+    color:#c46b13;
+    border:1px solid #fed7aa;
+}
+
+.wl-action-btn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    padding:9px 15px;
+    border-radius:8px;
+    font-size:.82rem;
+    font-weight:700;
+    border:1px solid transparent;
+    text-decoration:none;
+    cursor:pointer;
+}
+
+.wl-back-btn {
+    background:var(--brand-soft);
+    color:#c46b13;
+    border-color:#fed7aa;
+}
+
+.wl-add-btn {
+    background:var(--brand);
+    color:#fff;
+}
+
+.wl-add-btn:hover {
+    background:#ed8d30;
+    color:#fff;
+}
+
+.wl-add-btn:disabled {
+    opacity:.5;
+    cursor:not-allowed;
+    background:var(--brand);
+}
+
+.wl-table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:.84rem;
+}
+
+.wl-table thead tr {
+    background:var(--brand-soft);
+}
+
+.wl-table th {
+    padding:12px 15px;
+    font-size:.68rem;
+    font-weight:700;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    white-space:nowrap;
+}
+
+.wl-table td {
+    padding:13px 15px;
+    border-bottom:1px solid var(--border);
+    vertical-align:middle;
+}
+
+.wl-table tbody tr:last-child td {
+    border-bottom:0;
+}
+
+.wl-section-title {
+    font-size:.95rem;
+    font-weight:800;
+    color:var(--text-main);
+}
+
+.wl-filter-btn {
+    padding:7px 13px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    background:#fff;
+    color:var(--text-muted);
+    font-size:.78rem;
+    font-weight:700;
+}
+
+.wl-filter-btn.active {
+    background:var(--brand);
+    color:#fff;
+    border-color:var(--brand);
+}
+
+.wl-payable {
+    padding:20px;
+    border:1px solid #bbf7d0;
+    border-radius:var(--radius);
+    background:linear-gradient(120deg,#ecfdf3,#fff);
+}
+
+.wl-payable-value {
+    font-size:1.7rem;
+    font-weight:800;
+    color:var(--success);
+}
+
+/* PAYOUT DETAILS CARD SECTION */
+.wl-payout-section {
+    background:#fff;
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+}
+
+.wl-payout-header {
+    padding:16px 20px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+}
+
+.wl-payout-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+    gap:15px;
+    padding:18px;
+}
+
+.wl-payout-card {
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:16px;
+    background:#fff;
+    transition:.2s ease;
+}
+
+.wl-payout-card:hover {
+    border-color:#fed7aa;
+    box-shadow:0 5px 16px rgba(254,159,67,.10);
+    transform:translateY(-2px);
+}
+
+.wl-payout-card-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:10px;
+    margin-bottom:14px;
+}
+
+.wl-payout-amount {
+    font-size:1.35rem;
+    font-weight:800;
+    color:var(--success);
+}
+
+.wl-payout-reference {
+    font-size:.78rem;
+    font-weight:700;
+    color:var(--text-main);
+    margin-top:4px;
+}
+
+.wl-payout-info {
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    padding:8px 0;
+    border-top:1px solid #f1f2f4;
+    font-size:.8rem;
+}
+
+.wl-payout-info span:first-child {
+    color:var(--text-muted);
+}
+
+.wl-payout-info span:last-child {
+    color:var(--text-main);
+    font-weight:600;
+    text-align:right;
+    overflow-wrap:anywhere;
+}
+
+.wl-payout-attachment {
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    color:#c46b13;
+    font-weight:700;
+    text-decoration:none;
+}
+
+.wl-payout-attachment:hover {
+    color:#ed8d30;
+}
+
+/* TRANSACTION TYPE BADGES */
+.wl-type-badge {
+    display:inline-flex;
+    padding:4px 9px;
+    border-radius:20px;
+    font-size:.7rem;
+    font-weight:700;
+    white-space:nowrap;
+}
+
+.wl-type-order {
+    background:#eff6ff;
+    color:#2563eb;
+}
+
+.wl-type-service {
+    background:#f3e8ff;
+    color:#9333ea;
+}
+
+.wl-type-banner {
+    background:#fff0df;
+    color:#c46b13;
+}
+
+/* COMPACT MONTHLY SETTLEMENT SUMMARY */
+.wl-settlement-summary {
+    background:#fff;
+    border-top:2px solid var(--brand);
+    padding:18px;
+}
+
+.wl-settlement-heading {
+    margin-bottom:16px;
+}
+
+.wl-settlement-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+}
+
+.wl-settlement-item {
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:14px 15px;
+    background:#fff;
+    min-width:0;
+}
+
+.wl-settlement-item-label {
+    color:var(--text-muted);
+    font-size:.72rem;
+    font-weight:700;
+    text-transform:uppercase;
+    margin-bottom:7px;
+}
+
+.wl-settlement-item-value {
+    color:var(--text-main);
+    font-size:1.05rem;
+    font-weight:800;
+    overflow-wrap:anywhere;
+}
+
+.wl-settlement-item.deduction .wl-settlement-item-value {
+    color:var(--danger);
+}
+
+.wl-settlement-item.earnings {
+    background:#f0fdf4;
+    border-color:#bbf7d0;
+}
+
+.wl-settlement-item.earnings .wl-settlement-item-value {
+    color:var(--success);
+}
+
+.wl-settlement-item.paid {
+    background:#fff7ed;
+    border-color:#fed7aa;
+}
+
+.wl-settlement-item.paid .wl-settlement-item-value {
+    color:#c46b13;
+}
+
+/* FINAL PAYABLE HIGHLIGHT */
+.wl-final-settlement {
+    margin-top:14px;
+    padding:18px 20px;
+    border-radius:11px;
+    background:linear-gradient(110deg,#ecfdf3,#f7fff9);
+    border:1px solid #bbf7d0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    flex-wrap:wrap;
+}
+
+.wl-final-label {
+    color:#15803d;
+    font-size:.76rem;
+    font-weight:800;
+    text-transform:uppercase;
+}
+
+.wl-final-value {
+    font-size:1.7rem;
+    font-weight:900;
+    color:var(--success);
+    margin-top:3px;
+}
+
+.wl-verification-area {
+    margin-top:14px;
+    padding:17px;
+    background:#fffaf4;
+    border:1px solid #fed7aa;
+    border-radius:10px;
+}
+
+.wl-verification-area label {
+    font-size:.85rem;
+    font-weight:600;
+    color:var(--text-main);
+    cursor:pointer;
+}
+
+.wl-verification-area input {
+    width:17px;
+    height:17px;
+    accent-color:var(--brand);
+    cursor:pointer;
+    flex-shrink:0;
+}
+
+@media(max-width:900px) {
+    .wl-stats-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    }
+
+    .wl-settlement-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:560px) {
+    .wl-stats-grid {
+        grid-template-columns:1fr !important;
+    }
+
+    .wl-payout-grid {
+        grid-template-columns:1fr;
+    }
+
+    .wl-payable-value,
+    .wl-final-value {
+        font-size:1.4rem;
+    }
+
+    .wl-settlement-grid {
+        grid-template-columns:1fr;
+    }
+
+    .wl-settlement-summary {
+        padding:13px;
+    }
+
+    .wl-final-settlement {
+        padding:15px;
+    }
+}
+.wl-settlement-summary {
+    padding-bottom: 35px;
+}
+
+.wl-table-card {
+    margin-bottom: 35px;
+}
+</style>
+
+<!-- HEADER -->
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div class="page-title">
+        <h4>{{ month_name }} {{ year }} Payout Details</h4>
+        <h6>{{ vendor.name }} - Monthly settlement</h6>
+    </div>
+
+    <a href="{% url 'vendor_payouts' vendor.id %}?year={{ year }}"
+       class="wl-action-btn wl-back-btn">
+        <i class="bi bi-arrow-left"></i> Back to Monthly Payouts
+    </a>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="wl-stats-grid mt-4"
+     style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;">
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--brand-soft);color:var(--brand);">
+            <i class="bi bi-cash-stack"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_sales|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Total Sales</div>
+        </div>
+    </div>
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:#fff1f2;color:var(--danger);">
+            <i class="bi bi-percent"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_commission|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Admin Commission</div>
+        </div>
+    </div>
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--success-bg);color:var(--success);">
+            <i class="bi bi-wallet2"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ vendor_earnings|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Vendor Earnings</div>
+        </div>
+    </div>
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:#fff1f2;color:var(--danger);">
+            <i class="bi bi-image"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ banner_charges|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Banner Charges</div>
+        </div>
+    </div>
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--brand-soft);color:var(--brand);">
+            <i class="bi bi-send-check"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_paid|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Already Paid</div>
+        </div>
+    </div>
+
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--success-bg);color:var(--success);">
+            <i class="bi bi-receipt"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">{{ orders.count|add:bookings.count }}</div>
+            <div class="wl-stat-lbl">Completed Transactions</div>
+        </div>
+    </div>
+</div>
+
+<!-- FINAL PAYABLE -->
+<div class="wl-payable mt-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <div class="wl-stat-lbl">Final Payable Amount</div>
+            <div class="wl-payable-value">₹{{ available_payout|floatformat:2 }}</div>
+            <small class="text-muted">
+                After commission and banner charges deduction.
+            </small>
+        </div>
+
+        <div class="text-end">
+            {% if is_released %}
+                <span class="wl-badge wl-badge-success">
+                    <i class="bi bi-check-circle-fill"></i> Released
+                </span>
+            {% else %}
+                <span class="wl-badge wl-badge-info">
+                    <i class="bi bi-clock"></i> Not Released
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<!-- PAYOUT DETAILS - SINGLE CARD -->
+{% if payouts %}
+<div class="wl-payout-section mt-4">
+
+    <div class="wl-payout-header">
+        <div>
+            <div class="wl-section-title">
+                <i class="bi bi-wallet2 me-2" style="color:var(--brand);"></i>
+                Payout Details
+            </div>
+            <small class="text-muted">
+                Monthly payout for {{ month_name }} {{ year }}
+            </small>
+        </div>
+
+        <span class="wl-badge wl-badge-success">
+            <i class="bi bi-check-circle-fill"></i> Released
+        </span>
+    </div>
+
+    {% for payout in payouts %}
+    <div style="padding:20px;">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <div>
+                <div class="wl-stat-lbl">Released Amount</div>
+                <div class="wl-payout-amount">
+                    ₹{{ payout.amount|floatformat:2 }}
+                </div>
+                <div class="wl-payout-reference">
+                    {{ payout.reference }}
+                </div>
+            </div>
+
+            <span class="wl-badge wl-badge-success">
+                <i class="bi bi-check-circle-fill"></i> Paid Successfully
+            </span>
+        </div>
+
+        <div class="wl-settlement-grid">
+
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Payment Date</div>
+                <div class="wl-settlement-item-value">
+                    {{ payout.paid_at|date:"d M Y, h:i A" }}
+                </div>
+            </div>
+
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Payment Method</div>
+                <div class="wl-settlement-item-value">
+                    {{ payout.get_method_display }}
+                </div>
+            </div>
+
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Transaction Reference</div>
+                <div class="wl-settlement-item-value">
+                    {{ payout.transaction_ref|default:"—" }}
+                </div>
+            </div>
+
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Paid By</div>
+                <div class="wl-settlement-item-value">
+                    {{ payout.paid_by|default:"—" }}
+                </div>
+            </div>
+
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Attachment</div>
+                <div class="wl-settlement-item-value">
+                    {% if payout.attachment %}
+                        <a href="{{ payout.attachment.url }}"
+                           target="_blank"
+                           class="wl-payout-attachment">
+                            <i class="bi bi-paperclip"></i> View Attachment
+                        </a>
+                    {% else %}
+                        —
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if payout.note %}
+            <div class="wl-settlement-item">
+                <div class="wl-settlement-item-label">Note</div>
+                <div class="wl-settlement-item-value">
+                    {{ payout.note }}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+    {% endfor %}
+
+</div>
+{% endif %}
+
+<!-- ALL SALES TRANSACTIONS -->
+<div class="wl-table-card mt-4">
+
+    <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
+         style="border-bottom:1px solid var(--border);">
+
+        <div>
+            <div class="wl-section-title">Sales Transactions</div>
+            <small class="text-muted">
+                Product orders, service bookings and banner charges for {{ month_name }} {{ year }}
+            </small>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="wl-filter-btn active"
+                    onclick="filterTransactions('all',this)">All</button>
+
+            <button type="button" class="wl-filter-btn"
+                    onclick="filterTransactions('orders',this)">Orders</button>
+
+            <button type="button" class="wl-filter-btn"
+                    onclick="filterTransactions('services',this)">Service Bookings</button>
+
+            <button type="button" class="wl-filter-btn"
+                    onclick="filterTransactions('banners',this)">Banners</button>
+        </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Type</th>
+                    <th>Transaction ID</th>
+                    <th>Date</th>
+                    <th>Total Amount / Charge</th>
+                    <th>Commission</th>
+                    <th>Vendor Earnings</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for order in orders %}
+                <tr class="transaction-row order-row">
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <span class="wl-type-badge wl-type-order">Product Order</span>
+                    </td>
+                    <td>#{{ order.order_id|default:order.id }}</td>
+                    <td>{{ order.created_at|date:"d M Y" }}</td>
+                    <td>₹{{ order.total_amount|floatformat:2 }}</td>
+                    <td class="text-danger">
+                        ₹{{ order.admin_commission|floatformat:2 }}
+                    </td>
+                    <td class="fw-bold">
+                        ₹{{ order.vendor_amount|floatformat:2 }}
+                    </td>
+                    <td>
+                        <span class="wl-badge wl-badge-success">Delivered</span>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% for booking in bookings %}
+                <tr class="transaction-row service-row">
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <span class="wl-type-badge wl-type-service">Service Booking</span>
+                    </td>
+                    <td>#{{ booking.id }}</td>
+                    <td>{{ booking.completed_at|date:"d M Y" }}</td>
+                    <td>₹{{ booking.total_amount|floatformat:2 }}</td>
+                    <td class="text-danger">
+                        ₹{{ booking.admin_commission|floatformat:2 }}
+                    </td>
+                    <td class="fw-bold">
+                        ₹{{ booking.vendor_amount|floatformat:2 }}
+                    </td>
+                    <td>
+                        <span class="wl-badge wl-badge-success">Completed</span>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% for banner in banners %}
+                <tr class="transaction-row banner-row">
+                    <td>{{ forloop.counter }}</td>
+                    <td>
+                        <span class="wl-type-badge wl-type-banner">Banner Charge</span>
+                    </td>
+                    <td>#{{ banner.id }}</td>
+                    <td>{{ banner.created_at|date:"d M Y" }}</td>
+                    <td class="fw-bold text-danger">
+                        - ₹{{ banner.admin_payment_amount|floatformat:2 }}
+                    </td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>
+                        {% if banner.payment_status == 'paid' %}
+                            <span class="wl-badge wl-badge-success">Paid</span>
+                        {% else %}
+                            <span class="wl-badge wl-badge-info">Pending</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% if not orders and not bookings and not banners %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted p-4">
+                        No transactions found for this month.
+                    </td>
+                </tr>
+                {% endif %}
+
+            </tbody>
+        </table>
+    </div>
+
+   
+<div class="p-3 pb-5" style="border-top:1px solid var(--border);">
+
+    <div class="wl-section-title mb-1">
+        <i class="bi bi-calculator me-2" style="color:var(--brand);"></i>
+        Monthly Settlement Summary
+    </div>
+    <small class="text-muted">
+        Complete breakdown of this month's settlement
+    </small>
+
+    <div class="table-responsive mt-3">
+        <table class="wl-table">
+            <tbody>
+                <tr>
+                    <td>Total Sales</td>
+                    <td class="text-end fw-semibold">
+                        ₹{{ total_sales|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Admin Commission</td>
+                    <td class="text-end text-danger">
+                        - ₹{{ total_commission|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Vendor Earnings</td>
+                    <td class="text-end fw-semibold">
+                        ₹{{ vendor_earnings|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Banner Charges</td>
+                    <td class="text-end text-danger">
+                        - ₹{{ banner_charges|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Already Paid</td>
+                    <td class="text-end text-danger">
+                        - ₹{{ total_paid|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>Completed Transactions</td>
+                    <td class="text-end">
+                        {{ orders.count|add:bookings.count }}
+                    </td>
+                </tr>
+
+                <tr style="background:var(--brand-soft);">
+                    <td class="fw-bold">Final Payable Amount</td>
+                    <td class="text-end fw-bold" style="color:var(--brand);">
+                        ₹{{ available_payout|floatformat:2 }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="fw-semibold">Payout Status</td>
+                    <td class="text-end">
+                        {% if is_released %}
+                            <span class="wl-badge wl-badge-success">Released</span>
+                        {% else %}
+                            <span class="wl-badge wl-badge-info">Not Released</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- VERIFICATION AND ADD PAYOUT -->
+    {% if available_payout > 0 and not is_released %}
+
+    <div class="mt-3 p-3" style="border:1px solid var(--border);border-radius:10px;">
+
+        <div class="mb-2">
+            {% if can_release_payout %}
+                <span class="wl-badge wl-badge-success">
+                    <i class="bi bi-check-circle"></i>
+                    Eligible for Payout
+                </span>
+            {% else %}
+                <span class="wl-badge wl-badge-info">
+                    <i class="bi bi-calendar-event"></i>
+                    Payout Not Yet Available
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="d-flex align-items-start gap-2 mb-3">
+            <input type="checkbox"
+                   id="verifyMonthlyAmounts"
+                   style="margin-top:2px;"
+                   {% if not can_release_payout %}disabled{% endif %}>
+
+            <label for="verifyMonthlyAmounts">
+                I have verified all monthly settlement details.
+                The full payable amount will be released in one payout.
+            </label>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <small class="text-muted">
+                Only one full payout is allowed per month.
+                Partial payouts are not permitted.
+            </small>
+
+            {% if can_release_payout %}
+                <button type="button"
+                        class="wl-action-btn wl-add-btn"
+                        id="openPayoutButton"
+                        data-bs-toggle="modal"
+                        data-bs-target="#addPayoutModal"
+                        disabled>
+                    <i class="bi bi-plus-lg"></i> Add Payout
+                </button>
+            {% else %}
+                <button type="button"
+                        class="wl-action-btn wl-add-btn"
+                        disabled>
+                    Payout Opens Next Month
+                </button>
+            {% endif %}
+        </div>
+
+    </div>
+    {% endif %}
+
+</div>
+
+
+
+<!-- ADD PAYOUT MODAL -->
+<div class="modal fade" id="addPayoutModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border:0;border-radius:14px;overflow:hidden;">
+
+            <form method="POST" enctype="multipart/form-data"
+                  action="{% url 'add_payout' vendor.id %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="year" value="{{ year }}">
+                <input type="hidden" name="month" value="{{ month }}">
+
+                <input type="hidden"
+                       name="verified_monthly_settlement"
+                       id="verifiedMonthlySettlement"
+                       value="0">
+
+                <div class="modal-header" style="background:var(--brand-soft);">
+                    <div>
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-wallet2 me-2" style="color:var(--brand);"></i>
+                            Add Vendor Payout
+                        </h5>
+                        <small class="text-muted">
+                            {{ vendor.name }} - {{ month_name }} {{ year }}
+                        </small>
+                    </div>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Payout Amount *
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">₹</span>
+                            <input type="number"
+                                   name="amount"
+                                   class="form-control"
+                                   min="0.01"
+                                   step="0.01"
+                                   value="{{ available_payout|floatformat:2 }}"
+                                   readonly
+                                   required>
+                        </div>
+
+                        <small class="text-muted">
+                            Full monthly payable amount:
+                            ₹{{ available_payout|floatformat:2 }}
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Payment Method *
+                        </label>
+
+                        <select name="method" class="form-select" required>
+                            <option value="">Select payment method</option>
+                            {% for value,label in payment_methods %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Transaction Reference / UTR *
+                        </label>
+
+                        <input type="text"
+                               name="transaction_ref"
+                               class="form-control"
+                               placeholder="Enter transaction reference"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Attachment (Image / PDF)
+                        </label>
+
+                        <input type="file"
+                               name="attachment"
+                               class="form-control"
+                               accept=".jpg,.jpeg,.png,.webp,.pdf">
+
+                        <small class="text-muted">
+                            JPG, PNG, WEBP or PDF. Maximum 5 MB.
+                        </small>
+                    </div>
+
+                    <div>
+                        <label class="form-label fw-semibold">Note</label>
+
+                        <textarea name="note"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Optional payout note"></textarea>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        Record Payout
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTransactions(type, button) {
+
+    document.querySelectorAll('.wl-filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    button.classList.add('active');
+
+    document.querySelectorAll('.transaction-row').forEach(row => {
+        if (type === 'all') {
+            row.style.display = '';
+        } else {
+            row.style.display = row.classList.contains(
+                type === 'orders' ? 'order-row' :
+                type === 'services' ? 'service-row' :
+                'banner-row'
+            ) ? '' : 'none';
+        }
+    });
+}
+
+/* MONTHLY SETTLEMENT VERIFICATION */
+const verifyCheckbox = document.getElementById('verifyMonthlyAmounts');
+const openPayoutButton = document.getElementById('openPayoutButton');
+const verifiedInput = document.getElementById('verifiedMonthlySettlement');
+
+if (verifyCheckbox && openPayoutButton && verifiedInput) {
+
+    verifyCheckbox.addEventListener('change', function () {
+        openPayoutButton.disabled = !this.checked;
+        verifiedInput.value = this.checked ? '1' : '0';
+    });
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+const Toast = Swal.mixin({
+    toast:true,
+    position:'top-end',
+    showConfirmButton:false,
+    timer:3000,
+    timerProgressBar:true
+});
+
+{% if messages %}
+    {% for message in messages %}
+        Toast.fire({
+            icon:'{% if message.tags == "error" %}error{% else %}success{% endif %}',
+            title:'{{ message|escapejs }}'
+        });
+    {% endfor %}
+{% endif %}
+</script>
+
+{% endblock %}

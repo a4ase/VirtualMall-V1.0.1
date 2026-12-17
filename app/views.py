@@ -1081,46 +1081,31 @@ def place_order(request):
             'success': False,
             'message': 'Your cart is empty.'
         }, status=400)
-
     try:
         with transaction.atomic():
-
             verified_products = []
-
             # =================================
             # VERIFY PRODUCTS AND STOCK
             # =================================
-
             for product_id, quantity in product_cart.items():
-
                 try:
                     quantity = int(quantity)
-
                     if quantity < 1:
                         raise ValueError()
-
-                    product = Product.objects.select_for_update().select_related(
-                        'vendor'
-                    ).get(
-                        id=product_id,
-                        status='active'
-                    )
-
+                    product = Product.objects.select_for_update(
+                        of=('self',) ).select_related('vendor').get(id=product_id,status='active' )
                 except (Product.DoesNotExist, ValueError, TypeError):
                     raise ValueError(
                         'One or more products are unavailable.'
                     )
-
                 if product.stock < quantity:
                     raise ValueError(
                         f'Insufficient stock for {product.name}.'
                     )
-
                 if not product.added_by_admin and not product.vendor:
                     raise ValueError(
                         f'Vendor information missing for {product.name}.'
                     )
-
                 # =================================
                 # GET LATEST VALID DISCOUNT
                 # =================================
