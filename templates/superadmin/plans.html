@@ -1,0 +1,409 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Plans - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div id="url-config"
+     data-get-url="{% url 'get_plan_data' 0 %}"
+     data-edit-url="{% url 'edit_plan' 0 %}"
+     data-delete-url="{% url 'delete_plan' 0 %}"
+     style="display:none"></div>
+
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold">Plans</h4>
+            <h6>Manage your vendor subscription plans</h6>
+        </div>
+    </div>
+    <div class="page-btn">
+        <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-plan">
+            <i class="ti ti-circle-plus me-1"></i>Add Plan
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+            <div class="search-input">
+                <span class="btn-searchset"><i class="ti ti-search fs-14 feather-search"></i></span>
+                <input type="text" id="plan-search" class="form-control py-2 px-4" placeholder="Search...">
+            </div>
+        </div>
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+            <div class="dropdown">
+                <a href="javascript:void(0);" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+                    Status
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end p-3">
+                    <li><a href="{% url 'plans_list' %}" class="dropdown-item rounded-1">All</a></li>
+                    <li><a href="{% url 'plans_list' %}?status=active" class="dropdown-item rounded-1">Active</a></li>
+                    <li><a href="{% url 'plans_list' %}?status=inactive" class="dropdown-item rounded-1">Inactive</a></li>
+                    <li><a href="{% url 'plans_list' %}?status=draft" class="dropdown-item rounded-1">Draft</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Plan Name</th>
+                        <th>Price</th>
+                        <th>Duration</th>
+                        <th>Commission</th>
+                        <th>Product Limit</th>
+                        <th>Trial Days</th>
+                        <th>Branding</th>
+                        <th>Logo Upload</th>
+                        <th>Support</th>
+                        <th>Features</th>
+                        <th>Status</th>
+                        <th class="no-sort"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for plan in plans %}
+                    <tr>
+                        <td class="text-gray-9 fw-medium">{{ plan.name }}</td>
+                        <td>&#8377;{{ plan.price }}</td>
+                        <td>{{ plan.duration_days }} days</td>
+                        <td>{{ plan.commission_rate }}%</td>
+                        <td>{% if plan.product_limit == 0 %}Unlimited{% else %}{{ plan.product_limit }}{% endif %}</td>
+                        <td>{% if plan.free_trial_days == 0 %}No Trial{% else %}{{ plan.free_trial_days }} days{% endif %}</td>
+                        <td>
+                            {% if plan.branding == 'standard' %}<span class="text-muted fw-medium fs-13">Standard Theme</span>
+                            {% elif plan.branding == 'custom' %}<span class="text-muted fw-medium fs-13">Custom Theme</span>
+                            {% else %}<span class="text-muted fw-medium fs-13">White-label</span>{% endif %}
+                        </td>
+                        <td>
+                            {% if plan.logo_upload %}
+                                <span class="d-inline-flex align-items-center gap-1 fw-medium fs-13 text-success">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#1ebe78;display:inline-block;flex-shrink:0;"></span>Yes
+                                </span>
+                            {% else %}
+                                <span class="text-muted">&#8212;</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if plan.support == 'email' %}<span class="text-muted fw-medium fs-13">Email</span>
+                            {% elif plan.support == 'priority_chat' %}<span class="text-muted fw-medium fs-13">Priority Chat</span>
+                            {% else %}<span class="text-muted fw-medium fs-13">24/7 Dedicated</span>{% endif %}
+                        </td>
+                        <td style="max-width:200px;">
+                            {% if plan.features_list %}
+                                {% for feature in plan.features_list %}
+                                    <span class="badge bg-light text-dark border me-1 mb-1 fw-normal">{{ feature }}</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">&#8212;</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if plan.status == 'active' %}
+                                <span class="d-inline-flex align-items-center gap-1 fw-medium fs-13 text-success">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#1ebe78;display:inline-block;flex-shrink:0;"></span>Active
+                                </span>
+                            {% elif plan.status == 'inactive' %}
+                                <span class="d-inline-flex align-items-center gap-1 fw-medium fs-13 text-danger">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#dc3545;display:inline-block;flex-shrink:0;"></span>Inactive
+                                </span>
+                            {% else %}
+                                <span class="d-inline-flex align-items-center gap-1 fw-medium fs-13 text-warning">
+                                    <span style="width:8px;height:8px;border-radius:50%;background:#ffc107;display:inline-block;flex-shrink:0;"></span>Draft
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="action-table-data">
+                            <div class="edit-delete-action">
+                                <a class="me-2 p-2" href="{% url 'plan_detail' plan.pk %}">
+                                    <i data-feather="eye" class="feather-eye"></i>
+                                </a>
+                                <a class="me-2 p-2" href="#" data-bs-toggle="modal" data-bs-target="#edit-plan"
+                                   onclick="loadPlanData({{ plan.pk }})">
+                                    <i data-feather="edit" class="feather-edit"></i>
+                                </a>
+                                <a class="p-2" href="#" data-bs-toggle="modal" data-bs-target="#delete-plan-modal"
+                                   onclick="setDeletePlan({{ plan.pk }}, '{{ plan.name }}')">
+                                    <i data-feather="trash-2" class="feather-trash-2"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="12" class="text-center py-4 text-muted">
+                            No plans found. Click "Add Plan" to create one.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ADD PLAN MODAL -->
+<div class="modal fade" id="add-plan" tabindex="-1" aria-labelledby="addPlanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h5 class="modal-title fw-semibold" id="addPlanLabel">Add Plan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" action="{% url 'add_plan' %}">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="row g-3">
+                        <div class="col-lg-8">
+                            <label class="form-label fw-medium">Plan Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Starter" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Status <span class="text-danger">*</span></label>
+                            <select name="status" class="form-select">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Description</label>
+                            <textarea name="description" class="form-control" rows="2" placeholder="Short description..."></textarea>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Price (&#8377;) <span class="text-danger">*</span></label>
+                            <input type="number" name="price" class="form-control" placeholder="999" min="0" step="0.01" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Duration (Days) <span class="text-danger">*</span></label>
+                            <input type="number" name="duration_days" class="form-control" placeholder="30" min="1" value="30" required>
+                            <small class="text-muted">e.g. 30 = 1 month, 365 = 1 year</small>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Commission (%) <span class="text-danger">*</span></label>
+                            <input type="number" name="commission_rate" class="form-control" placeholder="5" min="0" max="100" step="0.1" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Trial Days</label>
+                            <input type="number" name="free_trial_days" class="form-control" placeholder="0" min="0" value="0">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Product Limit <small class="text-muted">(0=Unlimited)</small></label>
+                            <input type="number" name="product_limit" class="form-control" placeholder="0" min="0" value="0">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Branding</label>
+                            <select name="branding" class="form-select">
+                                <option value="standard">Standard Theme</option>
+                                <option value="custom">Custom Theme</option>
+                                <option value="whitelabel">White-label</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Support</label>
+                            <select name="support" class="form-select">
+                                <option value="email">Email</option>
+                                <option value="priority_chat">Priority Chat</option>
+                                <option value="dedicated">24/7 Dedicated</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Features</label>
+                            <textarea name="features" class="form-control" rows="1" placeholder="e.g. Analytics,Reports,API"></textarea>
+                        </div>
+                        <div class="col-lg-4 d-flex align-items-end pb-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="logo_upload" id="add-logo-upload">
+                                <label class="form-check-label" for="add-logo-upload">Allow <strong>Logo Upload</strong></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Add Plan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT PLAN MODAL -->
+<div class="modal fade" id="edit-plan" tabindex="-1" aria-labelledby="editPlanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header border-bottom px-4 py-3">
+                <h5 class="modal-title fw-semibold" id="editPlanLabel">Edit Plan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="post" id="edit-plan-form" action="">
+                {% csrf_token %}
+                <div class="modal-body px-4 py-3">
+                    <div class="row g-3">
+                        <div class="col-lg-8">
+                            <label class="form-label fw-medium">Plan Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" id="edit-name" class="form-control" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Status <span class="text-danger">*</span></label>
+                            <select name="status" id="edit-status" class="form-select">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Description</label>
+                            <textarea name="description" id="edit-description" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Price (&#8377;) <span class="text-danger">*</span></label>
+                            <input type="number" name="price" id="edit-price" class="form-control" min="0" step="0.01" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Duration (Days) <span class="text-danger">*</span></label>
+                            <input type="number" name="duration_days" id="edit-duration-days" class="form-control" min="1" required>
+                            <small class="text-muted">e.g. 30 = 1 month, 365 = 1 year</small>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Commission (%) <span class="text-danger">*</span></label>
+                            <input type="number" name="commission_rate" id="edit-commission" class="form-control" min="0" max="100" step="0.1" required>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Trial Days</label>
+                            <input type="number" name="free_trial_days" id="edit-trial-days" class="form-control" min="0">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Product Limit <small class="text-muted">(0=Unlimited)</small></label>
+                            <input type="number" name="product_limit" id="edit-product-limit" class="form-control" min="0">
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Branding</label>
+                            <select name="branding" id="edit-branding" class="form-select">
+                                <option value="standard">Standard Theme</option>
+                                <option value="custom">Custom Theme</option>
+                                <option value="whitelabel">White-label</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Support</label>
+                            <select name="support" id="edit-support" class="form-select">
+                                <option value="email">Email</option>
+                                <option value="priority_chat">Priority Chat</option>
+                                <option value="dedicated">24/7 Dedicated</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4">
+                            <label class="form-label fw-medium">Features</label>
+                            <textarea name="features" id="edit-features" class="form-control" rows="1"></textarea>
+                        </div>
+                        <div class="col-lg-4 d-flex align-items-end pb-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="logo_upload" id="edit-logo-upload">
+                                <label class="form-check-label" for="edit-logo-upload">Allow <strong>Logo Upload</strong></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- DELETE PLAN MODAL -->
+<div class="modal fade" id="delete-plan-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content">
+            <div class="modal-body text-center px-4 py-5">
+                <span class="rounded-circle d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 mb-3"
+                      style="width:56px;height:56px;">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+                <h5 class="fw-bold mb-2">Delete Plan</h5>
+                <p class="text-muted mb-4">
+                    Are you sure you want to delete <strong id="delete-plan-name"></strong>?<br>
+                    <small>This action cannot be undone.</small>
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" id="delete-plan-form" action="">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary fs-13 fw-medium px-4" style="height:42px;">Yes, Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    const urlConfig  = document.getElementById('url-config');
+    const getBase    = urlConfig.dataset.getUrl.replace('/0/', '/');
+    const editBase   = urlConfig.dataset.editUrl.replace('/0/', '/');
+    const deleteBase = urlConfig.dataset.deleteUrl.replace('/0/', '/');
+
+    const Toast = Swal.mixin({
+        toast: true, position: 'top-end', showConfirmButton: false,
+        timer: 3000, timerProgressBar: true,
+        didOpen: (t) => {
+            t.addEventListener('mouseenter', Swal.stopTimer);
+            t.addEventListener('mouseleave', Swal.resumeTimer);
+        }
+    });
+
+    {% if messages %}{% for message in messages %}
+        Toast.fire({
+            icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+            title: '{{ message }}'
+        });
+    {% endfor %}{% endif %}
+
+    function loadPlanData(planId) {
+        fetch(getBase + planId + '/')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('edit-plan-form').action      = editBase + data.id + '/';
+                document.getElementById('edit-name').value            = data.name;
+                document.getElementById('edit-description').value     = data.description;
+                document.getElementById('edit-price').value           = data.price;
+                document.getElementById('edit-duration-days').value   = data.duration_days;
+                document.getElementById('edit-commission').value      = data.commission_rate;
+                document.getElementById('edit-trial-days').value      = data.free_trial_days;
+                document.getElementById('edit-product-limit').value   = data.product_limit;
+                document.getElementById('edit-branding').value        = data.branding;
+                document.getElementById('edit-support').value         = data.support;
+                document.getElementById('edit-logo-upload').checked   = data.logo_upload;
+                document.getElementById('edit-status').value          = data.status;
+                document.getElementById('edit-features').value        = data.features;
+            })
+            .catch(err => console.error('Failed to load plan data:', err));
+    }
+
+    function setDeletePlan(planId, planName) {
+        document.getElementById('delete-plan-name').textContent = planName;
+        document.getElementById('delete-plan-form').action      = deleteBase + planId + '/';
+    }
+
+    document.getElementById('plan-search').addEventListener('keyup', function () {
+        const val = this.value.toLowerCase();
+        document.querySelectorAll('.table tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(val) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

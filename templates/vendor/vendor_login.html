@@ -1,0 +1,96 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Vendor Login | Vendor Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="shortcut icon" href="{% static 'vendor/images/favicon.png' %}">
+    <link href="{% static 'vendor/css/vendor.min.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'vendor/css/icons.min.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'vendor/css/app.min.css' %}" rel="stylesheet" type="text/css" />
+    <script src="{% static 'vendor/js/config.js' %}"></script>
+</head>
+<body>
+
+    <div class="d-flex align-items-center justify-content-center vh-100">
+        <div style="width: 100%; max-width: 460px; padding: 2rem;">
+
+            <!-- Logo -->
+            <div class="auth-logo mb-4">
+                <a href="{% url 'vendor_login' %}" class="logo-dark">
+                    <img src="{% static 'vendor/images/logo-dark.svg' %}" height="28" alt="logo dark">
+                </a>
+                <a href="{% url 'vendor_login' %}" class="logo-light">
+                    <img src="{% static 'vendor/images/logo-light.svg' %}" height="28" alt="logo light">
+                </a>
+            </div>
+
+            <h2 class="fw-bold fs-24">Vendor Sign In</h2>
+            <p class="text-muted mt-1 mb-4">Enter your credentials to access your vendor dashboard.</p>
+
+            <!-- Django Messages -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-danger alert-dismissible fade show auto-dismiss" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <!-- Login Form -->
+            <form method="POST" action="{% url 'vendor_login' %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           placeholder="Enter your username" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-group">
+                        <input type="password" id="password" name="password" class="form-control"
+                               placeholder="Enter your password" required>
+                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                            <i class="bx bx-hide fs-18"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="remember_me" name="remember_me">
+                        <label class="form-check-label" for="remember_me">Remember me</label>
+                    </div>
+                </div>
+
+                <div class="d-grid">
+                    <button class="btn btn-primary" type="submit">Sign In</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <script src="{% static 'vendor/js/vendor.js' %}"></script>
+    <script src="{% static 'vendor/js/app.js' %}"></script>
+    <script>
+        document.getElementById('togglePassword').addEventListener('click', function () {
+            const pwd = document.getElementById('password');
+            const icon = this.querySelector('i');
+            if (pwd.type === 'password') {
+                pwd.type = 'text';
+                icon.classList.replace('bx-hide', 'bx-show');
+            } else {
+                pwd.type = 'password';
+                icon.classList.replace('bx-show', 'bx-hide');
+            }
+        });
+    </script>
+
+</body>
+</html>

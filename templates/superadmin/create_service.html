@@ -1,0 +1,1451 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{% if service %}Edit{% else %}Add{% endif %} Service - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────────── -->
+<div class="page-header">
+    <div class="add-item d-flex align-items-center gap-2">
+        <div class="page-title">
+            <h4>{% if service %}Edit Service{% else %}Create Service{% endif %}</h4>
+            <h6>{% if service %}Update Service details{% else %}Add a new service to the mall{% endif %}</h6>
+        </div>
+    </div>
+    <div class="page-btn d-flex gap-2">
+        {% if is_admin_service %}
+            <a href="{% url 'admin_services_list' %}" class="btn btn-secondary">Cancel</a>
+        {% else %}
+            <a href="{% url 'vendor_services_list' %}" class="btn btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" form="service-form" name="status_action" value="active" class="btn btn-primary">
+            <i class="ti ti-device-floppy me-1"></i>{% if service %}Update{% else %}Publish{% endif %}
+        </button>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ── Main Form ───────────────────────────────────────────────────────────── -->
+<form method="POST"
+      action="{% if service %}{% url 'edit_service_page' service.pk %}{% else %}{% url 'add_service_page' %}{% endif %}"
+      enctype="multipart/form-data"
+      id="service-form">
+    {% csrf_token %}
+
+    <div class="row g-4">
+
+        <!-- ════════════════════ LEFT COLUMN ════════════════════ -->
+        <div class="col-lg-8">
+
+            <!-- 1. Basic Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <!-- Service Name -->
+                        <div class="col-md-12">
+                            <label class="form-label">Service Name <span class="text-danger">*</span></label>
+                            <input type="text"
+                                   name="name"
+                                   id="service-name"
+                                   class="form-control"
+                                   placeholder="e.g. Hair Spa Treatment, Foot Massage"
+                                   value="{{ service.name|default:'' }}"
+                                   required
+                                   oninput="generateServiceSlug(this.value)">
+                        </div>
+
+                        <!-- Slug -->
+                        <input type="hidden" name="slug" id="service-slug" value="{{ service.slug|default:'' }}">
+
+                        <!-- Category -->
+                        <div class="col-md-6">
+                            <label class="form-label">Service Category <span class="text-danger">*</span></label>
+                            <select name="category_id" class="form-select" required>
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}"
+                                        {% if service and service.service_category_id == cat.id %}selected{% endif %}>
+                                        {{ cat.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Duration -->
+                        <div class="col-md-6">
+                            <label class="form-label">Duration</label>
+                            <div class="input-group">
+                                <input type="number"
+                                       name="duration"
+                                       class="form-control"
+                                       min="1"
+                                       value="{{ service.duration|default:'60' }}"
+                                       placeholder="60">
+                                <select name="duration_unit" class="form-select" style="max-width:130px;">
+                                    <option value="minutes"
+                                        {% if not service or service.duration_unit == 'minutes' %}selected{% endif %}>Minutes</option>
+                                    <option value="hours"
+                                        {% if service and service.duration_unit == 'hours' %}selected{% endif %}>Hours</option>
+                                    <option value="days"
+                                        {% if service and service.duration_unit == 'days' %}selected{% endif %}>Days</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea name="description"
+                                      class="form-control"
+                                      rows="5"
+                                      placeholder="Describe the full service">{{ service.description|default:'' }}</textarea>
+                        </div>
+
+                        <!-- Customer Requirements -->
+                        <div class="col-12">
+                            <label class="form-label">Customer Requirements</label>
+                            <textarea name="requirements"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="What should the customer prepare before the service?">{{ service.requirements|default:'' }}</textarea>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Media -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-photo me-2 text-primary"></i>Media
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+
+                        <!-- Cover Image -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Cover Image</label>
+
+                            <div class="media-upload-box position-relative" id="uploadZone">
+
+                                <input type="file"
+                                       name="cover_image"
+                                       accept="image/*"
+                                       id="coverInput"
+                                       class="position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                                       style="cursor:pointer; z-index:2;">
+
+                                {% if service and service.cover_image %}
+                                    <img src="{{ service.cover_image.url }}"
+                                         id="coverPreview"
+                                         class="media-preview-img"
+                                         style="display:block;">
+                                    <div class="media-upload-inner" id="coverPlaceholder" style="display:none;">
+                                        <i class="ti ti-cloud-upload fs-1 text-muted"></i>
+                                        <p class="mb-0 text-muted">Click to upload cover image</p>
+                                    </div>
+                                {% else %}
+                                    <div class="media-upload-inner" id="coverPlaceholder">
+                                        <i class="ti ti-cloud-upload fs-1 text-muted"></i>
+                                        <p class="mb-1 fw-medium">Click to upload cover image</p>
+                                        <small class="text-muted">PNG, JPG — up to 5 MB</small>
+                                    </div>
+                                    <img id="coverPreview" class="media-preview-img" style="display:none;">
+                                {% endif %}
+
+                            </div>
+
+                            <small class="text-muted d-block mt-2">
+                                This image will be displayed as the main service image.
+                            </small>
+                        </div>
+
+                        <!-- Service Photos -->
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">
+                                Service Photos
+                                <small class="text-muted fw-normal">(multiple allowed)</small>
+                            </label>
+
+                            <div class="media-upload-box position-relative" style="min-height:150px;">
+
+                                <input type="file"
+                                       name="service_images"
+                                       id="serviceImagesInput"
+                                       accept="image/*"
+                                       multiple
+                                       class="position-absolute top-0 start-0 w-100 h-100 opacity-0"
+                                       style="cursor:pointer; z-index:2;">
+
+                                <div class="media-upload-inner">
+                                    <i class="ti ti-cloud-upload fs-1 text-muted"></i>
+                                    <p class="mb-1 fw-medium">Click to upload service photos</p>
+                                    <small class="text-muted">Maximum 5 photos</small>
+                                </div>
+                            </div>
+
+                            <!-- Existing Photos -->
+                            {% if service and service_images %}
+                                <div class="d-flex flex-wrap gap-3 mt-3">
+                                    {% for image in service_images %}
+                                        <div class="position-relative"
+                                             id="existing-image-{{ image.id }}"
+                                             style="width:90px;height:90px;">
+                                            <img src="{{ image.image.url }}"
+                                                 style="width:90px;height:90px;object-fit:cover;border-radius:8px;">
+                                            <button type="button"
+                                                    class="remove-existing-image"
+                                                    data-image-id="{{ image.id }}"
+                                                    style="position:absolute;top:-8px;right:-8px;width:24px;height:24px;border:0;border-radius:50%;background:#dc3545;color:white;font-size:18px;cursor:pointer;">
+                                                &times;
+                                            </button>
+                                            <input type="hidden"
+                                                   name="delete_service_images"
+                                                   value="{{ image.id }}"
+                                                   disabled
+                                                   id="delete-image-{{ image.id }}">
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            <!-- New Selected Photos Preview -->
+                            <div id="serviceImagePreview" class="d-flex flex-wrap gap-2 mt-3"></div>
+
+                            <small class="text-muted d-block mt-2">
+                                You can upload up to 5 service photos.
+                            </small>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+
+<!-- 3. Service Packages -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="card-title mb-0">
+                <i class="ti ti-package me-2 text-primary"></i>Service Packages
+            </h5>
+            <small class="text-muted">
+                Add at least one package with pricing and included features
+            </small>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="addPackageBtn">
+            <i class="ti ti-plus me-1"></i> Add Package
+        </button>
+    </div>
+
+    <div class="card-body">
+        <div id="packageContainer">
+
+            {% for package in packages %}
+            <div class="package-card border rounded p-3 mb-3" data-index="{{ forloop.counter0 }}">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0 package-heading">Package {{ forloop.counter }}</h6>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-package">
+                        <i class="ti ti-trash"></i> Remove
+                    </button>
+                </div>
+
+                <input type="hidden" name="package_id[]" value="{{ package.id }}">
+                <input type="hidden" name="package_index[]" value="{{ forloop.counter0 }}">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Package Name <span class="text-danger">*</span></label>
+                        <input type="text"
+                               name="package_name[]"
+                               class="form-control"
+                               value="{{ package.package_name }}"
+                               placeholder="e.g. Basic Package"
+                               required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Pricing Unit <span class="text-danger">*</span></label>
+                        <select name="pricing_unit[]" class="form-select" required>
+                            <option value="">Select Pricing Unit</option>
+                            <option value="fixed" {% if package.pricing_unit == 'fixed' %}selected{% endif %}>Fixed</option>
+                            <option value="per_person" {% if package.pricing_unit == 'per_person' %}selected{% endif %}>Per Person</option>
+                            <option value="per_hour" {% if package.pricing_unit == 'per_hour' %}selected{% endif %}>Per Hour</option>
+                            <option value="per_day" {% if package.pricing_unit == 'per_day' %}selected{% endif %}>Per Day</option>
+                            <option value="others" {% if package.pricing_unit == 'others' %}selected{% endif %}>Others</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Amount (₹) <span class="text-danger">*</span></label>
+                        <input type="number"
+                               name="package_amount[]"
+                               class="form-control"
+                               value="{{ package.amount }}"
+                               min="0.01"
+                               step="0.01"
+                               placeholder="Enter amount"
+                               required>
+                    </div>
+
+                </div>
+
+                <div class="mt-3">
+                    <label class="form-label fw-semibold">Package Includes</label>
+
+                    <div class="package-points">
+                        {% for point in package.points.all %}
+                        <div class="input-group mb-2 package-point">
+                            <input type="text"
+                                   name="package_points_{{ forloop.parentloop.counter0 }}[]"
+                                   class="form-control"
+                                   value="{{ point.point }}"
+                                   placeholder="Enter package feature">
+                            <button type="button" class="btn btn-outline-danger remove-point">
+                                <i class="ti ti-x"></i>
+                            </button>
+                        </div>
+                        {% empty %}
+                        <div class="input-group mb-2 package-point">
+                            <input type="text"
+                                   name="package_points_{{ forloop.parentloop.counter0 }}[]"
+                                   class="form-control"
+                                   placeholder="Enter package feature">
+                            <button type="button" class="btn btn-outline-danger remove-point">
+                                <i class="ti ti-x"></i>
+                            </button>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-primary add-point">
+                        <i class="ti ti-plus me-1"></i> Add Point
+                    </button>
+                </div>
+
+            </div>
+            {% empty %}
+            <div class="text-muted text-center py-3" id="noPackagesMessage">
+                No packages added yet. Click Add Package to get started.
+            </div>
+            {% endfor %}
+
+        </div>
+    </div>
+</div>
+
+<template id="packageTemplate">
+    <div class="package-card border rounded p-3 mb-3" data-index="__INDEX__">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="mb-0 package-heading">Package</h6>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-package">
+                <i class="ti ti-trash"></i> Remove
+            </button>
+        </div>
+
+        <input type="hidden" name="package_id[]" value="">
+        <input type="hidden" name="package_index[]" value="__INDEX__">
+
+        <div class="row g-3">
+
+            <div class="col-md-4">
+                <label class="form-label">Package Name <span class="text-danger">*</span></label>
+                <input type="text"
+                       name="package_name[]"
+                       class="form-control"
+                       placeholder="e.g. Basic Package"
+                       required>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Pricing Unit <span class="text-danger">*</span></label>
+                <select name="pricing_unit[]" class="form-select" required>
+                    <option value="">Select Pricing Unit</option>
+                    <option value="fixed">Fixed</option>
+                    <option value="per_person">Per Person</option>
+                    <option value="per_hour">Per Hour</option>
+                    <option value="per_day">Per Day</option>
+                    <option value="others">Others</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label">Amount (₹) <span class="text-danger">*</span></label>
+                <input type="number"
+                       name="package_amount[]"
+                       class="form-control"
+                       min="0.01"
+                       step="0.01"
+                       placeholder="Enter amount"
+                       required>
+            </div>
+
+        </div>
+
+        <div class="mt-3">
+            <label class="form-label fw-semibold">Package Includes</label>
+
+            <div class="package-points">
+                <div class="input-group mb-2 package-point">
+                    <input type="text"
+                           name="package_points___INDEX__[]"
+                           class="form-control"
+                           placeholder="Enter package feature">
+                    <button type="button" class="btn btn-outline-danger remove-point">
+                        <i class="ti ti-x"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-sm btn-outline-primary add-point">
+                <i class="ti ti-plus me-1"></i> Add Point
+            </button>
+        </div>
+
+    </div>
+</template>
+
+
+        </div><!-- /col-lg-8 -->
+
+        <!-- ════════════════════ RIGHT COLUMN ════════════════════ -->
+        <div class="col-lg-4">
+
+            <!-- Status -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-toggle-right me-2 text-primary"></i>Status
+                    </h5>
+                </div>
+                <div class="card-body">
+
+                    <!-- Active -->
+                    <label class="d-flex align-items-center gap-3 p-3 border rounded mb-2 status-opt
+                        {% if not service or service.status == 'active' %}border-success bg-success bg-opacity-10{% endif %}"
+                        id="lbl-active" style="cursor:pointer;">
+                        <input type="radio" name="status_action" value="active" class="d-none"
+                               {% if not service or service.status == 'active' %}checked{% endif %}
+                               onchange="syncStatus()">
+                        <span class="rounded-circle bg-success flex-shrink-0" style="width:10px;height:10px;"></span>
+                        <div>
+                            <div class="fw-semibold">Active</div>
+                            <small class="text-muted">Visible to customers</small>
+                        </div>
+                    </label>
+
+                    <!-- Inactive -->
+                    <label class="d-flex align-items-center gap-3 p-3 border rounded mb-2 status-opt
+                        {% if service and service.status == 'inactive' %}border-warning bg-warning bg-opacity-10{% endif %}"
+                        id="lbl-inactive" style="cursor:pointer;">
+                        <input type="radio" name="status_action" value="inactive" class="d-none"
+                               {% if service and service.status == 'inactive' %}checked{% endif %}
+                               onchange="syncStatus()">
+                        <span class="rounded-circle bg-warning flex-shrink-0" style="width:10px;height:10px;"></span>
+                        <div>
+                            <div class="fw-semibold">Inactive</div>
+                            <small class="text-muted">Hidden from customers</small>
+                        </div>
+                    </label>
+
+                    <!-- Unavailable -->
+                    <label class="d-flex align-items-center gap-3 p-3 border rounded mb-0 status-opt
+                        {% if service and service.status == 'unavailable' %}border-danger bg-danger bg-opacity-10{% endif %}"
+                        id="lbl-unavailable" style="cursor:pointer;">
+                        <input type="radio" name="status_action" value="unavailable" class="d-none"
+                               {% if service and service.status == 'unavailable' %}checked{% endif %}
+                               onchange="syncStatus()">
+                        <span class="rounded-circle bg-danger flex-shrink-0" style="width:10px;height:10px;"></span>
+                        <div>
+                            <div class="fw-semibold">Unavailable</div>
+                            <small class="text-muted">Temporarily not offered</small>
+                        </div>
+                    </label>
+
+                </div>
+            </div>
+
+<!-- Service Type -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="ti ti-map-pin me-2 text-primary"></i>Service Type
+        </h5>
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            <!-- Service Mode -->
+            <div class="col-12">
+                <label class="form-label">Service Mode</label>
+
+                <select name="service_mode" id="serviceMode" class="form-select" required>
+                    <option value="online"
+                        {% if service and service.service_mode == 'online' %}selected{% endif %}>
+                        Online
+                    </option>
+
+                    <option value="offline"
+                        {% if not service or service.service_mode == 'offline' %}selected{% endif %}>
+                        Offline
+                    </option>
+
+                    <option value="hybrid"
+                        {% if service and service.service_mode == 'hybrid' %}selected{% endif %}>
+                        Hybrid
+                    </option>
+                </select>
+
+                <small class="text-muted">
+                    Select how this service will be provided.
+                </small>
+            </div>
+
+            <!-- Service Location Type -->
+            <div class="col-12" id="locationTypeSection">
+                <label class="form-label">Service Availability Location</label>
+
+                <select name="location_type" id="locationType" class="form-select">
+                    <option value="customer_home"
+                        {% if service and service.location_type == 'customer_home' %}selected{% endif %}>
+                        Customer Home Only
+                    </option>
+
+                    <option value="vendor_shop"
+                        {% if not service or service.location_type == 'vendor_shop' %}selected{% endif %}>
+                        Service Provider Location Only
+                    </option>
+
+                    <option value="both"
+                        {% if service and service.location_type == 'both' %}selected{% endif %}>
+                        Both Home & Service Provider Location
+                    </option>
+                </select>
+
+                <small class="text-muted">
+                    Select where customers can receive this service.
+                </small>
+            </div>
+
+            <!-- Location Scope -->
+            <div class="col-12" id="locationSection">
+                <label class="form-label">Home Service Area Type</label>
+
+                <select name="location_scope" id="locationScope" class="form-select">
+                    <option value="">Select Area Type</option>
+
+                    <option value="city" {% if service and service.location_scope == 'city' %}selected{% endif %}>City</option>
+                    <option value="district" {% if service and service.location_scope == 'district' %}selected{% endif %}>District</option>
+                    <option value="state" {% if service and service.location_scope == 'state' %}selected{% endif %}>State</option>
+                    <option value="specific" {% if service and service.location_scope == 'specific' %}selected{% endif %}>Custom Place</option>
+                </select>
+            </div>
+
+            <!-- Service Provider Locations -->
+            <div class="col-12" id="locationInputSection">
+                <label class="form-label" id="locationInputLabel">
+                    Service Provider Locations
+                </label>
+
+                <div class="border rounded p-2">
+                    <div id="serviceLocationTags" class="d-flex flex-wrap gap-2 mb-2"></div>
+
+                    <input type="text"
+                           id="serviceLocationInput"
+                           class="form-control border-0 shadow-none"
+                           placeholder="Type location and press Enter">
+                </div>
+
+                <small class="text-muted">
+                    Press Enter to add multiple service provider locations.
+                </small>
+
+                <div id="existingServiceLocations" hidden>
+                    {% for loc in service_locations %}
+                        <span data-location="{{ loc.location_name }}"></span>
+                    {% endfor %}
+                </div>
+
+                <div id="serviceLocationHiddenInputs"></div>
+            </div>
+
+            <!-- Home Service Radius -->
+            <div class="col-12" id="serviceRadiusSection">
+                <label class="form-label">Home Service Radius (KM)</label>
+
+                <input type="number"
+                       name="service_radius"
+                       id="serviceRadius"
+                       class="form-control"
+                       placeholder="Example: 10 KM"
+                       min="0.01"
+                       step="0.01"
+                       value="{% if service and service.service_radius %}{{ service.service_radius }}{% endif %}">
+
+                <small class="text-muted">
+                    Maximum home service coverage radius in kilometres.
+                </small>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+            <!-- Service Availability -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-calendar me-2 text-primary"></i>Service Availability
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <!-- Available Days -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Available Days</label>
+                            <select name="availability_type" id="availabilityType" class="form-select">
+                                <option value="all"
+                                    {% if not service or service.availability_type == 'all' %}selected{% endif %}>All Days</option>
+                                <option value="weekdays"
+                                    {% if service and service.availability_type == 'weekdays' %}selected{% endif %}>Weekdays</option>
+                                <option value="weekends"
+                                    {% if service and service.availability_type == 'weekends' %}selected{% endif %}>Weekend</option>
+                                <option value="custom"
+                                    {% if service and service.availability_type == 'custom' %}selected{% endif %}>Custom Days</option>
+                            </select>
+                        </div>
+
+                        <!-- Custom Days -->
+                        <div class="col-12" id="customDaysSection" style="display:none;">
+                            <label class="form-label fw-semibold">Select Days</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                {% for day_value, day_label in days %}
+                                <div class="form-check">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           name="available_days"
+                                           value="{{ day_value }}"
+                                           id="day_{{ day_value }}"
+                                           {% if service and day_value in service.available_days %}checked{% endif %}>
+                                    <label class="form-check-label" for="day_{{ day_value }}">{{ day_label }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Start Time -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Start Time</label>
+                            <input type="time" name="start_time" class="form-control"
+                                   value="{{ service.start_time|time:'H:i'|default:'' }}">
+                        </div>
+
+                        <!-- End Time -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">End Time</label>
+                            <input type="time" name="end_time" class="form-control"
+                                   value="{{ service.end_time|time:'H:i'|default:'' }}">
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cancellation Time -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-clock-cancel me-2 text-danger"></i>Cancellation Time
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <label class="form-label fw-semibold">Cancellation Allowed Before Service</label>
+
+                    <div class="input-group">
+                        <input type="number"
+                               name="cancellation_time"
+                               class="form-control"
+                               min="0"
+                               value="{{ service.cancellation_time|default:'0' }}"
+                               placeholder="Enter time">
+
+                        <select name="cancellation_unit" class="form-select" style="max-width:130px;">
+                            <option value="minutes"
+                                {% if service and service.cancellation_unit == 'minutes' %}selected{% endif %}>Minutes</option>
+                            <option value="hours"
+                                {% if not service or service.cancellation_unit == 'hours' %}selected{% endif %}>Hours</option>
+                            <option value="days"
+                                {% if service and service.cancellation_unit == 'days' %}selected{% endif %}>Days</option>
+                        </select>
+                    </div>
+
+                    <small class="text-muted">Example: 2 Hours Before Service.</small>
+                </div>
+            </div>
+
+            <!-- Tags -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-tags me-2 text-primary"></i>Service Tags
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <input type="text" id="tag-input" class="form-control"
+                               placeholder="Type and press Enter to add tag…">
+                    </div>
+
+                    <!-- Tags display -->
+                    <div id="tag-container" class="d-flex flex-wrap gap-2"></div>
+
+                    <!-- Django form submission -->
+                    <input type="hidden" name="tags" id="tags-hidden"
+                           value="{{ service.tags|default:'' }}">
+
+                    <small class="text-muted d-block mt-2">Press Enter to add each tag.</small>
+                </div>
+            </div>
+
+            <!-- Service Info - Edit only -->
+            {% if service %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>Service Info
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr>
+                                <td class="text-muted ps-3">Service ID</td>
+                                <td class="text-end pe-3"><code>{{ service.service_id }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted ps-3">Slug</td>
+                                <td class="text-end pe-3"><code>{{ service.slug }}</code></td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted ps-3">Created</td>
+                                <td class="text-end pe-3">{{ service.created_at|date:"d M Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted ps-3 border-0">Last Updated</td>
+                                <td class="text-end pe-3 border-0">{{ service.updated_at|date:"d M Y, H:i" }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
+        </div><!-- /col-lg-4 -->
+
+    </div><!-- /row -->
+
+</form>
+
+<!-- ── Styles ──────────────────────────────────────────────────────────────── -->
+<style>
+.media-upload-box {
+    border: 2px dashed #d0d5dd;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #fafafa;
+}
+.media-upload-box:hover { border-color: #ff9f43; background: #fff8f0; }
+.media-upload-inner { text-align: center; padding: 20px 10px; width: 100%; }
+.media-preview-img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; }
+
+/* Tags */
+.tag-badge {
+    background: #e0e9ff; color: #3b5de7;
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    user-select: none;
+}
+.tag-badge:hover { background: #ccd9ff; }
+
+.card-header { border-bottom: 1px solid #f0f0f0; }
+.card-title  { font-size: 14px; font-weight: 600; }
+</style>
+
+<!-- ── Scripts ─────────────────────────────────────────────────────────────── -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // ── Cover image preview ──
+    const coverInput = document.getElementById('coverInput');
+    const coverPreview = document.getElementById('coverPreview');
+    const coverPlaceholder = document.getElementById('coverPlaceholder');
+
+    if (coverInput) {
+        coverInput.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // 5 MB validation
+            if (file.size > 5 * 1024 * 1024) {
+                alert('Cover image must be less than 5 MB.');
+                coverInput.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                coverPreview.src = evt.target.result;
+                coverPreview.style.display = 'block';
+                if (coverPlaceholder) {
+                    coverPlaceholder.style.display = 'none';
+                }
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ── Status radio highlight ──
+    syncStatus();
+
+    // ── Booking policy live summary ──
+    const noticeInput = document.querySelector('input[name="min_notice"]');
+    const policySelect = document.querySelector('select[name="cancellation_policy"]');
+    const noticeDisplay = document.getElementById('noticeDisplay');
+    const policyDisplay = document.getElementById('policyDisplay');
+
+    const policyLabels = {
+        flexible: 'Flexible',
+        moderate: 'Moderate',
+        strict: 'Strict'
+    };
+
+    function updatePolicySummary() {
+        if (noticeInput && noticeDisplay) {
+            noticeDisplay.textContent = noticeInput.value || '0';
+        }
+        if (policySelect && policyDisplay) {
+            policyDisplay.textContent =
+                policyLabels[policySelect.value] || policySelect.value;
+        }
+    }
+
+    if (noticeInput) {
+        noticeInput.addEventListener('input', updatePolicySummary);
+    }
+    if (policySelect) {
+        policySelect.addEventListener('change', updatePolicySummary);
+    }
+    updatePolicySummary();
+});
+
+// ── Status radio highlight ──
+function syncStatus() {
+    document.querySelectorAll('.status-opt').forEach(function (el) {
+        el.classList.remove(
+            'border-success', 'bg-success',
+            'border-warning', 'bg-warning',
+            'border-danger', 'bg-danger',
+            'bg-opacity-10'
+        );
+    });
+
+    // Important: status_action matches Django view
+    const checked = document.querySelector('input[name="status_action"]:checked');
+    if (!checked) return;
+
+    const opt = checked.closest('.status-opt');
+
+    if (checked.value === 'active') {
+        opt.classList.add('border-success', 'bg-success', 'bg-opacity-10');
+    } else if (checked.value === 'inactive') {
+        opt.classList.add('border-warning', 'bg-warning', 'bg-opacity-10');
+    } else if (checked.value === 'unavailable') {
+        opt.classList.add('border-danger', 'bg-danger', 'bg-opacity-10');
+    }
+}
+
+// ── Service Tags ──
+let tags = [];
+
+const tagInput = document.getElementById('tag-input');
+const tagContainer = document.getElementById('tag-container');
+const tagsHidden = document.getElementById('tags-hidden');
+
+// Load existing tags
+if (tagsHidden && tagsHidden.value.trim()) {
+    tags = tagsHidden.value
+        .split(',')
+        .map(tag => tag.trim())
+        .filter(tag => tag);
+}
+
+function renderTags() {
+    tagContainer.innerHTML = '';
+
+    tags.forEach((tag, index) => {
+        const badge = document.createElement('span');
+        badge.className = 'tag-badge';
+        badge.innerHTML = `
+            ${tag}
+            <i class="ti ti-x"></i>
+        `;
+        badge.addEventListener('click', function () {
+            tags.splice(index, 1);
+            renderTags();
+        });
+        tagContainer.appendChild(badge);
+    });
+
+    // Hidden input update
+    tagsHidden.value = tags.join(',');
+}
+
+// Press Enter to add a tag
+tagInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const value = e.target.value.trim();
+        if (value && !tags.includes(value)) {
+            tags.push(value);
+            renderTags();
+            e.target.value = '';
+        }
+    }
+});
+
+const serviceImagesInput = document.getElementById('serviceImagesInput');
+const serviceImagePreview = document.getElementById('serviceImagePreview');
+
+if (serviceImagesInput && serviceImagePreview) {
+
+    let selectedServiceImages = new DataTransfer();
+
+    function renderServiceImages() {
+        serviceImagePreview.innerHTML = '';
+
+        Array.from(selectedServiceImages.files).forEach((file, index) => {
+
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = `
+                position: relative;
+                width: 90px;
+                height: 90px;
+            `;
+
+            const img = document.createElement('img');
+            img.style.cssText = `
+                width: 90px;
+                height: 90px;
+                object-fit: cover;
+                border-radius: 8px;
+                border: 1px solid #ddd;
+            `;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+
+            // Remove Cross Button
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.innerHTML = '&times;';
+            removeBtn.style.cssText = `
+                position: absolute;
+                top: -8px;
+                right: -8px;
+                width: 24px;
+                height: 24px;
+                border: none;
+                border-radius: 50%;
+                background: #dc3545;
+                color: white;
+                font-size: 18px;
+                font-weight: bold;
+                line-height: 20px;
+                cursor: pointer;
+                z-index: 5;
+            `;
+
+            removeBtn.addEventListener('click', function () {
+                const updatedFiles = new DataTransfer();
+                Array.from(selectedServiceImages.files).forEach((f, i) => {
+                    if (i !== index) {
+                        updatedFiles.items.add(f);
+                    }
+                });
+                selectedServiceImages = updatedFiles;
+                serviceImagesInput.files = selectedServiceImages.files;
+                renderServiceImages();
+            });
+
+            wrapper.appendChild(img);
+            wrapper.appendChild(removeBtn);
+            serviceImagePreview.appendChild(wrapper);
+        });
+    }
+
+    serviceImagesInput.addEventListener('change', function () {
+        const newFiles = Array.from(this.files);
+        let limitReached = false;
+
+        newFiles.forEach(file => {
+            if (!file.type.startsWith('image/')) {
+                return;
+            }
+            if (selectedServiceImages.files.length >= 5) {
+                limitReached = true;
+                return;
+            }
+            selectedServiceImages.items.add(file);
+        });
+
+        // Update actual input files
+        this.files = selectedServiceImages.files;
+        renderServiceImages();
+
+        if (limitReached) {
+            alert('Maximum 5 service photos allowed.');
+        }
+    });
+}
+
+document.querySelectorAll('.remove-existing-image').forEach(button => {
+    button.addEventListener('click', function () {
+        const imageId = this.dataset.imageId;
+        const deleteInput = document.getElementById(`delete-image-${imageId}`);
+        const imageWrapper = document.getElementById(`existing-image-${imageId}`);
+
+        if (deleteInput && imageWrapper) {
+            deleteInput.disabled = false;
+            imageWrapper.style.display = 'none';
+        }
+    });
+});
+
+// Initial render
+renderTags();
+
+// ── Service Packages ──
+(function () {
+
+    const packageContainer = document.getElementById('packageContainer');
+    const packageTemplate = document.getElementById('packageTemplate');
+    const addPackageBtn = document.getElementById('addPackageBtn');
+
+    if (!packageContainer || !packageTemplate || !addPackageBtn) return;
+
+    let packageIndex = packageContainer.querySelectorAll('.package-card').length;
+
+    function updatePackageHeadings() {
+        packageContainer.querySelectorAll('.package-card').forEach((card, index) => {
+            const heading = card.querySelector('.package-heading');
+            if (heading) heading.textContent = `Package ${index + 1}`;
+        });
+    }
+
+    function addPackage() {
+        const emptyMessage = document.getElementById('noPackagesMessage');
+        if (emptyMessage) emptyMessage.remove();
+
+        const html = packageTemplate.innerHTML.replaceAll('__INDEX__', packageIndex);
+        packageContainer.insertAdjacentHTML('beforeend', html);
+
+        packageIndex++;
+        updatePackageHeadings();
+    }
+
+    addPackageBtn.addEventListener('click', addPackage);
+
+    packageContainer.addEventListener('click', function (e) {
+
+        const addPointBtn = e.target.closest('.add-point');
+        const removePointBtn = e.target.closest('.remove-point');
+        const removePackageBtn = e.target.closest('.remove-package');
+
+        if (addPointBtn) {
+            const card = addPointBtn.closest('.package-card');
+            const index = card.dataset.index;
+            const pointsContainer = card.querySelector('.package-points');
+
+            pointsContainer.insertAdjacentHTML('beforeend', `
+                <div class="input-group mb-2 package-point">
+                    <input type="text"
+                           name="package_points_${index}[]"
+                           class="form-control"
+                           placeholder="Enter package feature">
+                    <button type="button" class="btn btn-outline-danger remove-point">
+                        <i class="ti ti-x"></i>
+                    </button>
+                </div>
+            `);
+        }
+
+        if (removePointBtn) {
+            const point = removePointBtn.closest('.package-point');
+            if (point) point.remove();
+        }
+
+        if (removePackageBtn) {
+            const card = removePackageBtn.closest('.package-card');
+            if (card) card.remove();
+
+            if (!packageContainer.querySelector('.package-card')) {
+                packageContainer.innerHTML = `
+                    <div class="text-muted text-center py-3" id="noPackagesMessage">
+                        No packages added yet. Click Add Package to get started.
+                    </div>
+                `;
+            }
+
+            updatePackageHeadings();
+        }
+    });
+
+    updatePackageHeadings();
+
+})();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+const serviceForm = document.getElementById('service-form');
+const packageContainer = document.getElementById('packageContainer');
+
+if (serviceForm && packageContainer) {
+
+    serviceForm.addEventListener('submit', function (e) {
+
+        const packageCards = packageContainer.querySelectorAll('.package-card');
+
+        let errorMessage = '';
+
+        if (packageCards.length === 0) {
+            errorMessage = 'Please add at least one service package.';
+        } else {
+
+            for (const card of packageCards) {
+
+                const name = card.querySelector('[name="package_name[]"]');
+                const unit = card.querySelector('[name="pricing_unit[]"]');
+                const amount = card.querySelector('[name="package_amount[]"]');
+
+                if (!name.value.trim()) {
+                    errorMessage = 'Please enter the Package Name.';
+                    name.focus();
+                    break;
+                }
+
+                if (!unit.value) {
+                    errorMessage = 'Please select the Pricing Unit.';
+                    unit.focus();
+                    break;
+                }
+
+                if (!amount.value || Number(amount.value) <= 0) {
+                    errorMessage = 'Please enter a valid Package Amount.';
+                    amount.focus();
+                    break;
+                }
+            }
+        }
+
+        if (errorMessage) {
+            e.preventDefault();
+
+            let errorBox = document.getElementById('packageValidationError');
+
+            if (!errorBox) {
+                errorBox = document.createElement('div');
+                errorBox.id = 'packageValidationError';
+                errorBox.className = 'alert alert-danger mt-3';
+                packageContainer.parentElement.prepend(errorBox);
+            }
+
+            errorBox.textContent = errorMessage;
+            errorBox.scrollIntoView({
+                behavior: 'smooth',
+                block: 'center'
+            });
+        }
+    });
+}
+});
+</script>
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("service-form");
+    const mode = document.getElementById("serviceMode");
+    const locationTypeSection = document.getElementById("locationTypeSection");
+    const locationType = document.getElementById("locationType");
+
+    const section = document.getElementById("locationSection");
+    const scope = document.getElementById("locationScope");
+
+    const inputSection = document.getElementById("locationInputSection");
+    const input = document.getElementById("serviceLocationInput");
+    const tagsBox = document.getElementById("serviceLocationTags");
+    const hiddenBox = document.getElementById("serviceLocationHiddenInputs");
+    const existingBox = document.getElementById("existingServiceLocations");
+
+    const radiusSection = document.getElementById("serviceRadiusSection");
+    const radius = document.getElementById("serviceRadius");
+
+    if (!form || !mode || !locationTypeSection || !locationType ||
+        !section || !scope || !inputSection || !input ||
+        !tagsBox || !hiddenBox || !radiusSection || !radius) return;
+
+    let locations = existingBox
+        ? Array.from(existingBox.querySelectorAll("[data-location]"))
+            .map(el => (el.dataset.location || "").trim())
+            .filter(Boolean)
+        : [];
+
+    function renderLocations() {
+
+        tagsBox.replaceChildren();
+        hiddenBox.replaceChildren();
+
+        locations.forEach((value, index) => {
+
+            const tag = document.createElement("span");
+            tag.className = "badge bg-primary d-inline-flex align-items-center gap-2 p-2";
+
+            const name = document.createElement("span");
+            name.textContent = value;
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "btn-close btn-close-white";
+            remove.setAttribute("aria-label", "Remove " + value);
+
+            remove.addEventListener("click", function () {
+                locations.splice(index, 1);
+                renderLocations();
+            });
+
+            tag.append(name, remove);
+            tagsBox.appendChild(tag);
+
+            const hidden = document.createElement("input");
+            hidden.type = "hidden";
+            hidden.name = "service_locations";
+            hidden.value = value;
+
+            hiddenBox.appendChild(hidden);
+        });
+    }
+
+    function addLocation(value) {
+
+        const cleanValue = value.trim();
+
+        if (!cleanValue) return;
+
+        if (!locations.some(item =>
+            item.toLowerCase() === cleanValue.toLowerCase()
+        )) {
+            locations.push(cleanValue);
+            renderLocations();
+        }
+
+        input.value = "";
+        input.setCustomValidity("");
+    }
+
+    input.addEventListener("keydown", function (event) {
+
+        if (event.key === "Enter") {
+            event.preventDefault();
+            addLocation(input.value);
+        }
+
+    });
+
+    function updateFields() {
+
+        const isOnline = mode.value === "online";
+
+        // Online service: hide all location options
+        locationTypeSection.style.display = isOnline ? "none" : "block";
+        locationType.disabled = isOnline;
+        locationType.required = !isOnline;
+
+        if (isOnline) {
+            section.style.display = "none";
+            inputSection.style.display = "none";
+            radiusSection.style.display = "none";
+
+            scope.disabled = true;
+            input.disabled = true;
+            radius.disabled = true;
+
+            return;
+        }
+
+        const type = locationType.value;
+
+        const isHome = type === "customer_home" || type === "both";
+        const hasProviderLocation = type === "vendor_shop" || type === "both";
+
+        // Home Service Area
+        section.style.display = isHome ? "block" : "none";
+        scope.disabled = !isHome;
+        scope.required = isHome;
+
+        // Service Provider Locations
+        inputSection.style.display = hasProviderLocation ? "block" : "none";
+        input.disabled = !hasProviderLocation;
+
+        // Home Service Radius
+        radiusSection.style.display = isHome ? "block" : "none";
+        radius.disabled = !isHome;
+        radius.required = isHome;
+    }
+
+    form.addEventListener("submit", function (event) {
+
+        if (input.value.trim() && !input.disabled) {
+            addLocation(input.value);
+        }
+
+        scope.setCustomValidity("");
+        radius.setCustomValidity("");
+        input.setCustomValidity("");
+
+        // Online service does not need location validation
+        if (mode.value === "online") return;
+
+        const type = locationType.value;
+
+        const isHome = type === "customer_home" || type === "both";
+        const hasProviderLocation = type === "vendor_shop" || type === "both";
+
+        if (isHome) {
+
+            if (!scope.value) {
+                event.preventDefault();
+                scope.setCustomValidity("Please select a Home Service Area Type.");
+                scope.reportValidity();
+                return;
+            }
+
+            if (!radius.value || Number(radius.value) <= 0) {
+                event.preventDefault();
+                radius.setCustomValidity("Please enter a valid Home Service Radius.");
+                radius.reportValidity();
+                radius.focus();
+                return;
+            }
+        }
+
+        if (hasProviderLocation && !locations.length) {
+            event.preventDefault();
+            input.setCustomValidity("Please add at least one Service Provider Location.");
+            input.reportValidity();
+            input.focus();
+            return;
+        }
+
+    });
+
+    mode.addEventListener("change", updateFields);
+    locationType.addEventListener("change", updateFields);
+
+    radius.addEventListener("input", function () {
+        radius.setCustomValidity("");
+    });
+
+    renderLocations();
+    updateFields();
+
+});
+
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Availability Type
+    const availabilityType = document.getElementById('availabilityType');
+    const customDaysSection = document.getElementById('customDaysSection');
+
+    if (availabilityType && customDaysSection) {
+
+        function updateAvailability() {
+            const isCustom = availabilityType.value === 'custom';
+
+            customDaysSection.style.display = isCustom ? 'block' : 'none';
+
+            if (!isCustom) {
+                customDaysSection.querySelectorAll(
+                    'input[name="available_days"]'
+                ).forEach(input => {
+                    input.checked = false;
+                });
+            }
+        }
+
+        availabilityType.addEventListener('change', updateAvailability);
+        updateAvailability();
+    }
+
+    // Home Service Availability
+    const serviceMode = document.getElementById('serviceMode');
+    const homeServiceSection = document.getElementById('homeServiceSection');
+    const homeServiceNo = document.getElementById('homeServiceNo');
+
+    if (serviceMode && homeServiceSection) {
+
+        function toggleHomeService() {
+            const mode = serviceMode.value;
+            const showHomeService = mode === 'offline' || mode === 'hybrid';
+
+            homeServiceSection.style.display = showHomeService ? 'block' : 'none';
+
+            if (!showHomeService && homeServiceNo) {
+                homeServiceNo.checked = true;
+            }
+        }
+
+        serviceMode.addEventListener('change', toggleHomeService);
+        toggleHomeService();
+    }
+
+});
+</script>
+
+{% endblock %}

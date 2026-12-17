@@ -1,0 +1,737 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Sales Returns{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="row">
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Returns</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ total_returns }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:arrow-left-down-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Pending Returns</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ pending_returns }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:clock-circle-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Received</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ received_returns }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:clipboard-check-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Refund Due</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">₹{{ total_refund_due|floatformat:2 }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:chat-round-money-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Paid Refunds</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ paid_refunds }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:card-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Unpaid Refunds</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ unpaid_refunds }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:bill-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Overdue</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ overdue_returns }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:danger-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Refunded</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">₹{{ total_refunded|floatformat:2 }}</p>
+                    </div>
+                    <div>
+                        <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:hand-money-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="d-flex card-header justify-content-between align-items-center">
+                <div>
+                    <h4 class="card-title">All Sales Returns</h4>
+                </div>
+                {% comment %} <div class="d-flex gap-2 align-items-center">
+                    <a href="" class="btn btn-sm btn-primary">
+                        Add Return
+                    </a>
+                </div> {% endcomment %}
+            </div>
+
+            <!-- Filters Section -->
+            <div class="card-body border-bottom">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" name="search" class="form-control form-control-sm" placeholder="Search return no., customer..." value="{{ current_search }}">
+                    </div>
+                    <div class="col-md-2">
+                        <select name="return_status" class="form-select form-select-sm">
+                            <option value="">All Return Status</option>
+                            <option value="pending" {% if current_return_status == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="received" {% if current_return_status == 'received' %}selected{% endif %}>Received</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="payment_status" class="form-select form-select-sm">
+                            <option value="">All Payment Status</option>
+                            <option value="paid" {% if current_payment_status == 'paid' %}selected{% endif %}>Paid</option>
+                            <option value="unpaid" {% if current_payment_status == 'unpaid' %}selected{% endif %}>Unpaid</option>
+                            <option value="overdue" {% if current_payment_status == 'overdue' %}selected{% endif %}>Overdue</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="date_range" class="form-select form-select-sm">
+                            <option value="">All Time</option>
+                            <option value="today" {% if current_date_range == 'today' %}selected{% endif %}>Today</option>
+                            <option value="this_week" {% if current_date_range == 'this_week' %}selected{% endif %}>This Week</option>
+                            <option value="this_month" {% if current_date_range == 'this_month' %}selected{% endif %}>This Month</option>
+                            <option value="last_30_days" {% if current_date_range == 'last_30_days' %}selected{% endif %}>Last 30 Days</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="sort" class="form-select form-select-sm">
+                            <option value="-date" {% if current_sort == '-date' %}selected{% endif %}>Latest First</option>
+                            <option value="date" {% if current_sort == 'date' %}selected{% endif %}>Oldest First</option>
+                            <option value="-grand_total" {% if current_sort == '-grand_total' %}selected{% endif %}>Highest Amount</option>
+                            <option value="grand_total" {% if current_sort == 'grand_total' %}selected{% endif %}>Lowest Amount</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Info -->
+            {% if total_returns == 0 %}
+            <div class="alert alert-info m-3 auto-dismiss">
+                <iconify-icon icon="solar:info-circle-broken" class="align-middle me-2"></iconify-icon>
+                No sales returns found.
+            </div>
+            {% else %}
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover table-centered">
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th>Return No.</th>
+                                <th>Return Date</th>
+                                <th>Customer</th>
+                                <th>Order Ref</th>
+                                <th>Grand Total</th>
+                                <th>Paid</th>
+                                <th>Due</th>
+                                <th>Return Status</th>
+                                <th>Payment Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for return in returns %}
+                            <tr>
+                                <td><span class="fw-medium">{{ return.return_number }}</span></td>
+                                <td>{{ return.date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if return.customer %}
+                                    <a href="#!" class="link-primary fw-medium">{{ return.customer.full_name }}</a>
+                                    {% else %}
+                                    <span class="text-muted">Guest</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if return.order %}
+                                    <a href="#!" class="link-secondary">#{{ return.order.order_number }}</a>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>₹{{ return.grand_total|floatformat:2 }}</td>
+                                <td>₹{{ return.paid_amount|floatformat:2 }}</td>
+                                <td>₹{{ return.due_amount|floatformat:2 }}</td>
+                                <td>
+                                    {% if return.return_status == 'pending' %}
+                                    <span class="badge border border-warning text-warning px-2 py-1 fs-13">Pending</span>
+                                    {% elif return.return_status == 'received' %}
+                                    <span class="badge border border-success text-success px-2 py-1 fs-13">Received</span>
+                                    {% else %}
+                                    <span class="badge border border-secondary text-secondary px-2 py-1 fs-13">{{ return.get_return_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if return.payment_status == 'paid' %}
+                                    <span class="badge bg-success text-light px-2 py-1 fs-13">Paid</span>
+                                    {% elif return.payment_status == 'unpaid' %}
+                                    <span class="badge bg-light text-dark px-2 py-1 fs-13">Unpaid</span>
+                                    {% elif return.payment_status == 'overdue' %}
+                                    <span class="badge border border-danger text-danger px-2 py-1 fs-13">Overdue</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary text-light px-2 py-1 fs-13">{{ return.get_payment_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+<div class="d-flex gap-2">
+    <a href="javascript:void(0);"
+       class="btn btn-light btn-sm"
+       title="View / Update"
+       onclick="openVendorReturnModal({{ return.pk }})">
+
+        <iconify-icon icon="solar:eye-broken"
+                      class="align-middle fs-18"></iconify-icon>
+    </a>
+</div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="10" class="text-center py-4 text-muted">
+                                    No sales returns found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <div class="card-footer border-top">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-end mb-0">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">First</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Previous</a>
+                        </li>
+                        {% endif %}
+
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <a class="page-link" href="?page={{ num }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">{{ num }}</a>
+                            </li>
+                            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">{{ num }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Next</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_search %}&search={{ current_search }}{% endif %}{% if current_return_status %}&return_status={{ current_return_status }}{% endif %}{% if current_payment_status %}&payment_status={{ current_payment_status }}{% endif %}{% if current_date_range %}&date_range={{ current_date_range }}{% endif %}{% if current_sort %}&sort={{ current_sort }}{% endif %}">Last</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+
+<!-- VENDOR RETURN DETAILS MODAL -->
+<div class="modal fade" id="vendorReturnModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header py-2">
+                <div>
+                    <h5 class="modal-title mb-0">Return Details</h5>
+                    <small class="text-muted" id="vendor-return-number"></small>
+                </div>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- FORM -->
+            <form method="POST" id="vendor-return-form"
+                  class="d-flex flex-column overflow-hidden">
+
+                {% csrf_token %}
+
+                <!-- SCROLLABLE BODY -->
+                <div class="modal-body p-3">
+
+                    <!-- STATUS UPDATE -->
+                    <div class="mb-3">
+                        <h6 class="mb-2">Update Return Status</h6>
+
+                        <div class="row g-2">
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Current Status</label>
+                                <input type="text"
+                                       id="vendor-current-status"
+                                       class="form-control form-control-sm"
+                                       readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">New Status</label>
+                                <select name="return_status"
+                                        id="vendor-return-status"
+                                        class="form-select form-select-sm"
+                                        required>
+                                    <option value="">Select Status</option>
+                                </select>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- CUSTOMER & ORDER DETAILS -->
+                    <div class="mb-3">
+                        <h6 class="mb-2">Customer & Order Details</h6>
+
+                        <div class="row g-2">
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Customer Name</label>
+                                <input type="text"
+                                       id="vendor-return-customer"
+                                       class="form-control form-control-sm"
+                                       readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Email Address</label>
+                                <input type="text"
+                                       id="vendor-return-email"
+                                       class="form-control form-control-sm"
+                                       readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Order Number</label>
+                                <input type="text"
+                                       id="vendor-return-order"
+                                       class="form-control form-control-sm"
+                                       readonly>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label mb-1">Return Date</label>
+                                <input type="text"
+                                       id="vendor-return-date"
+                                       class="form-control form-control-sm"
+                                       readonly>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- RETURNED PRODUCTS -->
+                    <div class="mb-3">
+                        <h6 class="mb-2">Returned Products</h6>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Qty</th>
+                                        <th>Discount</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="vendor-return-items"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- REASON & SUMMARY -->
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <h6 class="mb-2">Return Reason</h6>
+
+                            <textarea id="vendor-return-reason"
+                                      class="form-control form-control-sm"
+                                      rows="3" readonly></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h6 class="mb-2">Return Summary</h6>
+
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Subtotal</span>
+                                <span id="vendor-return-subtotal">₹0.00</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Discount</span>
+                                <span id="vendor-return-discount">₹0.00</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Tax</span>
+                                <span id="vendor-return-tax">₹0.00</span>
+                            </div>
+
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Shipping</span>
+                                <span id="vendor-return-shipping">₹0.00</span>
+                            </div>
+
+                            <hr class="my-2">
+
+                            <div class="d-flex justify-content-between">
+                                <strong>Grand Total</strong>
+                                <strong id="vendor-return-grand-total">₹0.00</strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- FIXED FOOTER -->
+                <div class="modal-footer py-2">
+
+                    <button type="button"
+                            class="btn btn-light btn-sm"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary btn-sm"
+                            id="vendor-update-status-btn">
+                        Update Status
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+function openVendorReturnModal(pk) {
+
+    const modalElement = document.getElementById('vendorReturnModal');
+
+    if (!modalElement) {
+        console.error('Vendor Return Modal not found');
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    // Reset old data
+    document.getElementById('vendor-return-number').textContent = 'Loading...';
+    document.getElementById('vendor-return-items').innerHTML = '';
+
+    modal.show();
+
+    // Fetch return details
+    fetch("{% url 'vendor_get_sales_return_data' pk=999999 %}".replace('999999', pk))
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Failed to fetch return details');
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            // Return number
+            document.getElementById('vendor-return-number').textContent =
+                data.return_number;
+
+            // Customer & Order
+            document.getElementById('vendor-return-customer').value =
+                data.customer_name;
+
+            document.getElementById('vendor-return-email').value =
+                data.customer_email;
+
+            document.getElementById('vendor-return-order').value =
+                data.order_number;
+
+            document.getElementById('vendor-return-date').value =
+                data.date;
+
+            // Return reason
+            document.getElementById('vendor-return-reason').value =
+                data.return_reason;
+
+            // Current status
+            document.getElementById('vendor-current-status').value =
+                data.return_status.charAt(0).toUpperCase() +
+                data.return_status.slice(1);
+
+            // Allowed status transitions
+            const transitions = {
+                pending: ['accepted', 'rejected'],
+                accepted: ['received'],
+                received: [],
+                rejected: []
+            };
+
+            const statusSelect =
+                document.getElementById('vendor-return-status');
+
+            const updateButton =
+                document.getElementById('vendor-update-status-btn');
+
+            const nextStatuses = transitions[data.return_status] || [];
+
+            statusSelect.innerHTML = '';
+
+            if (nextStatuses.length === 0) {
+
+                statusSelect.innerHTML =
+                    '<option value="">No further status update</option>';
+
+                statusSelect.disabled = true;
+                updateButton.disabled = true;
+
+            } else {
+
+                statusSelect.disabled = false;
+                updateButton.disabled = false;
+
+                statusSelect.innerHTML =
+                    '<option value="">Select Status</option>';
+
+                nextStatuses.forEach(status => {
+
+                    const option = document.createElement('option');
+
+                    option.value = status;
+
+                    option.textContent =
+                        status.charAt(0).toUpperCase() +
+                        status.slice(1);
+
+                    statusSelect.appendChild(option);
+
+                });
+            }
+
+            // Product items
+            const tbody =
+                document.getElementById('vendor-return-items');
+
+            tbody.innerHTML = '';
+
+            if (data.items.length > 0) {
+
+                data.items.forEach(item => {
+
+                    const row = document.createElement('tr');
+
+                    const productName = escapeVendorHtml(item.product_name);
+
+                    row.innerHTML = `
+                        <td>${productName}</td>
+                        <td>₹${Number(item.unit_price).toFixed(2)}</td>
+                        <td>${item.quantity}</td>
+                        <td>₹${Number(item.discount).toFixed(2)}</td>
+                        <td>₹${Number(item.line_total).toFixed(2)}</td>
+                    `;
+
+                    tbody.appendChild(row);
+
+                });
+
+            } else {
+
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center">
+                            No products found
+                        </td>
+                    </tr>
+                `;
+            }
+
+            // Return summary
+            document.getElementById('vendor-return-subtotal').textContent =
+                '₹' + Number(data.subtotal).toFixed(2);
+
+            document.getElementById('vendor-return-discount').textContent =
+                '₹' + Number(data.discount).toFixed(2);
+
+            document.getElementById('vendor-return-tax').textContent =
+                '₹' + Number(data.order_tax).toFixed(2);
+
+            document.getElementById('vendor-return-shipping').textContent =
+                '₹' + Number(data.shipping).toFixed(2);
+
+            document.getElementById('vendor-return-grand-total').textContent =
+                '₹' + Number(data.grand_total).toFixed(2);
+
+            // Set update form action
+            document.getElementById('vendor-return-form').action =
+                "{% url 'vendor_update_sales_return_status' pk=999999 %}"
+                .replace('999999', pk);
+
+        })
+        .catch(error => {
+
+            console.error('Return details error:', error);
+
+            document.getElementById('vendor-return-number').textContent =
+                'Unable to load return details';
+
+        });
+
+}
+
+
+// Escape HTML to prevent unsafe product names
+function escapeVendorHtml(value) {
+
+    return String(value ?? '').replace(/[&<>"']/g, function(char) {
+
+        return {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        }[char];
+
+    });
+
+}
+
+</script>
+
+{% endblock %}

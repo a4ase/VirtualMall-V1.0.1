@@ -1,0 +1,1559 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Sales Returns - VIRTUAL MALL{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Force modal to be scrollable and fit within the viewport */
+    #add-return-modal .modal-dialog,
+    #edit-return-modal .modal-dialog {
+        max-height: 95vh;
+        margin-top: 2.5vh;
+        margin-bottom: 2.5vh;
+    }
+
+    #add-return-modal .modal-content,
+    #edit-return-modal .modal-content {
+        max-height: 95vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    #add-return-modal .modal-body,
+    #edit-return-modal .modal-body {
+        overflow-y: auto;
+        flex: 1 1 auto;
+        /* Subtract approx header + footer height */
+        max-height: calc(95vh - 130px);
+    }
+
+    #add-return-modal .modal-header,
+    #add-return-modal .modal-footer,
+    #edit-return-modal .modal-header,
+    #edit-return-modal .modal-footer {
+        flex-shrink: 0;
+    }
+
+    /* Product search results dropdown */
+    #add-product-results,
+    #edit-product-results {
+        position: absolute;
+        z-index: 9999;
+        width: 100%;
+        max-height: 220px;
+        overflow-y: auto;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        border-radius: 6px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────────── -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold">Sales Returns</h4>
+            <h6>Manage your returns</h6>
+        </div>
+    </div>
+    <ul class="table-top-head">
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Refresh"
+               href="{% url 'sales_return_list' %}">
+                <i class="ti ti-refresh"></i>
+            </a>
+        </li>
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Collapse" id="collapse-header">
+                <i class="ti ti-chevron-up"></i>
+            </a>
+        </li>
+    </ul>
+    <!-- <div class="page-btn">
+        <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-return-modal">
+            <i class="ti ti-circle-plus me-1"></i>Add Sales Return
+        </a>
+    </div> -->
+</div>
+
+<!-- ── KPI Cards ─────────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-3">
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-primary-transparent">
+                    <i class="ti ti-arrow-back-up fs-22 text-primary"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Total Returns</p>
+                    <h4 class="fw-bold mb-0">{{ total_returns }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-success-transparent">
+                    <i class="ti ti-check fs-22 text-success"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Received</p>
+                    <h4 class="fw-bold mb-0">{{ received_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-warning-transparent">
+                    <i class="ti ti-clock fs-22 text-warning"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Pending</p>
+                    <h4 class="fw-bold mb-0">{{ pending_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-danger-transparent">
+                    <i class="ti ti-currency-rupee fs-22 text-danger"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Total Value</p>
+                    <h4 class="fw-bold mb-0">₹{{ total_value|floatformat:2 }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Table Card ─────────────────────────────────────────────────────────────── -->
+<div class="card">
+
+<div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+    <form method="GET"
+          action="{% if show_vendor %}{% url 'admin_vendor_sales_returns' %}{% else %}{% url 'sales_return_list' %}{% endif %}"
+          class="d-flex align-items-center gap-2 flex-wrap w-100">
+
+        <!-- Search -->
+        <div class="search-set">
+            <div class="search-input">
+                <input type="text" name="search" value="{{ search }}"
+                       class="form-control"
+                       placeholder="Search return #, customer{% if show_vendor %}, vendor{% endif %}...">
+            </div>
+        </div>
+
+        <!-- Customer Filter -->
+        <div class="dropdown me-2">
+            <a href="javascript:void(0);"
+               class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+               data-bs-toggle="dropdown">
+                {% if selected_customer %}
+                    {% for c in customers %}
+                        {% if c.id|stringformat:"s" == selected_customer %}
+                            {{ c.full_name }}
+                        {% endif %}
+                    {% endfor %}
+                {% else %}
+                    Customer
+                {% endif %}
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end p-3" style="max-height:240px;overflow-y:auto;">
+                <li>
+                    <a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_payment %}payment_status={{ selected_payment }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1">All Customers</a>
+                </li>
+
+                {% for c in customers %}
+                <li>
+                    <a href="?customer={{ c.id }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if c.id|stringformat:'s' == selected_customer %}active{% endif %}">
+                        {{ c.full_name }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Status Filter -->
+        <div class="dropdown me-2">
+            <a href="javascript:void(0);"
+               class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+               data-bs-toggle="dropdown">
+                {% if selected_status == 'received' %}Received
+                {% elif selected_status == 'accepted' %}Accepted
+                {% elif selected_status == 'rejected' %}Rejected
+                {% elif selected_status == 'pending' %}Pending
+                {% else %}Status{% endif %}
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end p-3">
+                <li>
+                    <a href="?{% if selected_customer %}customer={{ selected_customer }}&{% endif %}{% if selected_payment %}payment_status={{ selected_payment }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1">All</a>
+                </li>
+
+                {% for value,label in status_choices %}
+                <li>
+                    <a href="?status={{ value }}{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if selected_status == value %}active{% endif %}">
+                        {{ label }}
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Payment Status Filter -->
+        <div class="dropdown me-2">
+            <a href="javascript:void(0);"
+               class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+               data-bs-toggle="dropdown">
+                {% if selected_payment == 'paid' %}Paid
+                {% elif selected_payment == 'unpaid' %}Unpaid
+                {% elif selected_payment == 'overdue' %}Overdue
+                {% else %}Payment Status{% endif %}
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end p-3">
+                <li>
+                    <a href="?{% if selected_customer %}customer={{ selected_customer }}&{% endif %}{% if selected_status %}status={{ selected_status }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1">All</a>
+                </li>
+
+                <li>
+                    <a href="?payment_status=paid{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if selected_payment == 'paid' %}active{% endif %}">Paid</a>
+                </li>
+
+                <li>
+                    <a href="?payment_status=unpaid{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if selected_payment == 'unpaid' %}active{% endif %}">Unpaid</a>
+                </li>
+
+                <li>
+                    <a href="?payment_status=overdue{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if selected_payment == 'overdue' %}active{% endif %}">Overdue</a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Sort Filter -->
+        <div class="dropdown me-2">
+            <a href="javascript:void(0);"
+               class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+               data-bs-toggle="dropdown">
+                Sort By
+                {% if sort == 'last_7' %}: Last 7 Days
+                {% elif sort == 'last_month' %}: Last Month
+                {% elif sort == 'asc' %}: Oldest
+                {% elif sort == 'desc' %}: Newest
+                {% endif %}
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end p-3">
+                <li>
+                    <a href="?{% if selected_customer %}customer={{ selected_customer }}&{% endif %}{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_payment %}payment_status={{ selected_payment }}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1">Recently Added</a>
+                </li>
+
+                <li>
+                    <a href="?sort=asc{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if sort == 'asc' %}active{% endif %}">Oldest First</a>
+                </li>
+
+                <li>
+                    <a href="?sort=desc{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if sort == 'desc' %}active{% endif %}">Newest First</a>
+                </li>
+
+                <li>
+                    <a href="?sort=last_7{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if sort == 'last_7' %}active{% endif %}">Last 7 Days</a>
+                </li>
+
+                <li>
+                    <a href="?sort=last_month{% if selected_customer %}&customer={{ selected_customer }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_payment %}&payment_status={{ selected_payment }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                       class="dropdown-item rounded-1 {% if sort == 'last_month' %}active{% endif %}">Last Month</a>
+                </li>
+            </ul>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="ti ti-search me-1"></i>Search
+        </button>
+
+        {% if search or selected_customer or selected_status or selected_payment or sort %}
+        <a href="{% if show_vendor %}{% url 'admin_vendor_sales_returns' %}{% else %}{% url 'sales_return_list' %}{% endif %}"
+           class="btn btn-secondary">
+            <i class="ti ti-x me-1"></i>Clear
+        </a>
+        {% endif %}
+
+    </form>
+</div>
+
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable">
+                <thead class="thead-light">
+                    <tr>
+                        <th class="no-sort">
+                            <label class="checkboxs">
+                                <input type="checkbox" id="select-all">
+                                <span class="checkmarks"></span>
+                            </label>
+                        </th>
+                        <th>Return #</th>
+                        <th>Products</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        {% if show_vendor %}
+                            <th>Vendor</th>
+                        {% endif %}
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Paid</th>
+                        <th>Due</th>
+                        <th>Payment</th>
+                        <th class="no-sort">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ret in returns %}
+                    <tr>
+                        <td>
+                            <label class="checkboxs">
+                                <input type="checkbox">
+                                <span class="checkmarks"></span>
+                            </label>
+                        </td>
+
+                        <!-- Return # -->
+                        <td class="fw-medium" style="color:var(--bs-primary);">
+                            {{ ret.return_number }}
+                            {% if ret.reference %}
+                                <br><small class="text-muted">Ref: {{ ret.reference }}</small>
+                            {% endif %}
+                        </td>
+
+                        <!-- Products (first item + count) -->
+                        <td>
+                            {% with first=ret.items.first count=ret.items.count %}
+                            {% if first %}
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if first.product_image %}
+                                        <img src="{{ first.product_image }}" alt="{{ first.product_name }}"
+                                             style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
+                                    {% else %}
+                                        <span class="rounded bg-primary-transparent d-flex align-items-center
+                                                     justify-content-center fw-bold"
+                                              style="width:36px;height:36px;font-size:13px;color:var(--bs-primary);">
+                                            {{ first.product_name|first|upper }}
+                                        </span>
+                                    {% endif %}
+                                    <div>
+                                        <span class="fw-medium">{{ first.product_name|truncatechars:22 }}</span>
+                                        {% if count > 1 %}
+                                            <br><small class="text-muted">+{{ count|add:"-1" }} more</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                            {% endwith %}
+                        </td>
+
+                        <!-- Date -->
+                        <td>{{ ret.date|date:"d M Y" }}</td>
+
+                        <!-- Customer -->
+                        <td>
+                            {% if ret.customer %}
+                                <span class="fw-medium">{{ ret.customer.full_name }}</span>
+                                <br><small class="text-muted">{{ ret.customer.phone }}</small>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+<!-- Vendor -->
+{% if show_vendor %}
+<td>
+    {% if ret.vendor %}
+        {{ ret.vendor.shop_name }}
+    {% else %}
+        —
+    {% endif %}
+</td>
+{% endif %}
+
+                        <!-- Return Status -->
+<td>
+    {% if ret.return_status == 'received' %}
+        <span class="badge bg-success fw-medium fs-10">Received</span>
+    {% elif ret.return_status == 'accepted' %}
+        <span class="badge bg-info fw-medium fs-10">Accepted</span>
+    {% elif ret.return_status == 'rejected' %}
+        <span class="badge bg-danger fw-medium fs-10">Rejected</span>
+    {% else %}
+        <span class="badge bg-warning fw-medium fs-10">Pending</span>
+    {% endif %}
+</td>
+
+                        <!-- Total -->
+                        <td class="fw-medium">₹{{ ret.grand_total|floatformat:2 }}</td>
+
+                        <!-- Paid -->
+                        <td>₹{{ ret.paid_amount|floatformat:2 }}</td>
+
+                        <!-- Due -->
+                        <td class="{% if ret.due_amount > 0 %}text-danger fw-medium{% endif %}">
+                            ₹{{ ret.due_amount|floatformat:2 }}
+                        </td>
+
+                        <!-- Payment Status -->
+                        <td>
+                            {% if ret.payment_status == 'paid' %}
+                                <span class="badge badge-soft-success badge-xs shadow-none">
+                                    <i class="ti ti-point-filled me-1"></i>Paid
+                                </span>
+                            {% elif ret.payment_status == 'unpaid' %}
+                                <span class="badge badge-soft-danger badge-xs shadow-none">
+                                    <i class="ti ti-point-filled me-1"></i>Unpaid
+                                </span>
+                            {% else %}
+                                <span class="badge badge-soft-warning badge-xs shadow-none">
+                                    <i class="ti ti-point-filled me-1"></i>Overdue
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Actions -->
+                        <td class="action-table-data">
+                            <div class="edit-delete-action">
+<a class="me-2 p-2"
+   href="javascript:void(0);"
+   title="View Return"
+   onclick="openViewModal({{ ret.pk }})">
+    <i data-feather="eye"></i>
+</a>
+                                <!-- <a class="me-2 p-2" href="javascript:void(0);"
+                                   title="Edit" onclick="openEditModal({{ ret.pk }})">
+                                    <i data-feather="edit" class="feather-edit"></i>
+                                </a>
+                                <a class="p-2" href="javascript:void(0);"
+                                   title="Delete"
+                                   onclick="openDeleteModal({{ ret.pk }}, '{{ ret.return_number|escapejs }}')">
+                                    <i data-feather="trash-2" class="feather-trash-2"></i>
+                                </a> -->
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="{% if show_vendor %}12{% else %}11{% endif %}">
+                            <div class="d-flex flex-column align-items-center gap-2">
+                                <i class="ti ti-arrow-back-up fs-48 text-muted"></i>
+                                <h6 class="text-muted mb-0">No Sales Returns Found</h6>
+                                <p class="text-muted fs-13 mb-0">
+                                    {% if search or selected_customer or selected_status or selected_payment %}
+                                        No returns match your filters.
+                                        <a href="{% url 'sales_return_list' %}">Clear filters</a>
+                                    {% else %}
+                                        Add your first sales return using the button above.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- VIEW / MANAGE RETURN MODAL -->
+
+<div class="modal fade" id="edit-return-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header">
+                <div>
+                    <h4 class="mb-1">Return Details</h4>
+                    <small class="text-muted fs-14" id="edit-return-number"></small>
+                </div>
+
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <form method="POST" id="edit-return-form" action="">
+                {% csrf_token %}
+
+                <div class="modal-body">
+
+                    <div class="row g-4">
+
+                        <!-- LEFT SIDE -->
+                        <div class="col-lg-8">
+
+                            <!-- CUSTOMER DETAILS -->
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Customer Details</h5>
+                                </div>
+
+                                <div class="card-body">
+                                    <div class="row g-3">
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">Customer Name</label>
+                                            <input type="text" id="edit-customer-name"
+                                                   class="form-control" readonly>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">Phone</label>
+                                            <input type="text" id="edit-customer-phone"
+                                                   class="form-control" readonly>
+                                        </div>
+
+                                        <div class="col-md-4">
+                                            <label class="form-label">Email</label>
+                                            <input type="text" id="edit-customer-email"
+                                                   class="form-control" readonly>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- ORDER DETAILS -->
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Order Details</h5>
+                                </div>
+
+                                <div class="card-body">
+                                    <div class="row g-3">
+
+                                        <div class="col-md-6">
+                                            <label class="form-label">Order Number</label>
+                                            <input type="text" id="edit-order-number"
+                                                   class="form-control" readonly>
+                                        </div>
+
+                                        <div class="col-md-6">
+                                            <label class="form-label">Return Date</label>
+                                            <input type="text" id="edit-date"
+                                                   class="form-control" readonly>
+                                        </div>
+
+                                        <!-- <div class="col-md-4">
+                                            <label class="form-label">Reference</label>
+                                            <input type="text" id="edit-reference"
+                                                   class="form-control" readonly>
+                                        </div> -->
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RETURNED PRODUCTS -->
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Returned Product Details</h5>
+                                </div>
+
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered table-sm mb-0">
+                                            <thead class="thead-light">
+                                                <tr>
+                                                    <th>Product</th>
+                                                    <th>Unit Price</th>
+                                                    <th>Quantity</th>
+                                                    <th>Discount</th>
+                                                    <th>Total</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody id="edit-items-body">
+                                                <tr>
+                                                    <td colspan="5"
+                                                        class="text-center text-muted py-3">
+                                                        No product details available.
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RETURN REASON -->
+                            <div class="card border">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Return Reason</h5>
+                                </div>
+
+                                <div class="card-body">
+                                    <textarea id="edit-return-reason"
+                                              class="form-control"
+                                              rows="3" readonly></textarea>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- RIGHT SIDE -->
+                        <div class="col-lg-4">
+
+                            <!-- RETURN SUMMARY -->
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Return Summary</h5>
+                                </div>
+
+                                <div class="card-body">
+
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <span class="text-muted">Subtotal</span>
+                                        <strong id="edit-subtotal">₹0.00</strong>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <span class="text-muted">Order Tax</span>
+                                        <strong id="edit-order-tax">₹0.00</strong>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <span class="text-muted">Discount</span>
+                                        <strong id="edit-discount">₹0.00</strong>
+                                    </div>
+
+                                    <div class="d-flex justify-content-between mb-3">
+                                        <span class="text-muted">Shipping</span>
+                                        <strong id="edit-shipping">₹0.00</strong>
+                                    </div>
+
+                                    <hr>
+
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-bold">Grand Total</span>
+                                        <strong class="text-primary fs-18"
+                                                id="edit-grand-total">₹0.00</strong>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- CURRENT STATUS -->
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Return Status</h5>
+                                </div>
+
+                                <div class="card-body">
+
+                                    <label class="form-label">Current Status</label>
+
+                                    <input type="text"
+                                           id="edit-current-status"
+                                           class="form-control"
+                                           readonly>
+
+                                    {% if not show_vendor %}
+
+                                    <div class="mt-3">
+                                        <label class="form-label fw-semibold">
+                                            Update Status
+                                        </label>
+
+                                        <select name="return_status"
+                                                id="edit-return-status"
+                                                class="form-select">
+
+                                            <option value="pending">Pending</option>
+                                            <option value="accepted">Accepted</option>
+                                            <option value="rejected">Rejected</option>
+                                            <option value="received">Received</option>
+
+                                        </select>
+                                    </div>
+
+                                    {% endif %}
+
+                                </div>
+                            </div>
+
+                            <!-- ADMIN NOTE -->
+                            {% if not show_vendor %}
+                            <div class="card border mb-3">
+                                <div class="card-header">
+                                    <h5 class="mb-0">Admin Note</h5>
+                                </div>
+
+                                <div class="card-body">
+                                    <textarea name="admin_note"
+                                              id="edit-admin-note"
+                                              class="form-control"
+                                              rows="4"
+                                              placeholder="Enter admin note..."></textarea>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- FOOTER -->
+                <div class="modal-footer">
+
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    {% if not show_vendor %}
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="save" class="me-1"></i>
+                        Update Status
+                    </button>
+                    {% endif %}
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ADD MODAL                                                                -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- <div class="modal fade" id="add-return-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title"><h4>Add Sales Return</h4></div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" action="" id="add-return-form">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Customer <span class="text-danger">*</span></label>
+                            <select name="customer_id" class="form-select" required>
+                                <option value="">-- Select Customer --</option>
+                                {% for c in customers %}
+                                    <option value="{{ c.id }}">{{ c.full_name }} ({{ c.phone }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                       
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" name="date" class="form-control" required>
+                        </div>
+
+                        
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Reference</label>
+                            <input type="text" name="reference" class="form-control"
+                                   placeholder="e.g. Original order number">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Search & Add Product <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input type="text" id="add-product-search" class="form-control"
+                                       placeholder="Type product name, SKU or code...">
+                                <button type="button" class="btn btn-outline-primary"
+                                        onclick="searchProduct('add')">
+                                    <i class="ti ti-search"></i>
+                                </button>
+                            </div>
+                            <div id="add-product-results" class="list-group mt-1"
+                                 style="display:none;"></div>
+                        </div>
+                        <div class="col-12">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm" id="add-items-table">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th>Product</th>
+                                            <th style="width:110px">Unit Price (₹)</th>
+                                            <th style="width:80px">Stock</th>
+                                            <th style="width:80px">Qty</th>
+                                            <th style="width:110px">Discount (₹)</th>
+                                            <th style="width:80px">Tax %</th>
+                                            <th style="width:110px">Subtotal (₹)</th>
+                                            <th style="width:50px"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="add-items-body">
+                                        <tr id="add-empty-row">
+                                            <td colspan="8" class="text-center text-muted py-3">
+                                                No products added yet.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="col-lg-5 ms-auto">
+                            <ul class="list-group list-group-flush border rounded-2">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Subtotal</span>
+                                    <span class="fw-medium" id="add-subtotal">₹0.00</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Order Tax (₹)</span>
+                                    <input type="number" name="order_tax" id="add-order-tax"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcAddTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Discount (₹)</span>
+                                    <input type="number" name="discount" id="add-discount"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcAddTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Shipping (₹)</span>
+                                    <input type="number" name="shipping" id="add-shipping"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcAddTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between fw-bold">
+                                    <span>Grand Total</span>
+                                    <span id="add-grand-total">₹0.00</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Paid Amount (₹)</label>
+                            <input type="number" name="paid_amount" id="add-paid"
+                                   value="0" min="0" step="0.01" class="form-control"
+                                   onchange="recalcAddTotals()">
+                        </div>
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Return Status <span class="text-danger">*</span></label>
+                            <select name="return_status" class="form-select" required>
+                                <option value="pending">Pending</option>
+                                <option value="received">Received</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Note</label>
+                            <input type="text" name="note" class="form-control"
+                                   placeholder="Optional note">
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Submit Return</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div> -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT MODAL                                                               -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- <div class="modal fade" id="edit-return-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title">
+                    <h4>Edit Sales Return <small class="text-muted fs-14" id="edit-return-number"></small></h4>
+                </div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" id="edit-return-form" action="">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Customer <span class="text-danger">*</span></label>
+                            <select name="customer_id" id="edit-customer-id" class="form-select" required>
+                                <option value="">-- Select Customer --</option>
+                                {% for c in customers %}
+                                    <option value="{{ c.id }}">{{ c.full_name }} ({{ c.phone }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" name="date" id="edit-date" class="form-control" required>
+                        </div>
+
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Reference</label>
+                            <input type="text" name="reference" id="edit-reference" class="form-control">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label">Search & Add Product</label>
+                            <div class="input-group">
+                                <input type="text" id="edit-product-search" class="form-control"
+                                       placeholder="Type product name, SKU or code...">
+                                <button type="button" class="btn btn-outline-primary"
+                                        onclick="searchProduct('edit')">
+                                    <i class="ti ti-search"></i>
+                                </button>
+                            </div>
+                            <div id="edit-product-results" class="list-group mt-1"
+                                 style="display:none;"></div>
+                        </div>
+
+                        <div class="col-12">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm" id="edit-items-table">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th>Product</th>
+                                            <th style="width:110px">Unit Price (₹)</th>
+                                            <th style="width:80px">Stock</th>
+                                            <th style="width:80px">Qty</th>
+                                            <th style="width:110px">Discount (₹)</th>
+                                            <th style="width:80px">Tax %</th>
+                                            <th style="width:110px">Subtotal (₹)</th>
+                                            <th style="width:50px"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="edit-items-body">
+                                        <tr id="edit-empty-row">
+                                            <td colspan="8" class="text-center text-muted py-3">
+                                                No products added yet.
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5 ms-auto">
+                            <ul class="list-group list-group-flush border rounded-2">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Subtotal</span>
+                                    <span class="fw-medium" id="edit-subtotal">₹0.00</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Order Tax (₹)</span>
+                                    <input type="number" name="order_tax" id="edit-order-tax"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcEditTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Discount (₹)</span>
+                                    <input type="number" name="discount" id="edit-discount"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcEditTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span class="text-muted">Shipping (₹)</span>
+                                    <input type="number" name="shipping" id="edit-shipping"
+                                           value="0" min="0" step="0.01"
+                                           class="form-control form-control-sm text-end"
+                                           style="width:120px;" onchange="recalcEditTotals()">
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between fw-bold">
+                                    <span>Grand Total</span>
+                                    <span id="edit-grand-total">₹0.00</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Paid Amount (₹)</label>
+                            <input type="number" name="paid_amount" id="edit-paid"
+                                   value="0" min="0" step="0.01" class="form-control"
+                                   onchange="recalcEditTotals()">
+                        </div>
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Return Status <span class="text-danger">*</span></label>
+                            <select name="return_status" id="edit-return-status" class="form-select" required>
+                                <option value="pending">Pending</option>
+                                <option value="received">Received</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-sm-6">
+                            <label class="form-label">Note</label>
+                            <input type="text" name="note" id="edit-note" class="form-control">
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div> -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- DELETE MODAL                                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- <div class="modal fade" id="delete-return-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+                <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Sales Return</h4>
+                <p class="mb-0 fs-16">
+                    Are you sure you want to delete
+                    <strong id="delete-return-label"></strong>?
+                </p>
+                <div class="mt-3 d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" id="delete-return-form" action="">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Yes, Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> -->
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// URL helpers
+// ─────────────────────────────────────────────────────────────────────────────
+function getReturnDataUrl(pk)   { return "{% url 'get_sales_return_data' pk=99999 %}".replace('99999', pk); }
+//function getEditUrl(pk)         { return "".replace('99999', pk); }
+//function getDeleteUrl(pk)       { return "{% url '".replace('99999', pk); }
+//const PRODUCT_SEARCH_URL        = "{% url 'get_product_for_return' %}";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Select-all checkbox
+// ─────────────────────────────────────────────────────────────────────────────
+const selectAllCb = document.getElementById('select-all');
+if (selectAllCb) {
+    selectAllCb.addEventListener('change', function () {
+        document.querySelectorAll('tbody input[type="checkbox"]').forEach(cb => cb.checked = this.checked);
+    });
+}
+// ─────────────────────────────────────────
+// Open View Return Modal
+// ─────────────────────────────────────────
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    }[char]));
+}
+
+function formatAmount(value) {
+    return '₹' + parseFloat(value || 0).toFixed(2);
+}
+
+function openViewModal(pk) {
+const form = document.getElementById('edit-return-form');
+
+form.action = "{% url 'update_sales_return_status' pk=99999 %}"
+    .replace('99999', pk);
+    fetch(getReturnDataUrl(pk))
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Unable to load return details');
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            // Return number
+            document.getElementById('edit-return-number').textContent =
+                '#' + data.return_number;
+
+            // Customer details
+            document.getElementById('edit-customer-name').value =
+                data.customer_name || '';
+
+            document.getElementById('edit-customer-phone').value =
+                data.customer_phone || '';
+
+            document.getElementById('edit-customer-email').value =
+                data.customer_email || '';
+
+            // Order details
+            document.getElementById('edit-order-number').value =
+                data.order_number || '';
+
+            document.getElementById('edit-date').value =
+                data.date || '';
+
+            // document.getElementById('edit-reference').value =
+            //     data.reference || '';
+
+            // Return reason
+            document.getElementById('edit-return-reason').value =
+                data.return_reason || '';
+
+            // Product details
+            const body = document.getElementById('edit-items-body');
+            body.innerHTML = '';
+
+            if (data.items && data.items.length) {
+
+                data.items.forEach(item => {
+
+                    const imageHtml = item.product_image
+                        ? `<img src="${escapeHtml(item.product_image)}"
+                                alt="Product"
+                                style="width:40px;height:40px;object-fit:cover;border-radius:4px;">`
+                        : '';
+
+                    body.insertAdjacentHTML('beforeend', `
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    ${imageHtml}
+                                    <span>${escapeHtml(item.product_name)}</span>
+                                </div>
+                            </td>
+                            <td>${formatAmount(item.unit_price)}</td>
+                            <td>${escapeHtml(item.quantity)}</td>
+                            <td>${formatAmount(item.discount)}</td>
+                            <td>${formatAmount(item.line_total)}</td>
+                        </tr>
+                    `);
+                });
+
+            } else {
+                body.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">
+                            No product details available.
+                        </td>
+                    </tr>
+                `;
+            }
+
+            // Return totals
+            document.getElementById('edit-subtotal').textContent =
+                formatAmount(data.subtotal);
+
+            document.getElementById('edit-order-tax').textContent =
+                formatAmount(data.order_tax);
+
+            document.getElementById('edit-discount').textContent =
+                formatAmount(data.discount);
+
+            document.getElementById('edit-shipping').textContent =
+                formatAmount(data.shipping);
+
+            document.getElementById('edit-grand-total').textContent =
+                formatAmount(data.grand_total);
+
+            // Current status
+            document.getElementById('edit-current-status').value =
+                data.return_status || '';
+
+            // Admin-only fields
+            const statusSelect = document.getElementById('edit-return-status');
+            const adminNote = document.getElementById('edit-admin-note');
+
+            if (statusSelect) {
+                const transitions = {
+                    pending: ['accepted', 'rejected'],
+                    accepted: ['received'],
+                    received: [],
+                    rejected: []
+                };
+
+                const currentStatus = data.return_status || 'pending';
+                const nextStatuses = transitions[currentStatus] || [];
+
+                statusSelect.innerHTML = '';
+
+                if (nextStatuses.length === 0) {
+                    statusSelect.innerHTML =
+                        '<option value="">No further status update</option>';
+                    statusSelect.disabled = true;
+                } else {
+                    statusSelect.disabled = false;
+
+                    statusSelect.innerHTML =
+                        '<option value="">Select Status</option>';
+
+                    nextStatuses.forEach(status => {
+                        const option = document.createElement('option');
+                        option.value = status;
+                        option.textContent =
+                            status.charAt(0).toUpperCase() + status.slice(1);
+
+                        statusSelect.appendChild(option);
+                    });
+                }
+            }
+
+            if (adminNote) {
+                adminNote.value = data.admin_note || '';
+            }
+
+            // Open modal
+            const modalElement = document.getElementById('edit-return-modal');
+            bootstrap.Modal.getOrCreateInstance(modalElement).show();
+
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+
+        })
+        .catch(error => {
+            console.error('Return Details Error:', error);
+            alert('Failed to load return details. Please check the console.');
+        });
+}
+// ─────────────────────────────────────────────────────────────────────────────
+// Item row template
+// ─────────────────────────────────────────────────────────────────────────────
+// function buildItemRow(prefix, product, index) {
+//     const imgHtml = product.image
+//         ? `<img src="${product.image}" alt="${product.name}" style="width:32px;height:32px;object-fit:cover;border-radius:4px;">`
+//         : `<span class="rounded bg-primary-transparent d-flex align-items-center justify-content-center fw-bold"
+//                  style="width:32px;height:32px;font-size:12px;color:var(--bs-primary);">
+//                ${product.name.charAt(0).toUpperCase()}
+//            </span>`;
+
+//     const price    = parseFloat(product.price  || 0).toFixed(2);
+//     const subtotal = (parseFloat(price) * 1).toFixed(2);
+
+//     return `
+//         <tr data-row-index="${index}">
+//             <input type="hidden" name="product_id[]" value="${product.id}">
+//             <td>
+//                 <div class="d-flex align-items-center gap-2">
+//                     ${imgHtml}
+//                     <span class="fw-medium">${product.name}</span>
+//                 </div>
+//             </td>
+//             <td>
+//                 <input type="number" name="unit_price[]" value="${price}" min="0" step="0.01"
+//                        class="form-control form-control-sm item-price"
+//                        data-prefix="${prefix}" onchange="recalcRow(this, '${prefix}')">
+//             </td>
+//             <td class="text-center">${product.stock}</td>
+//             <td>
+//                 <input type="number" name="quantity[]" value="1" min="1"
+//                        class="form-control form-control-sm item-qty"
+//                        data-prefix="${prefix}" onchange="recalcRow(this, '${prefix}')">
+//             </td>
+//             <td>
+//                 <input type="number" name="item_discount[]" value="0" min="0" step="0.01"
+//                        class="form-control form-control-sm item-disc"
+//                        data-prefix="${prefix}" onchange="recalcRow(this, '${prefix}')">
+//             </td>
+//             <td>
+//                 <input type="number" name="tax_percent[]" value="0" min="0" step="0.01"
+//                        class="form-control form-control-sm item-tax"
+//                        data-prefix="${prefix}" onchange="recalcRow(this, '${prefix}')">
+//             </td>
+//             <td>
+//                 <span class="fw-medium item-subtotal">₹${subtotal}</span>
+//             </td>
+//             <td class="text-center">
+//                 <a href="javascript:void(0);" class="text-danger"
+//                    onclick="removeRow(this, '${prefix}')">
+//                     <i data-feather="x-circle" style="width:18px;height:18px;"></i>
+//                 </a>
+//             </td>
+//         </tr>`;
+// }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Row math
+// ─────────────────────────────────────────────────────────────────────────────
+// function recalcRow(input, prefix) {
+//     const row  = input.closest('tr');
+//     const price = parseFloat(row.querySelector('.item-price').value || 0);
+//     const qty   = parseFloat(row.querySelector('.item-qty').value   || 0);
+//     const disc  = parseFloat(row.querySelector('.item-disc').value  || 0);
+//     const tax   = parseFloat(row.querySelector('.item-tax').value   || 0);
+//     const base  = price * qty;
+//     const total = base + (base * tax / 100) - disc;
+//     row.querySelector('.item-subtotal').textContent = '₹' + total.toFixed(2);
+//     if (prefix === 'add') recalcAddTotals();
+//     else                  recalcEditTotals();
+// }
+
+// function sumItems(bodyId) {
+//     let total = 0;
+//     document.querySelectorAll(`#${bodyId} .item-subtotal`).forEach(el => {
+//         total += parseFloat(el.textContent.replace('₹', '') || 0);
+//     });
+//     return total;
+// }
+
+// function recalcAddTotals() {
+//     const sub      = sumItems('add-items-body');
+//     const tax      = parseFloat(document.getElementById('add-order-tax').value || 0);
+//     const disc     = parseFloat(document.getElementById('add-discount').value   || 0);
+//     const ship     = parseFloat(document.getElementById('add-shipping').value   || 0);
+//     const grand    = sub + tax + ship - disc;
+//     document.getElementById('add-subtotal').textContent    = '₹' + sub.toFixed(2);
+//     document.getElementById('add-grand-total').textContent = '₹' + grand.toFixed(2);
+// }
+
+// function recalcEditTotals() {
+//     const sub   = sumItems('edit-items-body');
+//     const tax   = parseFloat(document.getElementById('edit-order-tax').value || 0);
+//     const disc  = parseFloat(document.getElementById('edit-discount').value   || 0);
+//     const ship  = parseFloat(document.getElementById('edit-shipping').value   || 0);
+//     const grand = sub + tax + ship - disc;
+//     document.getElementById('edit-subtotal').textContent    = '₹' + sub.toFixed(2);
+//     document.getElementById('edit-grand-total').textContent = '₹' + grand.toFixed(2);
+// }
+
+// function removeRow(btn, prefix) {
+//     const row  = btn.closest('tr');
+//     const body = document.getElementById(`${prefix}-items-body`);
+//     row.remove();
+//     if (!body.querySelector('tr[data-row-index]')) {
+//         body.innerHTML = `<tr id="${prefix}-empty-row">
+//             <td colspan="8" class="text-center text-muted py-3">No products added yet.</td>
+//         </tr>`;
+//     }
+//     if (prefix === 'add') recalcAddTotals();
+//     else                  recalcEditTotals();
+//     if (typeof feather !== 'undefined') feather.replace();
+// }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Product Search (AJAX)
+// ─────────────────────────────────────────────────────────────────────────────
+// let addItemIndex  = 0;
+// let editItemIndex = 0;
+
+// function searchProduct(prefix) {
+//     const q = document.getElementById(`${prefix}-product-search`).value.trim();
+//     if (!q) return;
+
+//     fetch(`${PRODUCT_SEARCH_URL}?q=${encodeURIComponent(q)}`)
+//         .then(r => r.json())
+//         .then(data => {
+//             const container = document.getElementById(`${prefix}-product-results`);
+//             if (!data.products.length) {
+//                 container.innerHTML = '<a class="list-group-item list-group-item-action text-muted">No products found</a>';
+//                 container.style.display = 'block';
+//                 return;
+//             }
+//             container.innerHTML = data.products.map(p =>
+//                 `<a class="list-group-item list-group-item-action" href="javascript:void(0);"
+//                     onclick="addProductRow('${prefix}', ${JSON.stringify(p).replace(/"/g, '&quot;')})">
+//                     <strong>${p.name}</strong>
+//                     <small class="text-muted ms-2">SKU: ${p.sku || '—'} | Stock: ${p.stock} | ₹${p.price}</small>
+//                  </a>`
+//             ).join('');
+//             container.style.display = 'block';
+//         });
+// }
+
+// function addProductRow(prefix, product) {
+//     const body      = document.getElementById(`${prefix}-items-body`);
+//     const emptyRow  = document.getElementById(`${prefix}-empty-row`);
+//     if (emptyRow) emptyRow.remove();
+
+//     const index = prefix === 'add' ? addItemIndex++ : editItemIndex++;
+//     body.insertAdjacentHTML('beforeend', buildItemRow(prefix, product, index));
+
+//     document.getElementById(`${prefix}-product-results`).style.display = 'none';
+//     document.getElementById(`${prefix}-product-search`).value = '';
+
+//     if (prefix === 'add') recalcAddTotals();
+//     else                  recalcEditTotals();
+
+//     if (typeof feather !== 'undefined') feather.replace();
+// }
+
+// Close search results when clicking outside
+// document.addEventListener('click', function (e) {
+//     ['add', 'edit'].forEach(prefix => {
+//         const results = document.getElementById(`${prefix}-product-results`);
+//         if (results && !results.contains(e.target) &&
+//             e.target.id !== `${prefix}-product-search`) {
+//             results.style.display = 'none';
+//         }
+//     });
+// });
+
+// Trigger search on Enter key
+// ['add', 'edit'].forEach(prefix => {
+//     const input = document.getElementById(`${prefix}-product-search`);
+//     if (input) {
+//         input.addEventListener('keydown', function (e) {
+//             if (e.key === 'Enter') { e.preventDefault(); searchProduct(prefix); }
+//         });
+//     }
+// });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open Edit Modal
+// ─────────────────────────────────────────────────────────────────────────────
+// function openEditModal(pk) {
+//     fetch(getReturnDataUrl(pk))
+//         .then(r => r.json())
+//         .then(data => {
+//             document.getElementById('edit-return-form').action   = getEditUrl(pk);
+//             document.getElementById('edit-return-number').textContent = `#${data.return_number}`;
+//             document.getElementById('edit-customer-id').value    = data.customer_id;
+//             document.getElementById('edit-date').value           = data.date;
+//             document.getElementById('edit-reference').value      = data.reference;
+//             document.getElementById('edit-order-tax').value      = data.order_tax;
+//             document.getElementById('edit-discount').value       = data.discount;
+//             document.getElementById('edit-shipping').value       = data.shipping;
+//             document.getElementById('edit-paid').value           = data.paid_amount;
+//             document.getElementById('edit-return-status').value  = data.return_status;
+//             document.getElementById('edit-note').value           = data.note;
+
+//             // Rebuild items
+//             const body = document.getElementById('edit-items-body');
+//             body.innerHTML = '';
+//             editItemIndex  = 0;
+
+//             if (data.items.length) {
+//                 data.items.forEach((item, i) => {
+//                     const fakeProduct = {
+//                         id:    item.product_id,
+//                         name:  item.product_name,
+//                         image: item.product_image,
+//                         price: item.unit_price,
+//                         stock: item.stock,
+//                     };
+//                     body.insertAdjacentHTML('beforeend', buildItemRow('edit', fakeProduct, i));
+//                     editItemIndex = i + 1;
+
+//                     // Fill discount and tax from saved data
+//                     const lastRow  = body.lastElementChild;
+//                     lastRow.querySelector('.item-qty').value  = item.quantity;
+//                     lastRow.querySelector('.item-disc').value = item.discount;
+//                     lastRow.querySelector('.item-tax').value  = item.tax_percent;
+//                     recalcRow(lastRow.querySelector('.item-qty'), 'edit');
+//                 });
+//             } else {
+//                 body.innerHTML = `<tr id="edit-empty-row">
+//                     <td colspan="8" class="text-center text-muted py-3">No products added yet.</td>
+//                 </tr>`;
+//             }
+
+//             recalcEditTotals();
+//             new bootstrap.Modal(document.getElementById('edit-return-modal')).show();
+//             if (typeof feather !== 'undefined') feather.replace();
+//         })
+//         .catch(err => {
+//             console.error(err);
+//             alert('Failed to load return data.');
+//         });
+// }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open Delete Modal
+// ─────────────────────────────────────────────────────────────────────────────
+// function openDeleteModal(pk, returnNumber) {
+//     document.getElementById('delete-return-label').textContent = returnNumber;
+//     document.getElementById('delete-return-form').action       = getDeleteUrl(pk);
+//     new bootstrap.Modal(document.getElementById('delete-return-modal')).show();
+// }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reset Add modal on close
+// ─────────────────────────────────────────────────────────────────────────────
+document.getElementById('add-return-modal').addEventListener('hidden.bs.modal', function () {
+    this.querySelector('form').reset();
+    document.getElementById('add-items-body').innerHTML = `
+        <tr id="add-empty-row">
+            <td colspan="8" class="text-center text-muted py-3">No products added yet.</td>
+        </tr>`;
+    document.getElementById('add-subtotal').textContent    = '₹0.00';
+    document.getElementById('add-grand-total').textContent = '₹0.00';
+    addItemIndex = 0;
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof feather !== 'undefined') feather.replace();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SweetAlert Toast
+// ─────────────────────────────────────────────────────────────────────────────
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3000, timerProgressBar: true,
+    didOpen: toast => {
+        toast.addEventListener('mouseenter', Swal.stopTimer);
+        toast.addEventListener('mouseleave', Swal.resumeTimer);
+    }
+});
+
+{% if messages %}
+    {% for message in messages %}
+        Toast.fire({
+            icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+            title: '{{ message|escapejs }}'
+        });
+    {% endfor %}
+{% endif %}
+</script>
+{% endblock %}

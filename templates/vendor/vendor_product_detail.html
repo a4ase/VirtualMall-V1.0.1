@@ -1,0 +1,857 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Product Details{% endblock %}
+
+{% block content %}
+
+<!-- Page Title -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <h4 class="fw-bold topbar-button pe-none text-uppercase mb-0">{{ product.name }}</h4>
+
+    <div class="d-flex align-items-center gap-2">
+        <div class="d-flex gap-2">
+            <a href="{% url 'vendor_products' %}" class="btn btn-light btn-sm">
+                <i class="bx bx-arrow-back me-1"></i> Back to Products
+            </a>
+        </div>
+        <a href="{% url 'vendor_product_edit' product.pk %}" class="btn btn-primary d-flex align-items-center gap-2">
+            <i class="bx bx-edit fs-16"></i> 
+            <span class="d-none d-sm-inline">Edit Product</span>
+        </a>
+
+        <button type="button" 
+                onclick="confirmDelete({{ product.pk }},'{{ product.name|escapejs }}')" 
+                class="btn btn-soft-danger d-flex align-items-center justify-content-center" 
+                style="width: 40px; height: 40px;">
+            <i class="bx bx-trash fs-18"></i>
+        </button>
+    </div>
+</div>
+
+
+<div class="row">
+
+<div class="col-lg-5">
+    <div class="card py-2">
+        <div class="card-body">
+            <div id="productCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
+                <div class="carousel-inner" role="listbox">
+                    
+                    {% if product.cover_image %}
+                    <div class="carousel-item active">
+                        <img src="{{ product.cover_image.url }}" alt="{{ product.name }}" class="img-fluid bg-light rounded" style="height: 350px; width: 100%; object-fit: contain;">
+                    </div>
+                    {% endif %}
+
+                    {% for img in product.images.all %}
+                    <div class="carousel-item {% if not product.cover_image and forloop.first %}active{% endif %}">
+                        <img src="{{ img.image.url }}" alt="Product Image {{ forloop.counter }}" class="img-fluid bg-light rounded" style="height: 350px; width: 100%; object-fit: contain;">
+                    </div>
+                    {% endfor %}
+
+                    {% if not product.cover_image and not product.images.all %}
+                    <div class="carousel-item active">
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 350px;">
+                            <i class="bx bx-image-alt text-muted" style="font-size: 72px;"></i>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="carousel-indicators m-0 mt-2 d-lg-flex d-none position-static h-100 overflow-auto">
+                    {% if product.cover_image %}
+                    <button type="button" data-bs-target="#productCarousel" data-bs-slide-to="0" class="w-auto h-auto rounded bg-light active" aria-current="true">
+                        <img src="{{ product.cover_image.url }}" class="d-block avatar-xl rounded" alt="thumbnail" style="object-fit: cover; width: 60px; height: 60px;">
+                    </button>
+                    {% endif %}
+
+                    {% for img in product.images.all %}
+                    <button type="button" data-bs-target="#productCarousel" data-bs-slide-to="{% if product.cover_image %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}" class="w-auto h-auto rounded bg-light">
+                        <img src="{{ img.image.url }}" class="d-block avatar-xl rounded" alt="thumbnail" style="object-fit: cover; width: 60px; height: 60px;">
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="card-footer border-top bg-white">
+            <div class="row g-2">
+                <div class="col-lg-7 align-item-center margin-left-50">
+                    <button class="btn btn-light d-flex align-items-center justify-content-center gap-2 w-100" style="cursor: default;">
+                        <i class="bx bx-box fs-18 text-warning"></i> 
+                        {% if product.stock > 0 %}{{ product.stock }} In Stock{% else %}No Stock{% endif %}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    
+<!-- Right Column: Product Details -->
+<div class="col-lg-7">
+    <div class="card">
+        <div class="card-body">
+            <!-- Status Badge -->
+            {% if product.status == 'active' %}
+                <h4 class="badge bg-success text-light fs-14 py-1 px-2">Active</h4>
+            {% elif product.status == 'inactive' %}
+                <h4 class="badge bg-danger text-light fs-14 py-1 px-2">Inactive</h4>
+            {% else %}
+                <h4 class="badge bg-warning text-dark fs-14 py-1 px-2">{{ product.get_status_display }}</h4>
+            {% endif %}
+
+            <!-- Product Name -->
+            <p class="mb-1">
+                <a href="#!" class="fs-24 text-dark fw-medium">{{ product.name }}</a>
+            </p>
+
+            <!-- Rating -->
+            <div class="d-flex gap-2 align-items-center">
+
+                <ul class="d-flex text-warning m-0 fs-20 list-unstyled">
+                    {% for i in "12345" %}
+                        {% if avg_rating >= forloop.counter %}
+                            <li><i class="bx bxs-star"></i></li>
+
+                        {% elif avg_rating >= forloop.counter|add:"-0.5" %}
+                            <li><i class="bx bxs-star-half"></i></li>
+
+                        {% else %}
+                            <li><i class="bx bx-star"></i></li>
+                        {% endif %}
+                    {% endfor %}
+                </ul>
+
+                <p class="mb-0 fw-medium fs-18 text-dark">
+                    {{ avg_rating|floatformat:1 }}
+                    <span class="text-muted fs-13">
+                        ({{ review_count }} Reviews)
+                    </span>
+                </p>
+
+            </div>
+
+            <!-- Price -->
+            <h2 class="fw-medium my-2">
+
+                {% if has_discount %}
+
+                    ₹{{ final_price|floatformat:2 }}
+
+                    <span class="fs-16 text-decoration-line-through text-muted">
+                        {% if product.compare_price and product.compare_price > product.price %}
+                            ₹{{ product.compare_price|floatformat:2 }}
+                        {% else %}
+                            ₹{{ product.price|floatformat:2 }}
+                        {% endif %}
+                    </span>
+
+                    <small class="text-danger ms-2">
+                        ({{ discount_pct }}% Off)
+                    </small>
+
+                {% else %}
+
+                    ₹{{ product.price|floatformat:2 }}
+
+                    {% if product.compare_price and product.compare_price > product.price %}
+                        <span class="fs-16 text-decoration-line-through text-muted">
+                            ₹{{ product.compare_price|floatformat:2 }}
+                        </span>
+                    {% endif %}
+
+                {% endif %}
+
+            </h2>
+
+            <!-- VARIANTS SECTION - FIXED TO SHOW NAME + VALUE -->
+            <div class="row g-2">
+                {% regroup product.productvariantvalue_db_set.all by variant as variant_groups %}
+                
+                {% for group in variant_groups %}
+                <div class="col-lg-12 mb-1">
+                    <h5 class="text-dark fw-medium mb-2">{{ group.grouper.name }}</h5>
+                    <div class="d-flex flex-wrap gap-2" role="group">
+                        {% for variant_value in group.list %}
+                            {% with input_id="v-"|add:group.grouper.id|add:"-"|add:forloop.counter %}
+                            <input type="radio" class="btn-check variant-option" name="variant_{{ group.grouper.id }}" id="{{ input_id }}" data-variant="{{ variant_value.id }}" data-type="{{ group.grouper.name }}" data-name="{{ variant_value.name }}" data-value="{{ variant_value.value }}" {% if forloop.first %}checked{% endif %} autocomplete="off">
+                            
+                            <!-- DISPLAY NAME + VALUE TOGETHER -->
+                            <label class="btn btn-light avatar-sm rounded d-flex justify-content-center align-items-center p-0" for="{{ input_id }}" style="width: auto; padding: 8px 12px !important; min-width: 50px; height: auto;" title="{{ variant_value.name }} - {{ variant_value.value }}">
+                                
+                                <!-- FOR COLOR VARIANTS: Show color circle + name -->
+                                {% if group.grouper.name|lower == 'color' or group.grouper.name|lower == 'colour' %}
+                                    <span class="d-flex align-items-center gap-2 fs-13">
+                                        <i class="bx bxs-circle fs-18" style="color: {{ variant_value.value|lower }};"></i>
+                                        <span class="fw-medium">{{ variant_value.name|upper }}</span>
+                                    </span>
+                                
+                                <!-- FOR OTHER VARIANTS: Show name + value on same line -->
+                                {% else %}
+                                    <span class="fs-13 fw-medium">
+                                        {{ variant_value.name }}<span class="text-muted ms-1">{{ variant_value.value }}</span>
+                                    </span>
+                                {% endif %}
+                            </label>
+                            {% endwith %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% empty %}
+                <!-- No variants section -->
+                {% endfor %}
+            </div>
+
+            <!-- Quantity Section -->
+            <div class="quantity">
+                <div class="d-flex align-items-center justify-content-between">
+                    <h4 class="text-dark fw-medium mt-2">Quantity :</h4>
+                </div>
+
+                <div class="input-step border bg-body-secondary p-1 mt-1 rounded d-inline-flex overflow-visible" style="height: 45px;">
+                    <span class="text-dark text-center border-0 bg-body-secondary rounded h-100 fw-semibold px-2 py-1 qty-input">{{ product.stock }}</span>
+                </div>
+
+                {% if product.stock <= 5 and product.stock > 0 %}
+                <p class="text-danger fs-12 mt-1 mb-0 fw-medium">
+                    <i class="bx bxs-error-circle"></i> Only a few left in stock!
+                </p>
+                {% endif %}
+            </div>
+
+            <!-- Features List -->
+            <ul class="d-flex flex-column gap-2 list-unstyled fs-15 my-2 border-top pt-3">
+
+                <!-- Stock Status -->
+                <li>
+                    {% if in_stock %}
+                        <i class="bx bx-check text-success"></i>
+                        <span>In Stock ({{ product.stock }} available)</span>
+                    {% else %}
+                        <i class="bx bx-x text-danger"></i>
+                        <span class="text-danger">Out of Stock</span>
+                    {% endif %}
+                </li>
+
+
+                <!-- Delivery Information -->
+                {% if product.product_type == 'physical' %}
+                <li>
+                    <i class="bx bx-check text-success"></i>
+                    Free delivery available
+                </li>
+                {% elif product.product_type == 'digital' %}
+                <li>
+                    <i class="bx bx-check text-success"></i>
+                    Instant digital delivery
+                </li>
+                {% elif product.product_type == 'service' %}
+                <li>
+                    <i class="bx bx-check text-success"></i>
+                    Service available
+                </li>
+                {% endif %}
+
+
+                <!-- Product Discount -->
+                {% if has_discount %}
+                <li>
+                    <i class="bx bx-check text-success"></i>
+                    Sales {{ discount_pct }}% Off
+                </li>
+                {% endif %}
+
+            </ul>
+
+            <!-- Description -->
+            <h4 class="text-dark fw-medium">Description :</h4>
+            <p class="text-muted lh-base">{{ product.description|linebreaks }}</p>
+        </div>
+    </div>
+</div>
+
+{% if product.selling_type == 'b2b' %}
+    <div class="col-7">
+
+        <div class="card">
+
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="bx bx-purchase-tag me-2 text-primary"></i>
+                    Order Quantity Price
+                </h4>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Add Price Slab Form -->
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_wholesale_price">
+
+                    <div class="row g-2 align-items-end">
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">
+                                Minimum Quantity
+                            </label>
+                            <input type="number"
+                                   name="min_quantity"
+                                   class="form-control"
+                                   min="{{ product.min_order_quantity }}"
+                                   placeholder="Min Qty"
+                                   required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">
+                                Maximum Quantity
+                            </label>
+                            <input type="number"
+                                   name="max_quantity"
+                                   class="form-control"
+                                   min="{{ product.min_order_quantity }}"
+                                   placeholder="Max Qty"
+                                   required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">
+                                Unit Price (₹)
+                            </label>
+                            <input type="number"
+                                   name="unit_price"
+                                   class="form-control"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Unit Price"
+                                   required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <button type="submit"
+                                    class="btn btn-primary w-100">
+                                <i class="bx bx-plus me-1"></i>
+                                Add Price
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+                {% if slab_message %}
+                    <div class="alert alert-{{ slab_message.type }} alert-dismissible fade show mx-3 mt-3 mb-0 auto-dismiss">
+                        {{ slab_message.text }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endif %}
+                <hr class="my-3">
+
+                <!-- Saved Price Slabs -->
+                <h5 class="fw-semibold mb-3">
+                    Saved Price Slabs
+                </h5>
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 20%;">Minimum Qty</th>
+                                <th style="width: 20%;">Maximum Qty</th>
+                                <th style="width: 25%;">Unit Price</th>
+                                <th style="width: 35%;">Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for slab in wholesale_prices %}
+                            <tr>
+                                <td>{{ slab.min_quantity }}</td>
+
+                                <td>{{ slab.max_quantity }}</td>
+
+                                <td class="fw-semibold text-success">
+                                    ₹{{ slab.unit_price|floatformat:2 }}
+                                </td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+
+                                        <!-- Edit Button -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-primary"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editSlabModal{{ slab.id }}">
+                                            <i class="ti ti-edit me-1"></i>
+                                        </button>
+
+                                        <!-- Delete Button -->
+                                        <button type="button"
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#deleteSlabModal"
+                                                data-id="{{ slab.id }}">
+                                            <i class="ti ti-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <i class="bx bx-purchase-tag fs-1 text-muted"></i>
+                                    <p class="text-muted mb-0 mt-2">
+                                        No wholesale price slabs added yet.
+                                    </p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+                <!-- modal -->
+                {% for slab in wholesale_prices %}
+                <div class="modal fade" id="editSlabModal{{ slab.id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+
+                            <form method="POST" action="{{ request.path }}">
+                                {% csrf_token %}
+
+                                <input type="hidden" name="action"
+                                    value="update_wholesale_price">
+
+                                <input type="hidden" name="slab_id"
+                                    value="{{ slab.id }}">
+
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Edit Wholesale Price</h5>
+                                    <button type="button" class="btn-close"
+                                            data-bs-dismiss="modal"></button>
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Minimum Quantity</label>
+                                        <input type="number" name="min_quantity"
+                                            class="form-control"
+                                            min="{{ product.min_order_quantity }}"
+                                            value="{{ slab.min_quantity }}" required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Maximum Quantity</label>
+                                        <input type="number" name="max_quantity"
+                                            class="form-control"
+                                            min="{{ product.min_order_quantity }}"
+                                            value="{{ slab.max_quantity }}" required>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">Unit Price</label>
+                                        <input type="number" name="unit_price"
+                                            class="form-control"
+                                            min="0.01" step="0.01"
+                                            value="{{ slab.unit_price }}" required>
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-light"
+                                            data-bs-dismiss="modal">Cancel</button>
+
+                                    <button type="submit" class="btn btn-primary">
+                                        Update Slab
+                                    </button>
+                                </div>
+
+                            </form>
+
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+            </div>
+        </div>
+
+    </div>
+{% endif %}
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Items Detail</h4>
+            </div>
+            <div class="card-body">
+                <ul class="d-flex flex-column gap-2 list-unstyled fs-14 text-muted mb-0">
+                    <li><span class="fw-medium text-dark">Product Name</span><span class="mx-2">:</span>{{ product.name }}</li>
+                    <li><span class="fw-medium text-dark">Product ID</span><span class="mx-2">:</span>{{ product.product_id|default:"N/A" }}</li>
+                    <li><span class="fw-medium text-dark">Brand</span><span class="mx-2">:</span>{{ product.brand }}</li>
+                    <li><span class="fw-medium text-dark">Category</span><span class="mx-2">:</span>{{ product.category.name }}</li>
+                    <li><span class="fw-medium text-dark">Date First Available</span><span class="mx-2">:</span> {{ product.created_at|date:"d F Y" }}</li>
+                    <li><span class="fw-medium text-dark">Stock</span><span class="mx-2">:</span>{{ product.stock }}</li>
+                </ul>
+            </div>
+        </div>
+            <div class="col">
+        <div class="card">
+
+            <div class="card-header">
+                <h4 class="card-title">Top Review</h4>
+            </div>
+
+            <div class="card-body">
+
+                {% if top_review %}
+
+                    <!-- Reviewer Details -->
+                    <div class="d-flex align-items-center gap-2">
+
+                        <div class="avatar-md rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold fs-20">
+                            {{ top_review.reviewer_name|default:"A"|slice:":1"|upper }}
+                        </div>
+
+                        <div>
+                            <h5 class="mb-0">
+                                {{ top_review.reviewer_name|default:"Anonymous" }}
+                            </h5>
+
+                            <small class="text-muted">
+                                {{ top_review.created_at|date:"d M Y" }}
+                            </small>
+                        </div>
+
+                    </div>
+
+
+                    <!-- Rating and Review Title -->
+                    <div class="d-flex align-items-center gap-2 mt-3 mb-1">
+
+                        <ul class="d-flex text-warning m-0 fs-20 list-unstyled">
+
+                            {% for i in "12345" %}
+
+                                {% if forloop.counter <= top_review.rating %}
+                                    <li><i class="bx bxs-star"></i></li>
+                                {% else %}
+                                    <li><i class="bx bx-star"></i></li>
+                                {% endif %}
+
+                            {% endfor %}
+
+                        </ul>
+
+                        <p class="fw-medium mb-0 text-dark fs-15">
+                            {{ top_review.title|default:"Customer Review" }}
+                        </p>
+
+                    </div>
+
+
+                    <!-- Review Description -->
+                    <p class="text-muted mt-2 mb-0">
+                        {{ top_review.body|default:"No review description provided." }}
+                    </p>
+
+                {% else %}
+
+                    <div class="text-center py-4">
+
+                        <i class="bx bx-message-square-dots fs-1 text-muted"></i>
+
+                        <h5 class="mt-2">No Reviews Yet</h5>
+
+                        <p class="text-muted mb-0">
+                            This product has not received any published reviews yet.
+                        </p>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+    </div>
+    
+
+</div>
+    <!-- <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title">Top Review From World</h4>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="assets/images/users/avatar-6.jpg" alt="" class="avatar-md rounded-circle">
+                    <div>
+                        <h5 class="mb-0">Henny K. Mark</h5>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3 mb-1">
+                    <ul class="d-flex text-warning m-0 fs-20 list-unstyled">
+                        <li><i class="bx bxs-star"></i></li>
+                        <li><i class="bx bxs-star"></i></li>
+                        <li><i class="bx bxs-star"></i></li>
+                        <li><i class="bx bxs-star"></i></li>
+                        <li><i class="bx bxs-star-half"></i></li>
+                    </ul>
+                    <p class="fw-medium mb-0 text-dark fs-15">Excellent Quality</p>
+                </div>
+            </div>
+        </div>
+    </div> -->
+
+
+
+<!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <div class="avatar-xl mx-auto mb-3" style="background-color: #fff5f5;">
+                    <i class="bx bx-trash text-danger" style="font-size: 32px;"></i>
+                </div>
+                <h5 class="fw-bold">Delete Product?</h5>
+                <p class="text-muted" id="del-name"></p>
+                <p class="text-muted small">This action is permanent and cannot be undone.</p>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-secondary btn-sm flex-grow-1" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" id="del-form" style="flex: 1;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm w-100">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notifications -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11;">
+    <div id="actionToast" class="toast align-items-center text-white bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+<!-- Available Offers Section -->
+<!-- <div class="row mt-4">
+    <div class="col-lg-12">
+        <div class="card bg-light-subtle">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="avatar bg-light d-flex align-items-center justify-content-center rounded">
+                                <iconify-icon icon="solar:kick-scooter-bold-duotone" class="fs-35 text-primary"></iconify-icon>
+                            </div>
+                            <div>
+                                <p class="text-dark fw-medium fs-16 mb-1">Free shipping for all orders over $200</p>
+                                <p class="mb-0">Only in this week</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="avatar bg-light d-flex align-items-center justify-content-center rounded">
+                                <iconify-icon icon="solar:ticket-bold-duotone" class="fs-35 text-primary"></iconify-icon>
+                            </div>
+                            <div>
+                                <p class="text-dark fw-medium fs-16 mb-1">Special discounts for customers</p>
+                                <p class="mb-0">Coupons up to $ 100</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="avatar bg-light d-flex align-items-center justify-content-center rounded">
+                                <iconify-icon icon="solar:gift-bold-duotone" class="fs-35 text-primary"></iconify-icon>
+                            </div>
+                            <div>
+                                <p class="text-dark fw-medium fs-16 mb-1">Free gift wrapping</p>
+                                <p class="mb-0">With 100 letters custom note</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="avatar bg-light d-flex align-items-center justify-content-center rounded">
+                                <iconify-icon icon="solar:headphones-round-sound-bold-duotone" class="fs-35 text-primary"></iconify-icon>
+                            </div>
+                            <div>
+                                <p class="text-dark fw-medium fs-16 mb-1">Expert Customer Service</p>
+                                <p class="mb-0">8:00 - 20:00, 7 days/wee</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> -->
+
+<!-- Delete Slab Modal -->
+<div class="modal fade" id="deleteSlabModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <div class="modal-body text-center p-4">
+
+                <div class="avatar-xl mx-auto mb-3"
+                     style="background-color: #fff5f5;">
+                    <i class="bx bx-trash text-danger"
+                       style="font-size: 32px;"></i>
+                </div>
+
+                <h5 class="fw-bold">Delete Price Slab?</h5>
+
+                <p class="text-muted">
+                    Are you sure you want to remove this price slab?
+                </p>
+
+                <p class="text-muted small">
+                    This action is permanent and cannot be undone.
+                </p>
+
+                <div class="d-flex gap-2">
+
+                    <button type="button"
+                            class="btn btn-secondary btn-sm flex-grow-1"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <form method="POST"
+                          action="{{ request.path }}"
+                          id="deleteSlabForm"
+                          style="flex: 1;">
+
+                        {% csrf_token %}
+
+                        <input type="hidden"
+                               name="action"
+                               value="delete_wholesale_price">
+
+                        <input type="hidden"
+                               name="slab_id"
+                               id="deleteSlabId">
+
+                        <button type="submit"
+                                class="btn btn-danger btn-sm w-100">
+                            Delete
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+/* Variant button styling - matches your current theme */
+.btn-check {
+    display: none;
+}
+
+.btn-check:checked + .btn-light {
+    border-color: #4c8bf5;
+    background-color: #eef4ff;
+    color: #4c8bf5;
+}
+
+.btn-check + .btn-light {
+    border: 1px solid #dee2e6;
+    transition: all 0.2s ease;
+}
+
+.btn-check + .btn-light:hover {
+    border-color: #4c8bf5;
+    background-color: #f8faff;
+}
+
+.variant-option:hover {
+    transform: none;
+}
+
+.variant-option:checked {
+    /* Let the label styling handle it */
+}
+
+#quantity-input {
+    font-weight: 600;
+}
+</style>
+
+<script>
+// ============ VARIANT SELECTION ============
+document.querySelectorAll('.variant-option').forEach(option => {
+    option.addEventListener('change', function() {
+        const variantType = this.getAttribute('data-type');
+        const variantName = this.getAttribute('data-name');
+        const variantValue = this.getAttribute('data-value');
+        
+        showToast(`${variantType}: ${variantName} ${variantValue}`);
+    });
+});
+
+// ============ DELETE FUNCTIONALITY ============
+function confirmDelete(id, name) {
+    document.getElementById('del-name').innerHTML = `Are you sure you want to delete <strong>"${name}"</strong>?`;
+    document.getElementById('del-form').action = `/vendor/products/delete/${id}/`;
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+// ============ TOAST NOTIFICATIONS ============
+function showToast(message) {
+    const toastElement = document.getElementById('actionToast');
+    const messageElement = document.getElementById('toastMessage');
+    messageElement.textContent = message;
+    
+    const toast = new bootstrap.Toast(toastElement);
+    toast.show();
+}
+
+// ============ INITIALIZATION ============
+document.addEventListener('DOMContentLoaded', function() {
+    // Set first variant as checked if available
+    const firstVariant = document.querySelector('.variant-option');
+    if (firstVariant && !firstVariant.checked) {
+        firstVariant.checked = true;
+    }
+});
+// delete slab
+const deleteSlabModal = document.getElementById('deleteSlabModal');
+
+deleteSlabModal.addEventListener('show.bs.modal', function (event) {
+
+    const button = event.relatedTarget;
+    const slabId = button.getAttribute('data-id');
+
+    document.getElementById('deleteSlabId').value = slabId;
+
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,925 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Wallet Details{% endblock %}
+
+{% block content %}
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold mb-1">My Wallet</h4>
+            <h6 class="text-muted mb-3">
+                View your earnings, commissions and payout details
+            </h6>
+        </div>
+    </div>
+</div>
+
+
+<!-- VENDOR INFORMATION CARD -->
+<div class="card mb-4">
+    <div class="card-body">
+
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+
+            <!-- LEFT: VENDOR DETAILS -->
+            <div class="d-flex align-items-center gap-3">
+
+                <!-- VENDOR ICON -->
+                <div class="avatar-md rounded-circle bg-soft-primary d-flex align-items-center justify-content-center">
+                    <iconify-icon
+                        icon="solar:shop-2-bold-duotone"
+                        class="fs-1 text-primary">
+                    </iconify-icon>
+                </div>
+
+                <!-- VENDOR INFORMATION -->
+                <div>
+                    <h5 class="mb-2 fw-bold text-dark">
+                        {{ vendor.legal_name }}
+                    </h5>
+
+                    <div class="d-flex align-items-center gap-2 text-muted mb-2">
+                        <iconify-icon icon="solar:letter-bold-duotone"></iconify-icon>
+                        <span>{{ vendor.email }}</span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 text-muted">
+                        <iconify-icon icon="solar:tag-bold-duotone"></iconify-icon>
+                        <span>Vendor ID: VEN-{{ vendor.id }}</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT: SUBSCRIPTION PLAN -->
+            <div>
+                {% if vendor.plan %}
+                    <span class="badge badge-soft-info">
+                        <iconify-icon
+                            icon="solar:crown-bold"
+                            class="me-1">
+                        </iconify-icon>
+                        {{ vendor.plan.name }}
+                    </span>
+                {% else %}
+                    <span class="badge badge-soft-secondary">
+                        No Plan
+                    </span>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- OVERALL WALLET SUMMARY -->
+<div class="card mb-4">
+
+    <!-- HEADER -->
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+
+        <div class="d-flex align-items-center gap-2">
+            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                <iconify-icon icon="solar:wallet-bold-duotone"
+                              class="fs-3 text-primary"></iconify-icon>
+            </span>
+
+            <div>
+                <h5 class="card-title mb-0">Overall Wallet Summary</h5>
+                <small class="text-muted">
+                    Your complete earnings and payout overview
+                </small>
+            </div>
+        </div>
+
+        <span class="badge badge-soft-primary">
+            All Time
+        </span>
+
+    </div>
+
+    <div class="card-body">
+        <!-- EARNINGS BREAKDOWN -->
+        <div class="row g-3 mb-4">
+
+            <!-- PRODUCT EARNINGS -->
+            {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+            <div class="{% if vendor.vendor_type == 'both' %}col-md-6{% else %}col-12{% endif %}">
+                <div class="card bg-light border-0 mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                                    <iconify-icon icon="solar:bag-4-bold-duotone"
+                                                class="fs-3 text-primary"></iconify-icon>
+                                </span>
+
+                                <h6 class="fw-semibold mb-0">Product Earnings</h6>
+                            </div>
+
+                            <h5 class="fw-bold mb-0">
+                                ₹{{ total_product_net|floatformat:2 }}
+                            </h5>
+
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Eligible Orders</span>
+                            <span class="fw-semibold">
+                                {{ total_orders }} Orders
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Gross Order Amount</span>
+                            <span class="fw-semibold">
+                                ₹{{ total_product_gross|floatformat:2 }}
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Product Commission</span>
+                            <span class="fw-semibold text-danger">
+                                − ₹{{ total_product_commission|floatformat:2 }}
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <!-- SERVICE EARNINGS -->
+            {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+            <div class="{% if vendor.vendor_type == 'both' %}col-md-6{% else %}col-12{% endif %}">
+                <div class="card bg-light border-0 mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
+                                    <iconify-icon icon="solar:case-round-bold-duotone"
+                                                class="fs-3 text-success"></iconify-icon>
+                                </span>
+
+                                <h6 class="fw-semibold mb-0">Service Earnings</h6>
+                            </div>
+
+                            <h5 class="fw-bold mb-0">
+                                ₹{{ total_service_net|floatformat:2 }}
+                            </h5>
+
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Completed Services</span>
+                            <span class="fw-semibold">
+                                {{ total_bookings }} Services
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Gross Service Amount</span>
+                            <span class="fw-semibold">
+                                ₹{{ total_service_gross|floatformat:2 }}
+                            </span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Service Commission</span>
+                            <span class="fw-semibold text-danger">
+                                − ₹{{ total_service_commission|floatformat:2 }}
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+        <!-- WALLET OVERVIEW -->
+        <h6 class="fw-semibold mb-3">Wallet Overview</h6>
+        <div class="row g-3">
+            <!-- GROSS EARNINGS -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:chart-2-bold-duotone"
+                                              class="fs-4 text-primary"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Gross Earnings</span>
+                        </div>
+
+                        <h4 class="fw-bold mb-0">
+                            ₹{{ total_gross_income|floatformat:2 }}
+                        </h4>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMMISSION -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-danger d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:percent-bold-duotone"
+                                              class="fs-4 text-danger"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Commission</span>
+                        </div>
+
+                        <h4 class="fw-bold text-danger mb-0">
+                            ₹{{ total_commission|floatformat:2 }}
+                        </h4>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- BANNER CHARGES -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-warning d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:gallery-bold-duotone"
+                                              class="fs-4 text-warning"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Banner Charges</span>
+                        </div>
+
+                        <h4 class="fw-bold text-warning mb-1">
+                            ₹{{ total_banner_charges|floatformat:2 }}
+                        </h4>
+
+                        <small class="text-muted">
+                            Pending: ₹{{ pending_banner_charges|floatformat:2 }}
+                        </small>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOTAL PAID -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:wallet-money-bold-duotone"
+                                              class="fs-4 text-success"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Paid to You</span>
+                        </div>
+
+                        <h4 class="fw-bold text-success mb-0">
+                            ₹{{ total_withdrawn|floatformat:2 }}
+                        </h4>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- AVAILABLE BALANCE -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-info d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:wallet-bold-duotone"
+                                              class="fs-4 text-info"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Available Balance</span>
+                        </div>
+
+                        <h4 class="fw-bold text-info mb-0">
+                            ₹{{ wallet.available_balance|floatformat:2 }}
+                        </h4>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- INFORMATION -->
+        <div class="alert alert-info d-flex align-items-start gap-2 mt-3 mb-0"
+             role="alert">
+
+            <iconify-icon icon="solar:info-circle-bold"
+                          class="fs-5"></iconify-icon>
+
+            <div>
+                <small>
+                    Product earnings include delivered and paid orders.
+                    Service earnings include completed and paid bookings.
+                    Cancelled and returned transactions are excluded.
+                    Payouts and banner charges are managed by the Admin.
+                </small>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<!-- MONTHLY TRANSACTION DETAILS -->
+<div class="card mb-4">
+
+    <!-- HEADER -->
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <div class="d-flex align-items-center gap-2">
+
+            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                <iconify-icon icon="solar:transfer-horizontal-bold-duotone"
+                              class="fs-3 text-primary"></iconify-icon>
+            </span>
+
+            <div>
+                <h5 class="card-title mb-1">
+                    Monthly Transaction Details
+                </h5>
+
+                <p class="text-muted mb-0">
+                    Your product orders and completed service bookings
+                </p>
+            </div>
+
+        </div>
+
+        <!-- MONTH FILTER -->
+        <form method="GET" class="d-flex align-items-center gap-2">
+
+            <label for="monthFilter" class="text-muted mb-0">
+                Month:
+            </label>
+
+            <input
+                type="month"
+                name="month"
+                id="monthFilter"
+                class="form-control"
+                value="{{ selected_month }}"
+                onchange="this.form.submit()"
+            >
+
+        </form>
+
+    </div>
+
+    <div class="card-body">
+        <!-- TRANSACTION SUMMARY -->
+        <div class="row g-3 mb-4">
+
+            <!-- PRODUCT ORDERS -->
+            {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
+                <div class="card bg-light border-0 mb-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-muted mb-1">Product Orders</p>
+                                <h4 class="fw-bold mb-1">{{ monthly_total_orders }}</h4>
+                                <span class="text-muted small">
+                                    ₹{{ monthly_product_net|floatformat:2 }} Earnings
+                                </span>
+                            </div>
+
+                            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:bag-4-bold-duotone"
+                                            class="fs-2 text-primary"></iconify-icon>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <!-- SERVICE BOOKINGS -->
+            {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
+                <div class="card bg-light border-0 mb-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-muted mb-1">Service Bookings</p>
+                                <h4 class="fw-bold mb-1">{{ monthly_total_bookings }}</h4>
+                                <span class="text-muted small">
+                                    ₹{{ monthly_service_net|floatformat:2 }} Earnings
+                                </span>
+                            </div>
+
+                            <span class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:case-round-bold-duotone"
+                                            class="fs-2 text-success"></iconify-icon>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+
+            <!-- TOTAL TRANSACTIONS -->
+            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
+                <div class="card bg-light border-0 mb-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-muted mb-1">Total Transactions</p>
+                                <h4 class="fw-bold mb-1">
+                                    {{ monthly_total_transactions }}
+                                </h4>
+                                <span class="text-muted small">
+                                    ₹{{ monthly_gross_income|floatformat:2 }} Gross Earnings
+                                </span>
+                            </div>
+
+                            <span class="avatar-md rounded bg-soft-info d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:bill-bold-duotone"
+                                            class="fs-2 text-info"></iconify-icon>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- TRANSACTION TABLE -->
+        <div class="table-responsive">
+            <table class="table table-hover table-centered align-middle table-nowrap">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Gross Amount</th>
+                        <th>Commission</th>
+                        <th>Net Earnings</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <!-- PRODUCT ORDERS -->
+                    {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+
+                        {% for row in product_rows %}
+                        <tr>
+
+                            <td class="fw-semibold">
+                                #{{ row.order.order_id }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-primary">
+                                    <iconify-icon icon="solar:bag-4-bold-duotone"
+                                                class="me-1"></iconify-icon>
+                                    Product
+                                </span>
+                            </td>
+
+                            <td class="text-muted">
+                                {{ row.date|date:"d M Y" }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                ₹{{ row.gross|floatformat:2 }}
+                            </td>
+
+                            <td class="text-danger">
+                                - ₹{{ row.platform_fee|floatformat:2 }}
+                            </td>
+
+                            <td class="fw-semibold text-success">
+                                ₹{{ row.net|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-success">
+                                    Delivered & Paid
+                                </span>
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+
+                    {% endif %}
+
+
+                    <!-- SERVICE BOOKINGS -->
+                    {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+
+                        {% for row in service_rows %}
+                        <tr>
+
+                            <td class="fw-semibold">
+                                #{{ row.booking.booking_id }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-info">
+                                    <iconify-icon icon="solar:case-round-bold-duotone"
+                                                class="me-1"></iconify-icon>
+                                    Service
+                                </span>
+                            </td>
+
+                            <td class="text-muted">
+                                {{ row.date|date:"d M Y" }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                ₹{{ row.gross|floatformat:2 }}
+                            </td>
+
+                            <td class="text-danger">
+                                - ₹{{ row.platform_fee|floatformat:2 }}
+                            </td>
+
+                            <td class="fw-semibold text-success">
+                                ₹{{ row.net|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-success">
+                                    Completed & Paid
+                                </span>
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+
+                    {% endif %}
+
+
+                    <!-- EMPTY STATE -->
+                    {% if vendor.vendor_type == 'product' and not product_rows %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <iconify-icon icon="solar:database-bold-duotone"
+                                        class="fs-1 d-block mb-2"></iconify-icon>
+                            No eligible product transactions found for this month.
+                        </td>
+                    </tr>
+
+                    {% elif vendor.vendor_type == 'service' and not service_rows %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <iconify-icon icon="solar:database-bold-duotone"
+                                        class="fs-1 d-block mb-2"></iconify-icon>
+                            No eligible service transactions found for this month.
+                        </td>
+                    </tr>
+
+                    {% elif vendor.vendor_type == 'both' and not product_rows and not service_rows %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <iconify-icon icon="solar:database-bold-duotone"
+                                        class="fs-1 d-block mb-2"></iconify-icon>
+                            No eligible transactions found for this month.
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                </tbody>
+
+                <!-- MONTHLY TOTAL -->
+                <tfoot>
+                    <tr class="table-light">
+
+                        <th colspan="3" class="py-3">
+                            Monthly Total
+                        </th>
+
+                        <th class="fw-bold">
+                            ₹{{ monthly_gross_income|floatformat:2 }}
+                        </th>
+
+                        <th class="fw-bold text-danger">
+                            ₹{{ monthly_total_commission|floatformat:2 }}
+                        </th>
+
+                        <th class="fw-bold text-success">
+                            ₹{{ monthly_total_net|floatformat:2 }}
+                        </th>
+
+                        <th></th>
+
+                    </tr>
+                </tfoot>
+
+            </table>
+        </div>
+
+        <!-- FOOTER NOTE -->
+        <div class="alert alert-info d-flex align-items-start gap-2 mt-3 mb-0">
+
+            <iconify-icon icon="solar:info-circle-bold"
+                          class="fs-5"></iconify-icon>
+
+            <small class="mb-0">
+                Only delivered and paid product orders and completed and paid
+                service bookings are included in your earnings.
+                Cancelled and returned transactions are excluded.
+            </small>
+
+        </div>
+
+    </div>
+</div>
+
+
+
+<!-- PAYOUT HISTORY -->
+<div class="card mb-4">
+
+    <!-- HEADER -->
+    <div class="card-header">
+        <div>
+            <h5 class="mb-1">
+                <iconify-icon icon="solar:wallet-money-bold-duotone"
+                    class="text-primary me-2"></iconify-icon>
+                Payout History
+            </h5>
+            <p class="text-muted mb-0">
+                View all payouts made by Admin to your account
+            </p>
+        </div>
+    </div>
+
+    <div class="card-body">
+
+        <!-- PAYOUT SUMMARY -->
+        <div class="row g-3 mb-4">
+
+            <!-- TOTAL PAYOUTS -->
+            <div class="col-xl-6 col-md-6">
+                <div class="card bg-light bg-opacity-50 border mb-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-muted mb-1">Total Payouts</p>
+                                <h4 class="fw-bold mb-0">
+                                    ₹{{ total_withdrawn|floatformat:2 }}
+                                </h4>
+                            </div>
+
+                            <div class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:wallet-bold-duotone"
+                                    class="fs-1 text-primary"></iconify-icon>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUCCESSFULLY PAID -->
+            <div class="col-xl-6 col-md-6">
+                <div class="card bg-light bg-opacity-50 border mb-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="text-muted mb-1">Successfully Paid</p>
+                                <h4 class="fw-bold text-success mb-0">
+                                    ₹{{ total_withdrawn|floatformat:2 }}
+                                </h4>
+                            </div>
+
+                            <div class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:check-circle-bold-duotone"
+                                    class="fs-1 text-success"></iconify-icon>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PAYOUT TABLE -->
+        <div class="table-responsive">
+            <table class="table table-hover table-centered align-middle">
+                <thead class="bg-light bg-opacity-50">
+                    <tr>
+                        <th>Payout ID</th>
+                        <th>Payout Date</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Transaction Ref</th>
+                        <th>Status</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for payout in payouts %}
+                    <tr>
+
+                        <!-- PAYOUT ID -->
+                        <td class="fw-semibold">
+                            {{ payout.reference }}
+                        </td>
+
+                        <!-- PAYOUT DATE -->
+                        <td class="text-muted">
+                            {{ payout.paid_at|date:"d M Y" }}
+                        </td>
+
+                        <!-- AMOUNT -->
+                        <td class="fw-semibold text-success">
+                            ₹{{ payout.amount|floatformat:2 }}
+                        </td>
+
+                        <!-- PAYMENT METHOD -->
+                        <td>
+                            {% if payout.method == 'bank_transfer' %}
+                                <iconify-icon icon="solar:bank-bold-duotone"
+                                    class="text-muted me-1"></iconify-icon>
+                            {% elif payout.method == 'upi' %}
+                                <iconify-icon icon="solar:smartphone-bold-duotone"
+                                    class="text-muted me-1"></iconify-icon>
+                            {% else %}
+                                <iconify-icon icon="solar:wallet-bold-duotone"
+                                    class="text-muted me-1"></iconify-icon>
+                            {% endif %}
+
+                            {{ payout.get_method_display }}
+                        </td>
+
+                        <!-- TRANSACTION REFERENCE -->
+                        <td>
+                            {% if payout.transaction_ref %}
+                                {{ payout.transaction_ref }}
+                            {% else %}
+                                <span class="text-muted">Not Updated</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- STATUS -->
+                        <td>
+                            <span class="badge badge-soft-success">
+                                Completed
+                            </span>
+                        </td>
+
+                        <!-- ACTION -->
+                        <td class="text-center">
+                            <button type="button"
+                                class="btn btn-sm btn-light"
+                                data-bs-toggle="modal"
+                                data-bs-target="#payoutDetailModal{{ payout.id }}">
+                                <iconify-icon icon="solar:eye-bold"
+                                    class="fs-5"></iconify-icon>
+                            </button>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            <iconify-icon icon="solar:wallet-money-bold-duotone"
+                                class="fs-1 text-muted d-block mb-2"></iconify-icon>
+                            <span class="text-muted">
+                                No payout records found.
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PAYOUT DETAILS MODALS -->
+        {% for payout in payouts %}
+        <div class="modal fade"
+            id="payoutDetailModal{{ payout.id }}"
+            tabindex="-1"
+            aria-hidden="true">
+
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+
+                    <div class="modal-header">
+                        <h5 class="modal-title">Payout Details</h5>
+
+                        <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal">
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        <div class="mb-3">
+                            <small class="text-muted">Payout ID</small>
+                            <h6 class="mb-0">{{ payout.reference }}</h6>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Amount</small>
+                            <h5 class="text-success mb-0">
+                                ₹{{ payout.amount|floatformat:2 }}
+                            </h5>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Payment Method</small>
+                            <h6 class="mb-0">
+                                {{ payout.get_method_display }}
+                            </h6>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Transaction Reference</small>
+                            <h6 class="mb-0">
+                                {{ payout.transaction_ref|default:"Not Updated" }}
+                            </h6>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Payment Date</small>
+                            <h6 class="mb-0">
+                                {{ payout.paid_at|date:"d M Y, h:i A" }}
+                            </h6>
+                        </div>
+
+                        <div class="mb-3">
+                            <small class="text-muted">Paid By</small>
+                            <h6 class="mb-0">
+                                {% if payout.paid_by %}
+                                    {{ payout.paid_by.get_full_name|default:payout.paid_by.username }}
+                                {% else %}
+                                    Admin
+                                {% endif %}
+                            </h6>
+                        </div>
+
+                        <div>
+                            <small class="text-muted">Note</small>
+                            <p class="mb-0">
+                                {{ payout.note|default:"No additional note" }}
+                            </p>
+                        </div>
+
+                        <div class="mt-3">
+                            <span class="badge badge-soft-success">
+                                <iconify-icon icon="solar:check-circle-bold"
+                                    class="me-1"></iconify-icon>
+                                Completed
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                            Close
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- FOOTER NOTE -->
+        <div class="alert alert-info d-flex align-items-start gap-2 mt-3 mb-0">
+            <iconify-icon icon="solar:info-circle-bold"
+                class="fs-5 mt-1"></iconify-icon>
+            <small>
+                All payout transactions are processed and managed by Admin.
+                You can view the payment details here.
+            </small>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

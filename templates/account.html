@@ -1,0 +1,1310 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+ <div class="account-tab-area-start rts-section-gap">
+        <div class="container-2">
+            <div class="row">
+                <div class="col-lg-3">
+                    <div class="nav accout-dashborard-nav flex-column nav-pills me-3" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                        <button class="nav-link active" id="v-pills-home-tab" data-bs-toggle="pill" data-bs-target="#v-pills-home" type="button" role="tab" aria-controls="v-pills-home" aria-selected="true"><i class="fa-regular fa-chart-line"></i>Dashboard</button>
+                        <button class="nav-link" id="v-pills-profile-tab" data-bs-toggle="pill" data-bs-target="#v-pills-profile" type="button" role="tab" aria-controls="v-pills-profile" aria-selected="false"><i class="fa-regular fa-bag-shopping"></i>Order</button>
+                        <button class="nav-link" id="v-pills-messages-tab" data-bs-toggle="pill" data-bs-target="#v-pills-messages" type="button" role="tab" aria-controls="v-pills-messages" aria-selected="false"><i class="fa-sharp fa-regular fa-tractor"></i> Track Your Order</button>
+                        <button class="nav-link" id="v-pills-myorders-tab" data-bs-toggle="pill" data-bs-target="#v-pills-myorders" type="button" role="tab" aria-controls="v-pills-myorders" aria-selected="false"><i class="fa-regular fa-clipboard-list"></i>My Bookings</button>
+                        <button class="nav-link" id="v-pills-settings-tab" data-bs-toggle="pill" data-bs-target="#v-pills-settings" type="button" role="tab" aria-controls="v-pills-settings" aria-selected="false"><i class="fa-sharp fa-regular fa-location-dot"></i>My Address</button>
+                        <button class="nav-link" id="v-pills-settingsa-tab" data-bs-toggle="pill" data-bs-target="#v-pills-settingsa" type="button" role="tab" aria-controls="v-pills-settingsa" aria-selected="false"><i class="fa-light fa-user"></i>Account Details</button>
+                        <!-- LOGOUT -->
+                        <form method="POST" action="{% url 'customer_logout' %}">
+                            {% csrf_token %}
+
+                            <button class="nav-link"
+                                    type="submit">
+
+                                <i class="fa-light fa-right-from-bracket"></i>
+                                Log Out
+
+                            </button>
+
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-9 pl--50 pl_md--10 pl_sm--10 pt_md--30 pt_sm--30">
+                    <div class="tab-content" id="v-pills-tabContent">
+
+                        <div class="tab-pane fade show active"
+                            id="v-pills-home"
+                            role="tabpanel"
+                            aria-labelledby="v-pills-home-tab"
+                            tabindex="0">
+
+                            <div class="dashboard-account-area">
+
+                                <!-- Dashboard Welcome -->
+                                <h2 class="title">
+                                    Hello {{ customer.full_name }}!
+                                </h2>
+
+                                <p class="disc">
+                                    Welcome to your account dashboard. Here you can manage
+                                    your orders, service bookings, addresses and account details.
+                                </p>
+
+                                <!-- Dashboard Summary Cards -->
+                                <div class="row mt--30">
+
+                                    <div class="col-lg-4 col-md-6">
+                                        <div class="single-dashboard-card">
+                                            <h4>Total Orders</h4>
+                                            <h2>{{ total_orders }}</h2>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-4 col-md-6">
+                                        <div class="single-dashboard-card">
+                                            <h4>Service Bookings</h4>
+                                            <h2>{{ total_bookings }}</h2>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-4 col-md-6">
+                                        <div class="single-dashboard-card">
+                                            <h4>Pending Orders</h4>
+                                            <h2>{{ pending_orders }}</h2>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <!-- Recent Orders -->
+                                <div class="recent-orders-area">
+
+                                    <h3 class="title">Recent Orders</h3>
+
+                                    {% if recent_activities %}
+                                        <div class="table-responsive">
+
+                                            <table class="table">
+
+                                                <thead>
+                                                    <tr>
+                                                        <th>Order ID</th>
+                                                        <th>Date</th>
+                                                        <th>Amount</th>
+                                                        <th>Status</th>
+                                                    </tr>
+                                                </thead>
+
+                                                <tbody>
+                                                    {% for activity in recent_activities %}
+
+                                                        {% if activity.type == 'order' %}
+                                                            <tr>
+                                                                <td>
+                                                                    #{{ activity.id }}
+                                                                </td>
+
+                                                                <td>
+                                                                    {{ activity.date|date:"d M Y" }}
+                                                                </td>
+
+                                                                <td>
+                                                                    ₹{{ activity.amount|floatformat:2 }}
+                                                                </td>
+
+                                                                <td>
+                                                                    {{ activity.status }}
+                                                                </td>
+                                                            </tr>
+                                                        {% endif %}
+
+                                                    {% endfor %}
+                                                </tbody>
+
+                                            </table>
+
+                                        </div>
+
+                                    {% else %}
+                                        <p class="disc">No recent orders found.</p>
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="tab-pane fade" id="v-pills-profile" role="tabpanel" aria-labelledby="v-pills-profile-tab" tabindex="0">
+                            <div class="order-table-account">
+                                <div class="h2 title">Your Orders</div>
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Order</th>
+                                                <th>Date</th>
+                                                <th>Status</th>
+                                                <th>Total</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+                                            {% for group in grouped_orders %}
+                                                {% for order in group.orders %}
+
+                                            <tr>
+                                                <td>#{{ order.order_number }}</td>
+
+                                                <td>{{ order.created_at|date:"d M Y" }}</td>
+
+                                                <td>{{ order.get_order_status_display }}</td>
+
+                                                <td>
+                                                    ₹{{ order.total_amount|floatformat:2 }}
+                                                    for {{ order.item_count }} item{{ order.item_count|pluralize }}
+                                                </td>
+
+                                                <td>
+                                                    <a href="{% url 'order_details' order.order_id %}" class="btn-small d-block">
+                                                        View
+                                                    </a>
+                                                </td>
+                                            </tr>
+
+                                            {% empty %}
+
+                                            <tr>
+                                                <td colspan="5" class="text-center">
+                                                    No orders found.
+                                                </td>
+                                            </tr>
+
+                                            {% endfor %}
+                                        {% endfor %}
+                                        </tbody>
+
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="tab-pane fade" id="v-pills-messages" role="tabpanel" aria-labelledby="v-pills-messages-tab" tabindex="0">
+                            <div class="tracing-order-account">
+                                <h2 class="title">Orders tracking</h2>
+                                <p>
+                                    To keep up with the status of your order, kindly input your OrderID in the designated box below and click the "Track" button. This unique identifier can be found on your receipt as well as in the confirmation email that was sent to you.
+                                </p>
+
+                                <form method="POST" action="" class="order-tracking">
+                                    {% csrf_token %}
+
+                                    <div class="single-input">
+                                        <label for="order-id">Order ID</label>
+                                        <input type="text"
+                                            id="order-id"
+                                            name="order_id"
+                                            placeholder="Enter your Order ID"
+                                            required>
+                                    </div>
+
+                                    <div class="single-input">
+                                        <label for="billing-email">Billing Email</label>
+                                        <input type="email"
+                                            id="billing-email"
+                                            name="billing_email"
+                                            placeholder="Enter your billing email"
+                                            required>
+                                    </div>
+
+                                    <button type="submit"
+                                            name="track_order"
+                                            value="1"
+                                            class="rts-btn btn-primary">
+                                        Track
+                                    </button>
+                                </form>
+
+                                <!-- {% if tracking_error %}
+                                    <p class="text-danger mt-3">{{ tracking_error }}</p>
+                                {% endif %}
+
+                                {% if tracking_order %}
+                                    <div class="mt-4">
+                                        <h4>Order Tracking Details</h4>
+
+                                        <p>
+                                            <strong>Order ID:</strong>
+                                            {{ tracking_order.order_number }}
+                                        </p>
+
+                                        <p>
+                                            <strong>Order Date:</strong>
+                                            {{ tracking_order.created_at|date:"d M Y" }}
+                                        </p>
+
+                                        <p>
+                                            <strong>Order Status:</strong>
+                                            {{ tracking_order.get_order_status_display }}
+                                        </p>
+
+                                        <p>
+                                            <strong>Shipping Status:</strong>
+                                            {{ tracking_order.get_shipping_status_display }}
+                                        </p>
+
+                                        {% if tracking_order.tracking_number %}
+                                            <p>
+                                                <strong>Tracking Number:</strong>
+                                                {{ tracking_order.tracking_number }}
+                                            </p>
+                                        {% endif %}
+
+                                        {% if tracking_order.shipping_carrier %}
+                                            <p>
+                                                <strong>Shipping Carrier:</strong>
+                                                {{ tracking_order.shipping_carrier }}
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                {% endif %} -->
+
+                            </div>
+                        </div>
+
+
+                            <div class="tab-pane fade"
+                                id="v-pills-myorders"
+                                role="tabpanel"
+                                aria-labelledby="v-pills-myorders-tab"
+                                tabindex="0">
+
+                                <div class="order-table-account">
+
+                                    <div class="h2 title">Your Service Bookings</div>
+
+                                    <div class="table-responsive">
+
+                                        <table class="table">
+
+                                            <thead>
+                                                <tr>
+                                                    <th>Booking ID</th>
+                                                    <th>Service</th>
+                                                    <th>Date</th>
+                                                    <th>Preferred Time</th>
+                                                    <th>Status</th>
+                                                    <th>Total</th>
+                                                    <th>Actions</th>
+                                                </tr>
+                                            </thead>
+
+                                            <tbody>
+
+                                                {% for booking in service_bookings %}
+
+                                                <tr>
+
+                                                    <td>
+                                                        #{{ booking.booking_id }}
+                                                    </td>
+
+                                                    <td>
+                                                        {{ booking.service_name }}
+                                                    </td>
+
+                                                    <td>
+                                                        {{ booking.service_date|date:"d M Y" }}
+                                                    </td>
+
+                                                    <td>
+                                                        {% if booking.preferred_time_from and booking.preferred_time_to %}
+                                                            {{ booking.preferred_time_from|time:"h:i A" }}
+                                                            -
+                                                            {{ booking.preferred_time_to|time:"h:i A" }}
+                                                        {% else %}
+                                                            {{ booking.service_time|time:"h:i A" }}
+                                                        {% endif %}
+                                                    </td>
+
+                                                    <td>
+                                                        {{ booking.get_booking_status_display }}
+                                                    </td>
+
+                                                    <td>
+                                                        ₹{{ booking.total_amount|floatformat:2 }}
+                                                    </td>
+
+                                                    <td>
+                                                        <a href="{% url 'service_booking_details' booking.booking_id %}"
+                                                        class="btn-small d-block">
+                                                            View
+                                                        </a>
+                                                    </td>
+
+                                                </tr>
+
+                                                {% empty %}
+
+                                                <tr>
+                                                    <td colspan="7" class="text-center">
+                                                        No service bookings found.
+                                                    </td>
+                                                </tr>
+
+                                                {% endfor %}
+
+                                            </tbody>
+
+                                        </table>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="tab-pane fade"
+                                id="v-pills-settings"
+                                role="tabpanel"
+                                aria-labelledby="v-pills-settings-tab"
+                                tabindex="0">
+
+                                <div class="shipping-address-billing-address-account">
+
+                                    <div class="row g-3">
+
+                                        <!-- MY ADDRESS - CUSTOMER_DB -->
+
+<div class="col-lg-6 col-md-6 col-12 my-address-section">
+    <div class="half h-100">
+
+        <h2 class="title">My Address</h2>
+
+        <div class="address" id="myAddressDisplay">
+
+            {% if customer.address or customer.landmark or customer.city or customer.state or customer.pincode %}
+
+                <div>{{ customer.full_name }}</div>
+                <div>{{ customer.phone }}</div>
+                <div>{{ customer.address }}</div>
+
+                {% if customer.landmark %}
+                    <div>{{ customer.landmark }}</div>
+                {% endif %}
+
+                <div>{{ customer.city }}</div>
+                <div>{{ customer.state }} - {{ customer.pincode }}</div>
+
+            {% else %}
+
+                <div id="noMyAddressMessage">
+                    No customer address found.
+                </div>
+
+            {% endif %}
+
+        </div>
+
+        {% if customer.address or customer.landmark or customer.city or customer.state or customer.pincode %}
+
+            <button type="button"
+                    class="rts-btn btn-primary mt-3"
+                    id="editMyAddressBtn">
+                Edit Address
+            </button>
+
+        {% else %}
+
+            <button type="button"
+                    class="rts-btn btn-primary mt-3"
+                    id="addMyAddressBtn">
+                + Add Address
+            </button>
+
+        {% endif %}
+
+    </div>
+</div>
+
+
+                                    <!-- SAVED ADDRESSES - CUSTOMERADDRESS_DB -->
+
+                                        <div class="col-lg-6 col-md-6 col-12">
+                                            <div class="half h-100">
+
+                                                <div class="saved-address-header">
+                                                    <h2 class="title">Saved Addresses</h2>
+
+                                                    <select id="accountSavedAddress" class="form-control"
+                                                            {% if not saved_addresses %}hidden{% endif %}>
+
+                                                        {% for address in saved_addresses %}
+                                                            <option
+                                                                value="{{ address.id }}"
+                                                                data-full-name="{{ address.full_name }}"
+                                                                data-phone="{{ address.phone }}"
+                                                                data-address="{{ address.address }}"
+                                                                data-landmark="{{ address.landmark }}"
+                                                                data-city="{{ address.city }}"
+                                                                data-state="{{ address.state }}"
+                                                                data-pincode="{{ address.pincode }}"
+                                                                data-address-type="{{ address.address_type }}"
+                                                                {% if address.is_default %}selected{% endif %}>
+
+                                                                {{ address.full_name }} - {{ address.get_address_type_display }}
+                                                                {% if address.is_default %} (Default){% endif %}
+
+                                                            </option>
+                                                        {% endfor %}
+
+                                                    </select>
+                                                </div>
+
+<div class="address" id="accountAddressDetails">
+    {% if saved_addresses %}
+        {% for address in saved_addresses %}
+            {% if address.is_default %}
+                <div>{{ address.full_name }}</div>
+                <div>{{ address.phone }}</div>
+                <div>{{ address.address }}</div>
+
+                {% if address.landmark %}
+                    <div>{{ address.landmark }}</div>
+                {% endif %}
+
+                <div>{{ address.city }}</div>
+                <div>{{ address.state }} - {{ address.pincode }}</div>
+            {% endif %}
+        {% endfor %}
+    {% else %}
+        No saved addresses found.
+    {% endif %}
+</div>
+
+                                                <div class="d-flex align-items-center gap-2 mt-3">
+
+                                                    <button type="button"
+                                                            class="rts-btn btn-primary"
+                                                            id="addAddressBtn">
+                                                        Add
+                                                    </button>
+
+                                                    <button type="button"
+                                                            class="rts-btn btn-primary"
+                                                            id="editSavedAddressBtn"
+                                                            {% if not saved_addresses %}hidden{% endif %}>
+                                                        Edit
+                                                    </button>
+
+                                                </div>
+
+                                            </div>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <div class="tab-pane fade" id="v-pills-settingsa"
+                                role="tabpanel"
+                                aria-labelledby="v-pills-settingsa-tab"
+                                tabindex="0">
+
+                                <form method="POST" action="{% url 'account' %}" class="account-details-area">
+                                {% csrf_token %}
+
+                                <h2 class="title">Account Details</h2>
+
+                                <div class="input-half-area">
+                                    <div class="single-input">
+                                        <input type="text"
+                                            name="first_name"
+                                            placeholder="First Name"
+                                            value="{{ customer_first_name }}"
+                                            required>
+                                    </div>
+
+                                    <div class="single-input">
+                                        <input type="text"
+                                            name="last_name"
+                                            placeholder="Last Name"
+                                            value="{{ customer_last_name }}">
+                                    </div>
+                                </div>
+
+                                <input type="email"
+                                    name="email"
+                                    placeholder="Email Address"
+                                    value="{{ customer.email }}"
+                                    required>
+
+                                <input type="text"
+                                    name="phone"
+                                    placeholder="Phone Number"
+                                    value="{{ customer.phone|default:'' }}">
+
+                                <h4 class="mt-4">Password Change</h4>
+
+                                <input type="password"
+                                    name="current_password"
+                                    placeholder="Current Password">
+
+                                <input type="password"
+                                    name="new_password"
+                                    placeholder="New Password">
+
+                                <input type="password"
+                                    name="confirm_password"
+                                    placeholder="Confirm New Password">
+
+                                <button type="submit"
+                                        name="update_account"
+                                        value="1"
+                                        class="rts-btn btn-primary">
+                                    Save Change
+                                </button>
+                            </form>
+                            </div>
+                        <div class="tab-pane fade" id="v-pills-settingsb" role="tabpanel" aria-labelledby="v-pills-settingsb-tab" tabindex="0">...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<div id="anywhere-home" class="anywhere-home"></div>
+
+<!-- ADD / EDIT MY ADDRESS POPUP -->
+<div class="product-details-popup-wrapper address-popup-wrapper" id="myAddressPopup">
+
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+        <div class="product-details-popup">
+
+            <!-- CLOSE BUTTON -->
+            <button type="button"
+                    class="product-details-close-btn"
+                    id="closeMyAddressPopup">
+                <i class="fal fa-times"></i>
+            </button>
+
+            <div class="rts-billing-details-area"
+                 data-save-my-address-url="{% url 'save_my_address' %}">
+
+                <h4 class="title" id="myAddressModalTitle">Add My Address</h4>
+
+                <form id="myAddressForm">
+
+                    {% csrf_token %}
+
+                    <!-- ADDRESS -->
+<div class="single-input">
+    <label for="my_address">Address*</label>
+    <input type="text"
+           id="my_address"
+           name="address"
+           placeholder="House name, street"
+           required>
+</div>
+
+<!-- LANDMARK -->
+<div class="single-input">
+    <label for="my_landmark">Landmark</label>
+    <input type="text"
+           id="my_landmark"
+           name="landmark"
+           placeholder="Nearby landmark">
+</div>
+
+<!-- CITY AND STATE -->
+<div class="half-input-wrapper">
+
+    <div class="single-input">
+        <label for="my_city">City</label>
+        <input type="text"
+               id="my_city"
+               name="city"
+               placeholder="Enter city"
+               required>
+    </div>
+
+    <div class="single-input">
+        <label for="my_state">State*</label>
+        <input type="text"
+               id="my_state"
+               name="state"
+               placeholder="Enter state"
+               required>
+    </div>
+
+</div>
+
+<!-- PINCODE -->
+<div class="single-input">
+    <label for="my_pincode">Pincode</label>
+    <input type="text"
+           id="my_pincode"
+           name="pincode"
+           placeholder="Enter pincode"
+           required>
+</div>
+                    <!-- SAVE BUTTON -->
+                    <button type="submit"
+                            class="rts-btn btn-primary radious-sm with-icon">
+
+                        <span class="btn-text" id="myAddressSubmitText">
+                            Save Address
+                        </span>
+
+                        <div class="arrow-icon">
+                            <i class="fa-regular fa-arrow-right"></i>
+                        </div>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ADD / EDIT ADDRESS MODAL -->
+<div class="product-details-popup-wrapper address-popup-wrapper" id="addressPopup">
+
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+        <div class="product-details-popup">
+
+            <!-- CLOSE BUTTON -->
+            <button type="button"
+                    class="product-details-close-btn"
+                    id="closeAddressPopup">
+                <i class="fal fa-times"></i>
+            </button>
+
+            <div class="rts-billing-details-area"
+                 data-save-address-url="{% url 'save_customer_address' %}">
+
+                <h4 class="title" id="addressModalTitle">Add New Address</h4>
+
+                <form id="customerAddressForm">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" id="address_id" name="address_id">
+
+                    <!-- NAME AND PHONE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_full_name">Full Name</label>
+                            <input type="text" id="address_full_name"
+                                   name="full_name"
+                                   placeholder="Enter full name" required>
+                        </div>
+
+                        <div class="single-input">
+                            <label for="address_phone">Phone Number</label>
+                            <input type="text" id="address_phone"
+                                   name="phone"
+                                   placeholder="Enter phone number" required>
+                        </div>
+
+                    </div>
+
+                    <!-- ADDRESS -->
+                    <div class="single-input">
+                        <label for="address_street">Address</label>
+                        <input type="text" id="address_street"
+                               name="address"
+                               placeholder="House name, street"
+                               required>
+                    </div>
+
+                    <!-- LANDMARK -->
+                    <div class="single-input">
+                        <label for="address_landmark">Landmark</label>
+                        <input type="text" id="address_landmark"
+                               name="landmark"
+                               placeholder="Nearby landmark">
+                    </div>
+
+                    <!-- CITY AND STATE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_city">City</label>
+                            <input type="text" id="address_city"
+                                   name="city"
+                                   placeholder="Enter city" required>
+                        </div>
+<div class="single-input">
+    <label for="address_state">State*</label>
+    <input id="address_state"
+           name="state"
+           type="text"
+           placeholder="Enter state"
+           required>
+</div>
+
+                    </div>
+
+                    <!-- PINCODE AND ADDRESS TYPE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_pincode">Pincode</label>
+                            <input type="text" id="address_pincode"
+                                   name="pincode"
+                                   placeholder="Enter pincode" required>
+                        </div>
+
+                        <div class="single-input address-type-field">
+                            <label for="address_type">Address Type</label>
+                            <select id="address_type" name="address_type" required>
+                                <option value="home">Home</option>
+                                <option value="work">Work</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <!-- SAVE BUTTON -->
+                    <button type="submit"
+                            class="rts-btn btn-primary radious-sm with-icon">
+
+                        <span class="btn-text" id="addressSubmitText">
+                            Save Address
+                        </span>
+
+                        <div class="arrow-icon">
+                            <i class="fa-regular fa-arrow-right"></i>
+                        </div>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const popup = document.getElementById('addressPopup');
+    const form = document.getElementById('customerAddressForm');
+    const addressSelect = document.getElementById('accountSavedAddress');
+    const editButton = document.getElementById('editSavedAddressBtn');
+    const addressDetails = document.getElementById('accountAddressDetails');
+
+    const title = document.getElementById('addressModalTitle');
+    const submitText = document.getElementById('addressSubmitText');
+
+    const overlay = document.getElementById('anywhere-home');
+
+    const saveUrl = document.querySelector(
+        '#addressPopup [data-save-address-url]'
+    )?.dataset.saveAddressUrl;
+
+    if (!popup || !form || !saveUrl || !addressSelect || !title || !submitText) {
+        console.error('Missing Saved Address element:', {
+            popup,
+            form,
+            saveUrl,
+            addressSelect,
+            title,
+            submitText
+        });
+        return;
+    }
+
+    console.log('Saved Address URL:', saveUrl);
+
+
+    // OPEN POPUP
+    function openAddressPopup() {
+        popup.classList.add('popup');
+
+        if (overlay) {
+            overlay.classList.add('bgshow');
+        }
+    }
+
+
+    // CLOSE POPUP
+    function closeAddressPopup() {
+        popup.classList.remove('popup');
+
+        if (overlay) {
+            overlay.classList.remove('bgshow');
+        }
+    }
+
+
+    // DISPLAY SELECTED ADDRESS
+    function displayAddress() {
+
+    if (!addressDetails) return;
+
+    if (!addressSelect.value) {
+        addressDetails.textContent = 'No saved addresses found.';
+        return;
+    }
+
+    const option = addressSelect.selectedOptions[0];
+
+    if (!option) return;
+
+    const fields = [
+        option.dataset.fullName,
+        option.dataset.phone,
+        option.dataset.address,
+        option.dataset.landmark,
+        option.dataset.city,
+        `${option.dataset.state || ''} - ${option.dataset.pincode || ''}`
+    ];
+
+    addressDetails.replaceChildren();
+
+    fields.forEach((value, index) => {
+
+        if (!value && index !== 5) return;
+
+        const div = document.createElement('div');
+        div.textContent = value || '';
+        addressDetails.appendChild(div);
+    });
+}
+
+
+    // OPEN ADD POPUP
+    const addButton = document.getElementById('addAddressBtn');
+
+    if (addButton) {
+        addButton.addEventListener('click', function () {
+
+            form.reset();
+
+            document.getElementById('address_id').value = '';
+
+            title.textContent = 'Add New Address';
+            submitText.textContent = 'Save Address';
+
+            openAddressPopup();
+        });
+    }
+
+
+    // OPEN EDIT POPUP
+    if (editButton) {
+        editButton.addEventListener('click', function () {
+
+            const option = addressSelect.selectedOptions[0];
+
+            if (!option) return;
+
+            document.getElementById('address_id').value = option.value;
+            document.getElementById('address_full_name').value = option.dataset.fullName;
+            document.getElementById('address_phone').value = option.dataset.phone;
+            document.getElementById('address_street').value = option.dataset.address;
+            document.getElementById('address_landmark').value = option.dataset.landmark || '';
+            document.getElementById('address_city').value = option.dataset.city;
+            document.getElementById('address_state').value = option.dataset.state;
+            document.getElementById('address_pincode').value = option.dataset.pincode;
+            document.getElementById('address_type').value = option.dataset.addressType;
+
+            title.textContent = 'Edit Address';
+            submitText.textContent = 'Update Address';
+
+            openAddressPopup();
+        });
+    }
+
+
+    // CLOSE BUTTON
+    const closeButton = document.getElementById('closeAddressPopup');
+
+    if (closeButton) {
+        closeButton.addEventListener('click', closeAddressPopup);
+    }
+
+
+    // CLOSE BACKGROUND
+    if (overlay) {
+        overlay.addEventListener('click', closeAddressPopup);
+    }
+
+
+    // ADDRESS CHANGE
+    addressSelect.addEventListener('change', displayAddress);
+
+    displayAddress();
+
+
+    // AJAX SAVE / UPDATE
+    form.addEventListener('submit', async function (e) {
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        if (submitButton?.disabled) {
+            return;
+        }
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        const formData = new FormData(form);
+
+        try {
+
+            const response = await fetch(saveUrl, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const responseText = await response.text();
+
+            console.log('Saved Address Status:', response.status);
+            console.log('Saved Address Response:', responseText);
+
+            let data;
+
+            try {
+                data = JSON.parse(responseText);
+            } catch (error) {
+                console.error('Invalid JSON response:', responseText);
+
+                showWishlistNotification(
+                    'Server returned an invalid response.'
+                );
+                return;
+            }
+
+            console.log('SAVED ADDRESS RESPONSE:', data);
+
+            if (!response.ok || !data.success || !data.address) {
+
+                console.error('SAVED ADDRESS FAILED:', {
+                    status: response.status,
+                    data: data
+                });
+
+                showWishlistNotification(
+                    data.message || 'Unable to save address.'
+                );
+
+                return;
+            }
+
+            const address = data.address;
+
+            // ADD / UPDATE OPTION
+            let option = addressSelect.querySelector(
+                `option[value="${address.id}"]`
+            );
+
+            if (!option) {
+                option = document.createElement('option');
+                option.value = address.id;
+                addressSelect.appendChild(option);
+            }
+
+            option.textContent =
+                address.address_type_display + ' Address';
+
+            option.dataset.fullName = address.full_name;
+            option.dataset.phone = address.phone;
+            option.dataset.address = address.address;
+            option.dataset.landmark = address.landmark || '';
+            option.dataset.city = address.city;
+            option.dataset.state = address.state;
+            option.dataset.pincode = address.pincode;
+            option.dataset.addressType = address.address_type;
+
+            addressSelect.value = String(address.id);
+            addressSelect.hidden = false;
+
+            if (editButton) {
+                editButton.hidden = false;
+            }
+
+            // REFRESH NICE SELECT IF AVAILABLE
+            if (window.jQuery && jQuery.fn.niceSelect) {
+                jQuery(addressSelect).niceSelect('update');
+            }
+
+            // UPDATE DISPLAY
+            displayAddress();
+
+            // CLOSE POPUP
+            closeAddressPopup();
+
+            // RESET FORM
+            form.reset();
+
+            document.getElementById('address_id').value = '';
+
+            title.textContent = 'Add New Address';
+            submitText.textContent = 'Save Address';
+
+            showWishlistNotification(data.message);
+
+        } catch (error) {
+
+            console.error('Saved Address error:', error);
+
+            showWishlistNotification(
+                'Something went wrong. Please try again.'
+            );
+
+        } finally {
+
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
+
+    });
+
+});
+
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const popup = document.getElementById('myAddressPopup');
+    const form = document.getElementById('myAddressForm');
+    const overlay = document.getElementById('anywhere-home');
+
+    if (!popup || !form) return;
+
+    const title = document.getElementById('myAddressModalTitle');
+    const submitText = document.getElementById('myAddressSubmitText');
+    const closeButton = document.getElementById('closeMyAddressPopup');
+
+    const saveUrl = popup.querySelector(
+        '[data-save-my-address-url]'
+    ).dataset.saveMyAddressUrl;
+
+
+    // OPEN POPUP
+    function openMyAddressPopup() {
+        popup.classList.add('popup');
+
+        if (overlay) {
+            overlay.classList.add('bgshow');
+        }
+    }
+
+
+    // CLOSE POPUP
+    function closeMyAddressPopup() {
+        popup.classList.remove('popup');
+
+        if (overlay) {
+            overlay.classList.remove('bgshow');
+        }
+    }
+
+
+    // ADD / EDIT BUTTONS (EVENT DELEGATION)
+    document.addEventListener('click', function (e) {
+
+        const addButton = e.target.closest('#addMyAddressBtn');
+        const editButton = e.target.closest('#editMyAddressBtn');
+
+        // ADD ADDRESS
+        if (addButton) {
+
+            form.reset();
+
+            title.textContent = 'Add My Address';
+            submitText.textContent = 'Save Address';
+
+            openMyAddressPopup();
+        }
+
+
+        // EDIT ADDRESS
+        if (editButton) {
+
+            document.getElementById('my_address').value =
+                "{{ customer.address|default:''|escapejs }}";
+
+            document.getElementById('my_landmark').value =
+                "{{ customer.landmark|default:''|escapejs }}";
+
+            document.getElementById('my_city').value =
+                "{{ customer.city|default:''|escapejs }}";
+
+            document.getElementById('my_state').value =
+                "{{ customer.state|default:''|escapejs }}";
+
+            document.getElementById('my_pincode').value =
+                "{{ customer.pincode|default:''|escapejs }}";
+
+            title.textContent = 'Edit My Address';
+            submitText.textContent = 'Update Address';
+
+            openMyAddressPopup();
+        }
+
+    });
+
+
+    // CLOSE BUTTON
+    if (closeButton) {
+        closeButton.addEventListener('click', closeMyAddressPopup);
+    }
+
+
+    // BACKGROUND CLICK
+    if (overlay) {
+        overlay.addEventListener('click', closeMyAddressPopup);
+    }
+
+
+    // AJAX SAVE / UPDATE
+    form.addEventListener('submit', async function (e) {
+
+        e.preventDefault();
+
+        const formData = new FormData(form);
+
+        try {
+
+            const response = await fetch(saveUrl, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const data = await response.json();
+
+if (!response.ok || !data.success) {
+
+    console.error('MY ADDRESS FAILED:', {
+        status: response.status,
+        data: data
+    });
+
+    showWishlistNotification(
+        'My Address: ' + (data.message || 'Unable to save address.')
+    );
+
+    return;
+}
+
+            const address = data.address;
+
+
+            // UPDATE ADDRESS DISPLAY
+            let addressDisplay = document.getElementById('myAddressDisplay');
+
+            if (!addressDisplay) {
+
+                const myAddressSection = document.querySelector('.my-address-section');
+
+                if (myAddressSection) {
+
+                    addressDisplay = document.createElement('div');
+                    addressDisplay.className = 'address';
+                    addressDisplay.id = 'myAddressDisplay';
+
+                    myAddressSection.appendChild(addressDisplay);
+
+                    const addBtn = myAddressSection.querySelector('#addMyAddressBtn');
+
+                    if (addBtn) {
+                        addBtn.remove();
+                    }
+
+                    const editBtn = document.createElement('button');
+
+                    editBtn.type = 'button';
+                    editBtn.id = 'editMyAddressBtn';
+                    editBtn.className = 'rts-btn btn-primary mt-3';
+                    editBtn.textContent = 'Edit Address';
+
+                    myAddressSection.appendChild(editBtn);
+
+                }
+
+            }
+
+
+            if (addressDisplay) {
+
+                addressDisplay.innerHTML = '';
+
+                const lines = [
+                    address.full_name,
+                    address.phone,
+                    address.address,
+                    address.landmark,
+                    address.city,
+                    address.state + ' - ' + address.pincode
+                ];
+
+                lines.forEach(function (line) {
+
+                    if (line) {
+
+                        const div = document.createElement('div');
+                        div.textContent = line;
+
+                        addressDisplay.appendChild(div);
+                    }
+
+                });
+
+            }
+
+
+            closeMyAddressPopup();
+
+            form.reset();
+
+            title.textContent = 'Add My Address';
+            submitText.textContent = 'Save Address';
+
+            showWishlistNotification(data.message);
+
+        } catch (error) {
+
+            console.error('My Address error:', error);
+
+            showWishlistNotification(
+                'Something went wrong. Please try again.'
+            );
+
+        }
+
+    });
+
+});
+</script>
+
+
+{% endblock %}

@@ -1,0 +1,208 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Ekomart</title>
+
+    <link rel="shortcut icon" type="image/x-icon"
+        href="{% static 'landing/images/fav.png' %}">
+
+    <link rel="stylesheet" href="{% static 'landing/css/plugins.css' %}">
+    <link rel="stylesheet" href="{% static 'landing/css/style.css' %}">
+
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f6fa;
+            padding: 30px 15px;
+        }
+
+        .auth-page {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 460px;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.10);
+        }
+
+        .auth-card .title {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .auth-subtitle {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-card .single-input {
+            width: 100%;
+            margin-bottom: 20px;
+        }
+.auth-card .single-input {
+    width: 100% !important;
+    margin-bottom: 20px !important;
+}
+
+.auth-card .single-input input {
+    display: block !important;
+    width: 100% !important;
+    height: 55px !important;
+    padding: 0 18px !important;
+    border: 1px solid #d9dce3 !important;
+    border-radius: 6px !important;
+    background: #fff !important;
+    color: #333 !important;
+    font-size: 15px !important;
+    outline: none !important;
+    box-sizing: border-box !important;
+}
+
+.auth-card .single-input input:focus {
+    border-color: #351568 !important;
+    box-shadow: 0 0 0 2px rgba(53, 21, 104, 0.08) !important;
+}
+
+.auth-card .single-input input::placeholder {
+    color: #888 !important;
+    opacity: 1;
+}
+
+        .auth-forgot {
+            text-align: right;
+            margin-bottom: 25px;
+        }
+
+           .auth-submit {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 100% !important;
+            height: 58px !important;
+            min-height: 58px !important;
+            padding: 0 20px !important;
+            font-size: 17px !important;
+            text-align: center;
+        }
+        .auth-footer {
+            text-align: center;
+            margin-top: 25px;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 575px) {
+            .auth-card {
+                padding: 28px 20px;
+            }
+        }
+        /*# sourceMappingURL=style.css.map */
+.auth-card button.auth-submit {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    height: 58px !important;
+    min-height: 58px !important;
+    background-color: #351568 !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 6px !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    position: relative !important;
+    z-index: 10 !important;
+    margin-top: 10px !important;
+}
+    </style>
+</head>
+
+<body>
+
+    <div class="auth-page">
+        <div class="auth-card">
+
+            <h2 class="title">Welcome Back!</h2>
+
+            <p class="auth-subtitle">
+                Login to your account
+            </p>
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+<input type="hidden"
+       name="next"
+       value="{{ next_url|default:'' }}">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Email -->
+                <div class="single-input">
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Email Address *"
+                        value="{{ request.POST.email|default:'' }}"
+                        required>
+                </div>
+
+                <!-- Password -->
+                <div class="single-input">
+                    <input
+                        type="password"
+                        name="password"
+                        placeholder="Password *"
+                        required>
+                </div>
+
+                <!-- Forgot Password -->
+                <div class="auth-forgot">
+                    <a href="#">
+                        Forgot Password?
+                    </a>
+                </div>
+
+                <!-- Login Button -->
+      <button type="submit" class="auth-submit">
+        Login
+    </button>
+
+                <!-- Register Link -->
+                <p class="auth-footer">
+                    Don't have an account?
+                    <a href="{% url 'register' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}">
+                        Create Account
+                    </a>
+                </p>
+
+            </form>
+
+        </div>
+    </div>
+
+    <script src="{% static 'landing/js/plugins.js' %}"></script>
+    <script src="{% static 'landing/js/main.js' %}"></script>
+
+</body>
+</html>

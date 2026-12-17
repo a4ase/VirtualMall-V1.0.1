@@ -1,0 +1,699 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{{ page_title }} - Virtual Mall{% endblock %}
+
+
+{% block content %}
+
+<style>
+/* Header */
+.booking-heading {
+    background: var(--bs-white, #fff);
+    border: 1px solid #e9edf4;
+    border-radius: 10px;
+    padding: 20px;
+    color: #333;
+    margin-bottom: 18px;
+}
+
+.booking-heading h4 {
+    color: #333;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.booking-heading p {
+    color: #6c757d;
+    margin: 0;
+    font-size: 13px;
+}
+
+/* Summary Cards */
+.booking-summary {
+    background: #fff;
+    border: 1px solid #e9edf4;
+    border-radius: 10px;
+    padding: 17px;
+    color: #333;
+    min-height: 95px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 15px;
+}
+
+.booking-summary .summary-icon {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+}
+
+.booking-summary small {
+    color: #6c757d;
+    font-size: 13px;
+}
+
+.booking-summary h3 {
+    color: #333;
+    font-size: 23px;
+    font-weight: 600;
+    margin: 3px 0 0;
+}
+
+.summary-total .summary-icon {
+    background: rgba(13, 110, 253, .10);
+    color: var(--bs-primary, #0d6efd);
+}
+
+.summary-confirmed .summary-icon {
+    background: rgba(25, 135, 84, .10);
+    color: var(--bs-success, #198754);
+}
+
+.summary-pending .summary-icon {
+    background: rgba(255, 193, 7, .15);
+    color: #d69e00;
+}
+
+.summary-completed .summary-icon {
+    background: rgba(13, 110, 253, .10);
+    color: var(--bs-primary, #0d6efd);
+}
+
+/* Table Card */
+.booking-table-card {
+    border-radius: 10px;
+    border: 1px solid #e9edf4;
+    overflow: hidden;
+}
+
+.booking-filter-area {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+    background: #fff;
+}
+
+.booking-filter-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.booking-filter-area .form-select,
+.booking-filter-area .form-control {
+    min-height: 39px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.booking-search {
+    width: 230px;
+}
+
+.booking-table {
+    min-width: 900px;
+    margin-bottom: 0;
+}
+
+.booking-table thead th {
+    background: #f8f9fa;
+    color: #495057;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    padding: 13px 12px;
+}
+
+.booking-table tbody td {
+    font-size: 13px;
+    vertical-align: middle;
+    padding: 13px 12px;
+}
+
+.booking-customer-name {
+    font-weight: 600;
+    color: #333;
+    display: block;
+}
+
+.booking-customer-phone {
+    font-size: 12px;
+    color: #6c757d;
+    display: block;
+    margin-top: 3px;
+}
+
+.booking-id {
+    color: var(--bs-primary, #0d6efd);
+    font-weight: 600;
+}
+
+.booking-status {
+    display: inline-block;
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-confirmed {
+    background: rgba(25, 135, 84, .10);
+    color: #198754;
+}
+
+.status-pending {
+    background: rgba(255, 193, 7, .15);
+    color: #b58100;
+}
+
+.status-progress {
+    background: rgba(13, 110, 253, .10);
+    color: #0d6efd;
+}
+
+.status-completed {
+    background: rgba(25, 135, 84, .10);
+    color: #198754;
+}
+
+.status-cancelled {
+    background: rgba(220, 53, 69, .10);
+    color: #dc3545;
+}
+
+.status-other {
+    background: #f1f3f5;
+    color: #596579;
+}
+
+.booking-view-btn {
+    border: 1px solid var(--bs-primary, #0d6efd);
+    color: var(--bs-primary, #0d6efd);
+    background: #fff;
+    border-radius: 5px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.booking-view-btn:hover {
+    background: var(--bs-primary, #0d6efd);
+    color: #fff;
+}
+
+.booking-export-btn {
+    border-radius: 6px;
+    font-size: 13px;
+    padding: 9px 14px;
+}
+
+@media(max-width:767px) {
+    .booking-search {
+        width: 100%;
+    }
+
+    .booking-filter-left {
+        width: 100%;
+    }
+
+    .booking-filter-left select,
+    .booking-filter-left input {
+        width: 100% !important;
+    }
+}
+</style>
+<!-- Header -->
+<div class="booking-heading d-flex align-items-center justify-content-between flex-wrap gap-3">
+
+    <div class="d-flex align-items-center gap-3">
+        <div class="summary-icon"
+             style="width:48px;height:48px;border-radius:12px;background:#ffffff20;display:flex;align-items:center;justify-content:center;font-size:25px;">
+            <i class="ti ti-calendar-check"></i>
+        </div>
+
+        <div>
+            <h4>{{ page_title }}</h4>
+            <p>Manage customer service bookings</p>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+
+        <a href="javascript:void(0);"
+           class="btn btn-primary booking-export-btn"
+           data-bs-toggle="modal"
+           data-bs-target="#exportBookingsModal">
+            <i class="ti ti-download me-1"></i> Export Report
+        </a>
+
+        <ul class="table-top-head mb-0">
+            <li>
+                <a data-bs-toggle="tooltip"
+                   data-bs-placement="top"
+                   title="Refresh"
+                   href="{{ request.path }}">
+                    <i class="ti ti-refresh"></i>
+                </a>
+            </li>
+
+            <li>
+                <a data-bs-toggle="tooltip"
+                   data-bs-placement="top"
+                   title="Collapse"
+                   id="collapse-header">
+                    <i class="ti ti-chevron-up"></i>
+                </a>
+            </li>
+        </ul>
+
+    </div>
+
+</div>
+<!-- Summary Cards -->
+<div class="row mb-3">
+
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Total Bookings</p>
+                <h5 class="fw-bold mb-0">{{ total_bookings }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-warning-transparent"
+                  style="width:48px;height:48px;">
+                <i class="ti ti-calendar-event fs-20 text-warning"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Confirmed</p>
+                <h5 class="fw-bold mb-0">{{ confirmed_bookings }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-primary-transparent"
+                  style="width:48px;height:48px;">
+                <i class="ti ti-circle-check fs-20 text-primary"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Pending</p>
+                <h5 class="fw-bold mb-0">{{ pending_bookings }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-danger-transparent"
+                  style="width:48px;height:48px;">
+                <i class="ti ti-clock fs-20 text-danger"></i>
+            </span>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Completed</p>
+                <h5 class="fw-bold mb-0">{{ completed_bookings }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-success-transparent"
+                  style="width:48px;height:48px;">
+                <i class="ti ti-circle-check fs-20 text-success"></i>
+            </span>
+        </div>
+    </div>
+
+</div>
+<!-- Booking Table -->
+
+<div class="card">
+
+    <!-- FILTER HEADER -->
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+
+        <form method="GET" action="{% url booking_url_name %}" id="bookingFilterForm">
+
+            <div class="d-flex align-items-center flex-wrap gap-2">
+
+                <!-- SERVICE FILTER -->
+                <select name="service" class="form-select"
+                        style="width:160px;"
+                        onchange="this.form.submit()">
+
+                    <option value="">All Services</option>
+
+                    {% for service in services %}
+                        <option value="{{ service.id }}"
+                            {% if selected_service == service.id|stringformat:"s" %}selected{% endif %}>
+                            {{ service.name }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+                <!-- STATUS FILTER -->
+                <select name="status" class="form-select"
+                        style="width:150px;"
+                        onchange="this.form.submit()">
+
+                    <option value="">All Status</option>
+
+                    {% for value,label in booking_statuses %}
+                        <option value="{{ value }}"
+                            {% if selected_status == value %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+
+                <!-- DATE FROM -->
+                <input type="date"
+                       name="date_from"
+                       class="form-control"
+                       style="width:155px;"
+                       value="{{ date_from }}"
+                       onchange="this.form.submit()">
+
+                <!-- DATE TO -->
+                <input type="date"
+                       name="date_to"
+                       class="form-control"
+                       style="width:155px;"
+                       value="{{ date_to }}"
+                       onchange="this.form.submit()">
+
+                <!-- SEARCH -->
+                <div class="search-set">
+                    <div class="search-input">
+                        <input type="text"
+                               name="search"
+                               class="form-control"
+                               placeholder="Search bookings..."
+                               value="{{ search }}">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="ti ti-search me-1"></i> Search
+                </button>
+
+                <a href="{% url booking_url_name %}" class="btn btn-light">
+                    <i class="ti ti-refresh me-1"></i> Clear
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- BOOKING TABLE -->
+    <div class="card-body p-0">
+
+        <div class="table-responsive">
+
+            <table class="table datatable">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Booking ID</th>
+                        <th>Customer</th>
+                        <th>Service</th>
+                        <th>Package</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Booking Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for booking in bookings %}
+
+                    <tr>
+
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>
+                            <span class="fw-semibold">
+                                {{ booking.booking_id }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="fw-medium">
+                                {% if booking.customer %}
+                                    {{ booking.customer.full_name }}
+                                {% else %}
+                                    Guest
+                                {% endif %}
+                            </div>
+
+                            <small class="text-muted">
+                                {% if booking.customer %}
+                                    {{ booking.customer.phone }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </small>
+                        </td>
+
+                        <td>{{ booking.service_name }}</td>
+
+                        <td>{{ booking.package_name|default:"—" }}</td>
+
+                        <td class="fw-semibold">
+                            ₹{{ booking.total_amount|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            {% if booking.booking_status == 'confirmed' %}
+                                <span class="badge bg-success">Confirmed</span>
+
+                            {% elif booking.booking_status == 'pending' %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+
+                            {% elif booking.booking_status == 'in_progress' %}
+                                <span class="badge bg-info">In Progress</span>
+
+                            {% elif booking.booking_status == 'completed' %}
+                                <span class="badge bg-success">Completed</span>
+
+                            {% elif booking.booking_status == 'cancelled' or booking.booking_status == 'rejected' %}
+                                <span class="badge bg-danger">
+                                    {{ booking.get_booking_status_display }}
+                                </span>
+
+                            {% else %}
+                                <span class="badge bg-secondary">
+                                    {{ booking.get_booking_status_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ booking.created_at|date:"d M Y, h:i A" }}
+                        </td>
+
+                        <td>
+                            <a href="{% url 'service_booking_detail' booking.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="ti ti-eye me-1"></i> View
+                            </a>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <i class="ti ti-calendar-off fs-1 text-muted"></i>
+                            <p class="mt-2 mb-0 fw-semibold">No bookings found</p>
+                            <small class="text-muted">
+                                Try changing your search or filters.
+                            </small>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Export Confirmation Modal -->
+<div class="modal fade" id="exportBookingsModal"
+     tabindex="-1"
+     aria-labelledby="exportBookingsModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportBookingsModalLabel">
+                    Confirm Export
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center">
+
+                <div class="mb-3">
+                    <i class="ti ti-file-spreadsheet"
+                       style="font-size:50px;color:#198754;"></i>
+                </div>
+
+                <h5>Export {{ page_title }}?</h5>
+
+                <p class="text-muted mb-0">
+                    Are you sure you want to export the filtered
+                    {{ page_title }} as an Excel file?
+                </p>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <a href="{% url booking_url_name %}?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}export=1"
+                   class="btn btn-primary">
+                    <i class="ti ti-download me-1"></i>
+                    Confirm Export
+                </a>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+$(document).ready(function () {
+
+    // First declare bookingUrl
+    const bookingUrl = "{% url booking_url_name %}";
+
+    // Then use bookingUrl
+    console.log("Current Booking URL:", bookingUrl);
+
+    function applyBookingFilters() {
+
+        const params = new URLSearchParams();
+
+        const search = $('#bookingSearch').val().trim();
+        const service = $('#serviceFilter').val();
+        const status = $('#statusFilter').val();
+
+        if (search) params.set('search', search);
+        if (service) params.set('service', service);
+        if (status) params.set('status', status);
+
+        const dateRange = $('#bookingDateRange').data('daterangepicker');
+
+        if (dateRange && $('#bookingDateRange').val()) {
+            params.set('date_from', dateRange.startDate.format('YYYY-MM-DD'));
+            params.set('date_to', dateRange.endDate.format('YYYY-MM-DD'));
+        }
+
+        window.location.href = bookingUrl + '?' + params.toString();
+    }
+
+    $('#serviceFilter, #statusFilter').on('change', function () {
+        applyBookingFilters();
+    });
+
+    let searchTimer;
+
+    $('#bookingSearch').on('input', function () {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            applyBookingFilters();
+        }, 500);
+    });
+
+    if ($.fn.daterangepicker) {
+
+        $('#bookingDateRange').daterangepicker({
+            autoUpdateInput: false,
+            opens: 'left',
+            locale: {
+                cancelLabel: 'Clear',
+                format: 'DD MMM YYYY'
+            }
+        });
+
+        $('#bookingDateRange').on('apply.daterangepicker', function (ev, picker) {
+
+            $(this).val(
+                picker.startDate.format('DD MMM YYYY') +
+                ' - ' +
+                picker.endDate.format('DD MMM YYYY')
+            );
+
+            applyBookingFilters();
+        });
+
+        $('#bookingDateRange').on('cancel.daterangepicker', function () {
+            $(this).val('');
+            applyBookingFilters();
+        });
+
+        const dateFrom = "{{ date_from }}";
+        const dateTo = "{{ date_to }}";
+
+        if (dateFrom && dateTo) {
+
+            const picker = $('#bookingDateRange').data('daterangepicker');
+
+            picker.setStartDate(moment(dateFrom));
+            picker.setEndDate(moment(dateTo));
+
+            $('#bookingDateRange').val(
+                picker.startDate.format('DD MMM YYYY') +
+                ' - ' +
+                picker.endDate.format('DD MMM YYYY')
+            );
+        }
+    }
+
+});
+</script>
+{% endblock %}

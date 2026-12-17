@@ -1,0 +1,359 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Coupons{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h4 class="card-title">All Coupons List</h4>
+                
+                <div class="d-flex align-items-center gap-2">
+                    <div class="search-box">
+                        <input type="text" id="coupon-search" class="form-control form-control-sm" placeholder="Search coupons...">
+                    </div>
+                    
+                    <select id="type-filter" class="form-select form-select-sm" style="width: 130px;">
+                        <option value="">All Types</option>
+                        <option value="Fixed">Fixed</option>
+                        <option value="Percentage">Percentage</option>
+                    </select>
+
+                    <select id="sort-filter" class="form-select form-select-sm" style="width: 130px;">
+                        <option value="latest">Latest</option>
+                        <option value="az">A - Z</option>
+                        <option value="za">Z - A</option>
+                    </select>
+
+                    <button
+                        type="button"
+                        id="clear-coupon-filters"
+                        class="btn btn-outline-secondary btn-sm rounded d-none">
+                        <i class="bx bx-refresh me-1"></i>Clear
+                    </button>
+
+                    <a href="#" class="btn btn-primary btn-sm rounded" data-bs-toggle="modal" data-bs-target="#add-coupon">
+                        <i class="bx bx-plus me-1"></i>Add New
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover table-centered datatable">
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th style="width: 20px;">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="checkAll">
+                                    </div>
+                                </th>
+                                <th>Coupon Name & Type</th>
+                                <th>Discount</th>
+                                <th>Code</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for coupon in coupons %}
+                            <tr>
+                                <td>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input">
+                                    </div>
+                                </td>
+                                <td class="coupon-name-cell">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div>
+                                            <a href="#!" class="text-dark fw-medium fs-15 name-text">{{ coupon.name }}</a>
+                                            <p class="text-muted mb-0 mt-1 fs-13">
+                                                <span class="type-text">{{ coupon.get_coupon_type_display }}</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if coupon.coupon_type == 'fixed' %}
+                                        ₹{{ coupon.discount|floatformat:2 }}
+                                    {% else %}
+                                        {{ coupon.discount|floatformat:0 }}%
+                                    {% endif %}
+                                </td>
+                                <td><span class="badge bg-light text-dark">{{ coupon.code }}</span></td>
+                                <td>{{ coupon.start_date|date:"d M Y" }}</td>
+                                <td class="expiry-text">{{ coupon.end_date|date:"Y-m-d" }}</td>
+                                <td>
+                                    {% if coupon.is_active %}
+                                        <span class="badge text-success bg-success-subtle fs-12 status-text">
+                                            <i class="bx bx-check-double"></i> Active
+                                        </span>
+                                    {% else %}
+                                        <span class="badge text-danger bg-danger-subtle fs-12 status-text">
+                                            <i class="bx bx-x"></i> Inactive
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="javascript:void(0);" 
+                                           class="btn btn-soft-primary btn-sm edit-btn"
+                                           data-bs-toggle="modal" data-bs-target="#edit-coupon-modal"
+                                           data-id="{{ coupon.id }}"
+                                           data-name="{{ coupon.name }}"
+                                           data-code="{{ coupon.code }}"
+                                           data-type="{{ coupon.coupon_type }}"
+                                           data-discount="{{ coupon.discount }}"
+                                           data-limit="{{ coupon.limit }}"
+                                           data-start="{{ coupon.start_date|date:'Y-m-d' }}"
+                                           data-end="{{ coupon.end_date|date:'Y-m-d' }}"
+                                           data-active="{{ coupon.is_active }}">
+                                            <iconify-icon icon="solar:pen-2-broken" class="align-middle fs-18"></iconify-icon>
+                                        </a>
+                                        <a href="javascript:void(0);" 
+                                           class="btn btn-soft-danger btn-sm delete-btn"
+                                           data-bs-toggle="modal" data-bs-target="#delete-modal"
+                                           data-id="{{ coupon.id }}"
+                                           data-name="{{ coupon.name }}">
+                                            <iconify-icon icon="solar:trash-bin-minimalistic-2-broken" class="align-middle fs-18"></iconify-icon>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4">No coupons found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </div>
+    </div>
+</div>
+
+<div class="modal fade" id="add-coupon" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Add New Coupon</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{% url 'vendor_coupon_list' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label">Name</label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Code</label>
+                            <input type="text" name="code" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Type</label>
+                            <select name="type" class="form-select" required>
+                                <option value="fixed">Fixed</option>
+                                <option value="percentage">Percentage</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Discount</label>
+                            <input type="number" name="discount" class="form-control" step="0.01" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" name="start_date" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="end_date" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Create Coupon</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="edit-coupon-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Coupon</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" id="edit-coupon-form">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Coupon Name</label>
+                            <input type="text" name="name" id="edit-name" class="form-control" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Type</label>
+                            <select name="type" id="edit-type" class="form-select">
+                                <option value="fixed">Fixed</option>
+                                <option value="percentage">Percentage</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Discount</label>
+                            <input type="number" name="discount" id="edit-discount" class="form-control" step="0.01">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="end_date" id="edit-end" class="form-control">
+                        </div>
+                        <div class="col-6 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" name="status" id="edit-status">
+                                <label class="form-check-label" for="edit-status">Active Status</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <iconify-icon icon="solar:trash-bin-minimalistic-broken" class="text-danger display-4 mb-3"></iconify-icon>
+                <h5>Delete Coupon?</h5>
+                <p class="text-muted">Are you sure you want to delete <b id="delete-coupon-name"></b>?</p>
+                <form method="POST" id="delete-coupon-form">
+                    {% csrf_token %}
+                    <div class="d-flex gap-2 justify-content-center mt-4">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">No</button>
+                        <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // 1. SweetAlert Messages (Admin Functionality)
+    const Toast = Swal.mixin({
+        toast: true, position: 'top-end', showConfirmButton: false, timer: 3000
+    });
+    {% if messages %}
+        {% for message in messages %}
+            Toast.fire({ icon: '{{ message.tags }}', title: '{{ message }}' });
+        {% endfor %}
+    {% endif %}
+
+    // 2. Edit Modal Logic
+    const editModal = document.getElementById('edit-coupon-modal');
+    editModal.addEventListener('show.bs.modal', function (event) {
+        const btn = event.relatedTarget;
+        const editUrl = "{% url 'vendor_edit_coupon' 9999 %}".replace('9999', btn.dataset.id);
+        document.getElementById('edit-coupon-form').action = editUrl;
+        document.getElementById('edit-name').value = btn.dataset.name;
+        document.getElementById('edit-type').value = btn.dataset.type;
+        document.getElementById('edit-discount').value = btn.dataset.discount;
+        document.getElementById('edit-end').value = btn.dataset.end;
+        document.getElementById('edit-status').checked = (btn.dataset.active === 'True');
+    });
+
+    // 3. Delete Modal Logic
+    const deleteModal = document.getElementById('delete-modal');
+    deleteModal.addEventListener('show.bs.modal', function (event) {
+        const btn = event.relatedTarget;
+        document.getElementById('delete-coupon-name').textContent = btn.dataset.name;
+        const deleteUrl = "{% url 'vendor_delete_coupon' 9999 %}".replace('9999', btn.dataset.id);
+        document.getElementById('delete-coupon-form').action = deleteUrl;
+    });
+
+    // 4. Frontend Search, Filter & Sort
+const tbody = document.querySelector('.datatable tbody');
+
+const allRows = Array.from(tbody.querySelectorAll('tr')).map(r => ({
+    el: r,
+    name: r.querySelector('.name-text')?.textContent.toLowerCase() || '',
+    type: r.querySelector('.type-text')?.textContent.trim() || '',
+    status: r.querySelector('.status-text')?.textContent.trim() || ''
+}));
+
+const couponSearch = document.getElementById('coupon-search');
+const typeFilter = document.getElementById('type-filter');
+const sortFilter = document.getElementById('sort-filter');
+const clearButton = document.getElementById('clear-coupon-filters');
+
+function performFilter() {
+    const query = couponSearch.value.toLowerCase().trim();
+    const type = typeFilter.value;
+    const sort = sortFilter.value;
+
+    // Search & Type Filter
+    allRows.forEach(row => {
+        const matchSearch = row.name.includes(query);
+        const matchType = !type || row.type === type;
+
+        row.el.style.display = (matchSearch && matchType) ? '' : 'none';
+    });
+
+    // Sorting
+    const visibleRows = allRows.filter(row => row.el.style.display !== 'none');
+
+    if (sort === 'az') {
+        visibleRows.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sort === 'za') {
+        visibleRows.sort((a, b) => b.name.localeCompare(a.name));
+    } else {
+        // Latest - original row order
+        visibleRows.sort((a, b) => allRows.indexOf(a) - allRows.indexOf(b));
+    }
+
+    visibleRows.forEach(row => tbody.appendChild(row.el));
+
+    // Clear button visibility
+    const hasSearch = query !== '';
+    const hasType = type !== '';
+    const hasSort = sort !== 'latest';
+
+    clearButton.classList.toggle(
+        'd-none',
+        !(hasSearch || hasType || hasSort)
+    );
+}
+
+couponSearch.addEventListener('input', performFilter);
+typeFilter.addEventListener('change', performFilter);
+sortFilter.addEventListener('change', performFilter);
+
+// Clear filters
+clearButton.addEventListener('click', function () {
+    couponSearch.value = '';
+    typeFilter.value = '';
+    sortFilter.value = 'latest';
+
+    performFilter();
+});
+</script>
+{% endblock %}

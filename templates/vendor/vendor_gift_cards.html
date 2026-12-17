@@ -1,0 +1,810 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Gift Cards{% endblock %}
+
+{% block content %}
+
+
+
+<!-- Gift Cards Table -->
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h4 class="card-title mb-0">All Gift Cards</h4>
+                </div>
+                <div class="d-flex gap-2 align-items-center flex-wrap">
+
+                    <!-- Search Form -->
+                    <form method="GET" action="{% url 'vendor_gift_cards_list' %}" class="d-flex gap-2 align-items-center">
+                        <div class="position-relative">
+                            <input type="text"
+                            id="gift-card-search"
+                            name="search"
+                            value="{{ search }}"
+                            class="form-control form-control-sm ps-4"
+                            placeholder="Search code..."
+                            style="min-width:200px;">
+                            <iconify-icon icon="solar:magnifer-linear"
+                                          class="position-absolute text-muted fs-14"
+                                          style="top:50%;left:10px;transform:translateY(-50%);pointer-events:none;"></iconify-icon>
+                        </div>
+
+                        <!-- Status Filter -->
+                        <div class="dropdown">
+                            <a href="javascript:void(0);"
+                               class="dropdown-toggle btn btn-sm btn-outline-light rounded d-inline-flex align-items-center gap-1"
+                               data-bs-toggle="dropdown">
+                                <iconify-icon icon="solar:filter-linear" class="fs-14"></iconify-icon>
+                                {% if selected_status == 'active' %}Active
+                                {% elif selected_status == 'redeemed' %}Redeemed
+                                {% elif selected_status == 'inactive' %}Inactive
+                                {% elif selected_status == 'expired' %}Expired
+                                {% else %}Status{% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a href="?{% if search %}search={{ search }}{% endif %}" class="dropdown-item {% if not selected_status %}active{% endif %}">All</a></li>
+                                <li><a href="?status=active{% if search %}&search={{ search }}{% endif %}" class="dropdown-item {% if selected_status == 'active' %}active{% endif %}">Active</a></li>
+                                <li><a href="?status=redeemed{% if search %}&search={{ search }}{% endif %}" class="dropdown-item {% if selected_status == 'redeemed' %}active{% endif %}">Redeemed</a></li>
+                                <li><a href="?status=inactive{% if search %}&search={{ search }}{% endif %}" class="dropdown-item {% if selected_status == 'inactive' %}active{% endif %}">Inactive</a></li>
+                                <li><a href="?status=expired{% if search %}&search={{ search }}{% endif %}" class="dropdown-item {% if selected_status == 'expired' %}active{% endif %}">Expired</a></li>
+                            </ul>
+                        </div>
+
+                        <!-- Sort -->
+                        <div class="dropdown">
+                            <a href="javascript:void(0);"
+                               class="dropdown-toggle btn btn-sm btn-outline-light rounded d-inline-flex align-items-center gap-1"
+                               data-bs-toggle="dropdown">
+                                <iconify-icon icon="solar:sort-linear" class="fs-14"></iconify-icon>
+                                {% if sort == 'last_7' %}Last 7 Days
+                                {% elif sort == 'last_month' %}Last Month
+                                {% elif sort == 'asc' %}Oldest First
+                                {% else %}Newest First{% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}sort=desc{% if search %}&search={{ search }}{% endif %}" class="dropdown-item">Newest First</a></li>
+                                <li><a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}sort=asc{% if search %}&search={{ search }}{% endif %}" class="dropdown-item">Oldest First</a></li>
+                                <li><a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}sort=last_7{% if search %}&search={{ search }}{% endif %}" class="dropdown-item">Last 7 Days</a></li>
+                                <li><a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}sort=last_month{% if search %}&search={{ search }}{% endif %}" class="dropdown-item">Last Month</a></li>
+                            </ul>
+                        </div>
+
+                        {% if search or selected_status %}
+                        <a href="{% url 'vendor_gift_cards_list' %}" class="btn btn-sm btn-soft-danger rounded">
+                            <iconify-icon icon="solar:close-circle-linear" class="fs-14 me-1"></iconify-icon>Clear
+                        </a>
+                        {% endif %}
+                    </form>
+
+                    <!-- Issue Button -->
+                    <a href="#" class="btn btn-sm btn-primary rounded"
+                       data-bs-toggle="modal" data-bs-target="#add-gift-card">
+                        <iconify-icon icon="solar:add-circle-broken" class="align-middle fs-16 me-1"></iconify-icon>
+                        Issue Gift Card
+                    </a>
+                </div>
+            </div>
+
+            <!-- Django Messages -->
+             {% if messages %}
+                <div class="px-3 pt-2">
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2 fs-13 auto-dismiss" role="alert">
+
+                            <iconify-icon icon="{% if message.tags == 'error' %}solar:danger-circle-bold{% else %}solar:check-circle-bold{% endif %}" class="me-1 fs-15 align-middle"></iconify-icon>
+
+                            {{ message }}
+
+                            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <!-- {% if messages %}
+                <div class="px-3 pt-2">
+                    {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show py-2 fs-13" role="alert">
+                            <iconify-icon icon="{% if message.tags == 'error' %}solar:danger-circle-bold{% else %}solar:check-circle-bold{% endif %}" class="me-1 fs-15 align-middle"></iconify-icon>
+                            {{ message }}
+                            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %} -->
+
+            <div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover table-centered">
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th style="width:20px;">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="selectAll">
+                                        <label class="form-check-label" for="selectAll"></label>
+                                    </div>
+                                </th>
+                                <th>Gift Card Code</th>
+                                
+                                <th>Amount</th>
+                                <th>Balance</th>
+                                <th>Min. Purchase</th>
+                                <th>Issued Date</th>
+                                <th>Expiry Date</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for gc in gift_cards %}
+                            <tr>
+                                <td>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input row-check" id="chk{{ gc.pk }}">
+                                        <label class="form-check-label" for="chk{{ gc.pk }}">&nbsp;</label>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded avatar-sm d-flex align-items-center justify-content-center flex-shrink-0
+                                            {% if gc.status == 'active' %}bg-success-subtle
+                                            {% elif gc.status == 'redeemed' %}bg-info-subtle
+                                            {% elif gc.status == 'expired' %}bg-danger-subtle
+                                            {% else %}bg-secondary-subtle{% endif %}">
+                                            <iconify-icon icon="solar:gift-bold-duotone" class="fs-24
+                                                {% if gc.status == 'active' %}text-success
+                                                {% elif gc.status == 'redeemed' %}text-info
+                                                {% elif gc.status == 'expired' %}text-danger
+                                                {% else %}text-secondary{% endif %}">
+                                            </iconify-icon>
+                                        </div>
+                                        <div>
+                                            <a href="javascript:void(0);"
+                                            class="text-dark fw-medium fs-15 gift-card-code"
+                                            onclick="viewGiftCard({{ gc.pk }})">
+                                                {{ gc.code }}
+                                            </a>                                       
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="fw-medium">₹{{ gc.amount }}</td>
+                                <td>
+                                    <span class="fw-medium
+                                        {% if gc.balance == 0 %}text-danger
+                                        {% elif gc.balance < gc.amount %}text-warning
+                                        {% else %}text-success{% endif %}">
+                                        ₹{{ gc.balance }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if gc.min_purchase_amount %}
+                                        <span class="fw-medium">₹{{ gc.min_purchase_amount }}</span>
+                                    {% else %}
+                                        <span class="text-muted">—</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-muted fs-13">{{ gc.issued_date|date:"d M Y" }}</td>
+                                <td class="text-muted fs-13">
+                                    {% if gc.expiry_date %}
+                                        {{ gc.expiry_date|date:"d M Y" }}
+                                        {% if gc.is_expired and gc.status != 'expired' %}
+                                            <span class="badge bg-warning-subtle text-warning ms-1 fs-10">Expired</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">No Expiry</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if gc.status == 'active' %}
+                                        <span class="badge text-success bg-success-subtle fs-12">
+                                            <i class="bx bx-check-double me-1"></i>Active
+                                        </span>
+                                    {% elif gc.status == 'redeemed' %}
+                                        <span class="badge text-info bg-info-subtle fs-12">
+                                            <i class="bx bx-refresh me-1"></i>Redeemed
+                                        </span>
+                                    {% elif gc.status == 'inactive' %}
+                                        <span class="badge bg-light text-dark fs-12">
+                                            <i class="bx bx-minus me-1"></i>Inactive
+                                        </span>
+                                    {% elif gc.status == 'expired' %}
+                                        <span class="badge text-danger bg-danger-subtle fs-12">
+                                            <i class="bx bx-x me-1"></i>Expired
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="javascript:void(0);"
+                                        class="btn btn-light btn-sm"
+                                        title="View Details"
+                                        onclick="viewGiftCard({{ gc.pk }})">
+                                            <iconify-icon icon="solar:eye-broken" class="align-middle fs-18"></iconify-icon>
+                                        </a>
+                                        <a href="javascript:void(0);"
+                                        class="btn btn-soft-primary btn-sm"
+                                        title="Edit"
+                                        onclick="editGiftCard({{ gc.pk }})">
+                                            <iconify-icon icon="solar:pen-2-broken" class="align-middle fs-18"></iconify-icon>
+                                        </a>
+                                        <a href="javascript:void(0);"
+                                        class="btn btn-soft-danger btn-sm"
+                                        title="Delete"
+                                        onclick="confirmDelete({{ gc.pk }}, '{{ gc.code }}')">
+                                            <iconify-icon icon="solar:trash-bin-minimalistic-2-broken" class="align-middle fs-18"></iconify-icon>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center py-5">
+                                    <iconify-icon icon="solar:gift-linear" class="fs-48 text-muted d-block mb-2"></iconify-icon>
+                                    <h6 class="text-muted mb-1">No Gift Cards Found</h6>
+                                    <p class="text-muted fs-13 mb-3">
+                                        {% if search or selected_status %}
+                                            No gift cards match your filters.
+                                        {% else %}
+                                            You haven't issued any gift cards yet.
+                                        {% endif %}
+                                    </p>
+                                    {% if search or selected_status %}
+                                        <a href="{% url 'vendor_gift_cards_list' %}" class="btn btn-sm btn-outline-primary">
+                                            Clear Filters
+                                        </a>
+                                    {% else %}
+                                        <a href="#" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#add-gift-card">
+                                            <iconify-icon icon="solar:add-circle-broken" class="me-1"></iconify-icon>
+                                            Issue your first Gift Card
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% if gift_cards %}
+            <div class="card-footer border-top">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <p class="text-muted fs-13 mb-0">
+                        Showing {{ gift_cards|length }} gift card{{ gift_cards|length|pluralize }}
+                    </p>
+                    <nav>
+                        <ul class="pagination pagination-sm justify-content-end mb-0">
+                            <li class="page-item disabled"><a class="page-link" href="#">Previous</a></li>
+                            <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                            <li class="page-item disabled"><a class="page-link" href="#">Next</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     ADD GIFT CARD MODAL
+═══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="add-gift-card" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light-subtle border-bottom">
+                <h5 class="modal-title fw-semibold d-flex align-items-center gap-2">
+                    <iconify-icon icon="solar:gift-bold-duotone" class="text-primary fs-20"></iconify-icon>
+                    Issue New Gift Card
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'vendor_add_gift_card' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+
+                   
+
+                    <!-- Dates -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-medium fs-13">Issued Date <span class="text-danger">*</span></label>
+                            <input type="date" name="issued_date" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-medium fs-13">Expiry Date <span class="text-danger">*</span></label>
+                            <input type="date" name="expiry_date" class="form-control form-control-sm" required>
+                        </div>
+                    </div>
+
+                    <!-- Amount / Balance -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-medium fs-13">Amount <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" name="amount" id="add_amount"
+                                       class="form-control" step="0.01" min="0"
+                                       placeholder="0.00" required
+                                       oninput="syncBalance(this.value)">
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-medium fs-13">
+                                Balance
+                                <small class="text-muted fw-normal">(defaults to Amount)</small>
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" name="balance" id="add_balance"
+                                       class="form-control" step="0.01" min="0"
+                                       placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Min Purchase -->
+                    <div class="mb-3">
+                        <label class="form-label fw-medium fs-13">Minimum Purchase Amount</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" name="min_purchase_amount"
+                                   class="form-control" step="0.01" min="0"
+                                   placeholder="e.g. 500 (leave blank for no minimum)">
+                        </div>
+                        <small class="text-muted fs-12">Customer must spend at least this amount to use the gift card.</small>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="d-flex align-items-center justify-content-between border rounded p-2 bg-light-subtle">
+                        <div>
+                            <p class="mb-0 fw-medium fs-13">Status</p>
+                            <small class="text-muted fs-12">Card will be active immediately</small>
+                        </div>
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" name="status" id="add_status" checked style="width:2.2em;height:1.1em;">
+                            <label class="form-check-label text-muted fs-12" for="add_status">Active</label>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer border-top bg-light-subtle">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <iconify-icon icon="solar:gift-broken" class="me-1 fs-14 align-middle"></iconify-icon>
+                        Issue Gift Card
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     EDIT GIFT CARD MODAL
+═══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="edit-gift-card" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light-subtle border-bottom">
+                <h5 class="modal-title fw-semibold d-flex align-items-center gap-2">
+                    <iconify-icon icon="solar:pen-2-bold-duotone" class="text-primary fs-20"></iconify-icon>
+                    Edit Gift Card
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" id="edit-gc-form" action="">
+                {% csrf_token %}
+                <div class="modal-body">
+
+                    <!-- Loading -->
+                    <div id="edit-loading" class="text-center py-4">
+                        <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <p class="mt-2 text-muted fs-13 mb-0">Loading...</p>
+                    </div>
+
+                    <div id="edit-content" style="display:none;">
+                        <!-- Code (read-only) -->
+                        <div class="mb-3">
+                            <label class="form-label fw-medium fs-13">Gift Card Code</label>
+                            <input type="text" id="edit_code" class="form-control form-control-sm bg-light" readonly>
+                        </div>
+
+                        
+
+                        <!-- Dates -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-medium fs-13">Issued Date</label>
+                                <input type="date" name="issued_date" id="edit_issued" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-medium fs-13">Expiry Date</label>
+                                <input type="date" name="expiry_date" id="edit_expiry" class="form-control form-control-sm">
+                            </div>
+                        </div>
+
+                        <!-- Amount / Balance -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-medium fs-13">Amount</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" name="amount" id="edit_amount" class="form-control" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-medium fs-13">Balance</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text">₹</span>
+                                    <input type="number" name="balance" id="edit_balance" class="form-control" step="0.01" min="0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Min Purchase -->
+                        <div class="mb-3">
+                            <label class="form-label fw-medium fs-13">Minimum Purchase Amount</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">₹</span>
+                                <input type="number" name="min_purchase_amount" id="edit_min_purchase"
+                                       class="form-control" step="0.01" min="0" placeholder="Leave blank for no minimum">
+                            </div>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="mb-0">
+                            <label class="form-label fw-medium fs-13">Status</label>
+                            <select name="status" id="edit_status" class="form-select form-select-sm">
+                                <option value="active">Active</option>
+                                <option value="redeemed">Redeemed</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="expired">Expired</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light-subtle">
+                    <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <iconify-icon icon="solar:check-circle-broken" class="me-1 fs-14 align-middle"></iconify-icon>
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     VIEW GIFT CARD DETAILS MODAL
+═══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="view-gift-card" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light-subtle border-bottom">
+                <h5 class="modal-title fw-semibold d-flex align-items-center gap-2">
+                    <iconify-icon icon="solar:eye-bold-duotone" class="text-primary fs-20"></iconify-icon>
+                    Gift Card Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <!-- Loading -->
+                <div id="view-loading" class="text-center py-5">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                    <p class="mt-2 text-muted fs-13 mb-0">Loading details...</p>
+                </div>
+
+                <div id="view-content" style="display:none;">
+
+                    <!-- Card Header Summary -->
+                <div class="rounded-2 p-3 mb-3 border bg-light-subtle">
+                    <div class="row g-3">
+                        <div class="col-6 col-md-3">
+                            <p class="text-muted fs-12 mb-1">Gift Card Code</p>
+                            <p id="v_code" class="mb-0 fw-semibold fs-15"></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="text-muted fs-12 mb-1">Total Amount</p>
+                            <p id="v_amount" class="mb-0 fw-semibold text-success"></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="text-muted fs-12 mb-1">Remaining Balance</p>
+                            <p id="v_balance" class="mb-0 fw-semibold"></p>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <p class="text-muted fs-12 mb-1">Min. Purchase</p>
+                            <p id="v_min_purchase" class="mb-0 fw-semibold"></p>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <p class="text-muted fs-12 mb-1">Issued Date</p>
+                            <p id="v_issued" class="mb-0 fw-medium"></p>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <p class="text-muted fs-12 mb-1">Expiry Date</p>
+                            <p id="v_expiry" class="mb-0 fw-medium"></p>
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <p class="text-muted fs-12 mb-1">Status</p>
+                            <span id="v_status"></span>
+                        </div>
+                    </div>
+                </div>
+
+                    <!-- Transactions -->
+                    <h6 class="fw-semibold mb-2 d-flex align-items-center gap-1">
+                        <iconify-icon icon="solar:bill-list-bold-duotone" class="text-primary fs-18"></iconify-icon>
+                        Transaction History
+                    </h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle table-hover border mb-0">
+                            <thead class="bg-light-subtle">
+                                <tr>
+                                    <th class="fs-12">Date</th>
+                                    <th class="fs-12">Type</th>
+                                    <th class="fs-12">Store</th>
+                                    <th class="fs-12">Amount</th>
+                                    <th class="fs-12">Balance After</th>
+                                </tr>
+                            </thead>
+                            <tbody id="v_transactions">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light-subtle">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════
+     DELETE CONFIRMATION MODAL
+═══════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="delete-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-body text-center p-4">
+                <div class="avatar-md rounded-circle bg-danger-subtle d-inline-flex align-items-center justify-content-center mb-3">
+                    <iconify-icon icon="solar:trash-bin-minimalistic-2-bold-duotone" class="fs-28 text-danger"></iconify-icon>
+                </div>
+                <h5 class="fw-semibold mb-1">Delete Gift Card</h5>
+                <p class="text-muted fs-13 mb-3">
+                    Are you sure you want to delete <strong id="delete-gc-code"></strong>?
+                    <br><small class="text-danger">This action cannot be undone.</small>
+                </p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-light btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" id="delete-gc-form" action="">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm px-3">
+                            <iconify-icon icon="solar:trash-bin-2-broken" class="me-1 fs-14 align-middle"></iconify-icon>
+                            Yes, Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("gift-card-search");
+    const tableRows = document.querySelectorAll(
+        ".table-responsive table tbody tr"
+    );
+
+    searchInput.addEventListener("input", function () {
+
+        const searchValue = this.value.toLowerCase().trim();
+
+        tableRows.forEach(function (row) {
+
+            const giftCardCode = row.querySelector(".gift-card-code");
+
+            // Ignore empty-state row
+            if (!giftCardCode) return;
+
+            const code = giftCardCode.textContent.toLowerCase();
+
+            row.style.display = code.includes(searchValue) ? "" : "none";
+        });
+
+    });
+
+});
+</script>
+<script>
+// ── Configuration & Badges ──────────────────────────────────────────────────
+// These must be defined for the viewGiftCard function to work
+const STATUS_BADGES = {
+    'active':   '<span class="badge bg-success">Active</span>',
+    'redeemed': '<span class="badge bg-primary">Redeemed</span>',
+    'inactive': '<span class="badge bg-secondary">Inactive</span>',
+    'expired':  '<span class="badge bg-danger">Expired</span>'
+};
+
+const TXN_BADGES = {
+    'Usage':  '<span class="badge bg-info text-dark">Usage</span>',
+    'Refund': '<span class="badge bg-warning text-dark">Refund</span>',
+    'Initial': '<span class="badge bg-secondary">Initial</span>'
+};
+
+// ── URL helpers ───────────────────────────────────────────────────────────────
+const URL_GC_DATA   = "{% url 'vendor_get_gift_card_data'    pk=99999 %}".replace('99999', '{pk}');
+const URL_GC_DETAIL = "{% url 'vendor_gift_card_detail_data' pk=99999 %}".replace('99999', '{pk}');
+const URL_GC_EDIT   = "{% url 'vendor_edit_gift_card'        pk=99999 %}".replace('99999', '{pk}');
+const URL_GC_DELETE = "{% url 'vendor_delete_gift_card'      pk=99999 %}".replace('99999', '{pk}');
+
+function gcUrl(template, pk) {
+    return template.replace('{pk}', pk);
+}
+
+// ── Select all ────────────────────────────────────────────────────────────────
+document.getElementById('selectAll')?.addEventListener('change', function () {
+    document.querySelectorAll('.row-check').forEach(cb => cb.checked = this.checked);
+});
+
+// ── Sync balance = amount in Add modal ────────────────────────────────────────
+function syncBalance(val) {
+    const bal = document.getElementById('add_balance');
+    if (bal && !bal.dataset.touched) bal.value = val;
+}
+
+document.getElementById('add_balance')?.addEventListener('input', function () {
+    this.dataset.touched = 'true';
+});
+
+document.getElementById('add-gift-card')?.addEventListener('hidden.bs.modal', function () {
+    const form = this.querySelector('form');
+    if (form) form.reset();
+    const bal = document.getElementById('add_balance');
+    if (bal) delete bal.dataset.touched;
+});
+
+// ── View Gift Card Details ──────────────────────────────────────────────────
+function viewGiftCard(pk) {
+    const loading = document.getElementById('view-loading');
+    const content = document.getElementById('view-content');
+    
+    if (loading) loading.style.display = 'block';
+    if (content) content.style.display = 'none';
+
+    const modalElem = document.getElementById('view-gift-card');
+    if (modalElem) {
+        new bootstrap.Modal(modalElem).show();
+    }
+
+    fetch(gcUrl(URL_GC_DETAIL, pk))
+        .then(r => { 
+            if (!r.ok) throw new Error(`Server returned ${r.status}: ${r.statusText}`); 
+            return r.json(); 
+        })
+        .then(data => {
+            // Update Text Content
+            document.getElementById('v_code').textContent         = data.code;
+            document.getElementById('v_amount').textContent       = '₹' + data.amount;
+            document.getElementById('v_balance').textContent      = '₹' + data.balance;
+            document.getElementById('v_min_purchase').textContent = data.min_purchase_amount ? '₹' + data.min_purchase_amount : '—';
+            document.getElementById('v_issued').textContent       = data.issued_date;
+            document.getElementById('v_expiry').textContent       = data.expiry_date || 'No Expiry';
+            
+            // Set Status Badge
+            document.getElementById('v_status').innerHTML         = STATUS_BADGES[data.status] || data.status;
+
+            // Render Transactions Table
+            const tbody = document.getElementById('v_transactions');
+            if (tbody) {
+                if (!data.transactions || data.transactions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3 fs-13">No transactions yet.</td></tr>';
+                } else {
+                    tbody.innerHTML = data.transactions.map(t => `
+                        <tr>
+                            <td class="fs-13">${t.date}</td>
+                            <td>${TXN_BADGES[t.transaction_type] || t.transaction_type}</td>
+                            <td class="fs-13 text-muted">${t.store || '—'}</td>
+                            <td class="fs-13 fw-medium">₹${t.amount}</td>
+                            <td class="fs-13">₹${t.balance_after}</td>
+                        </tr>
+                    `).join('');
+                }
+            }
+
+            if (loading) loading.style.display = 'none';
+            if (content) content.style.display = 'block';
+        })
+        .catch(err => {
+            console.error("View Error:", err);
+            if (loading) {
+                loading.innerHTML = `<div class="p-3 text-center"><p class="text-danger fs-13">Failed to load details.<br><small>${err.message}</small></p></div>`;
+            }
+        });
+}
+
+// ── Edit Gift Card ────────────────────────────────────────────────────────────
+function editGiftCard(pk) {
+    const form    = document.getElementById('edit-gc-form');
+    const loading = document.getElementById('edit-loading');
+    const content = document.getElementById('edit-content');
+
+    if (form) form.action = gcUrl(URL_GC_EDIT, pk);
+    if (loading) loading.style.display = 'block';
+    if (content) content.style.display = 'none';
+
+    const modalElem = document.getElementById('edit-gift-card');
+    if (modalElem) {
+        new bootstrap.Modal(modalElem).show();
+    }
+
+    fetch(gcUrl(URL_GC_DATA, pk))
+        .then(r => { 
+            if (!r.ok) throw new Error(`Server returned ${r.status}: ${r.statusText}`); 
+            return r.json(); 
+        })
+        .then(data => {
+            document.getElementById('edit_code').value         = data.code;
+            document.getElementById('edit_issued').value       = data.issued_date;
+            document.getElementById('edit_expiry').value       = data.expiry_date || '';
+            document.getElementById('edit_amount').value       = data.amount;
+            document.getElementById('edit_balance').value      = data.balance;
+            document.getElementById('edit_min_purchase').value = data.min_purchase_amount || '';
+
+            // Status select logic
+            const statSel = document.getElementById('edit_status');
+            if (statSel) {
+                for (let o of statSel.options) o.selected = (o.value === data.status);
+            }
+
+            if (loading) loading.style.display = 'none';
+            if (content) content.style.display = 'block';
+        })
+        .catch(err => {
+            console.error("Edit Error:", err);
+            if (loading) {
+                loading.innerHTML = `<div class="p-3 text-center"><p class="text-danger fs-13">Failed to load data.<br><small>${err.message}</small></p></div>`;
+            }
+        });
+}
+
+// ── Confirm Delete ────────────────────────────────────────────────────────────
+function confirmDelete(pk, code) {
+    const codeElem = document.getElementById('delete-gc-code');
+    const formElem = document.getElementById('delete-gc-form');
+    
+    if (codeElem) codeElem.textContent = code;
+    if (formElem) formElem.action = gcUrl(URL_GC_DELETE, pk);
+    
+    const modalElem = document.getElementById('delete-modal');
+    if (modalElem) {
+        new bootstrap.Modal(modalElem).show();
+    }
+}
+
+// document.addEventListener("DOMContentLoaded", function () {
+//     setTimeout(function () {
+//         document.querySelectorAll(".alert-dismissible").forEach(function (alert) {
+//             bootstrap.Alert.getOrCreateInstance(alert).close();
+//         });
+//     }, 3000);
+// });
+
+</script>
+{% endblock %}

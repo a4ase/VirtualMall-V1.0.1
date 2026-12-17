@@ -1,0 +1,844 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Edit Product: {{ product.name }}{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="mb-1">Edit Product: {{ product.name }}</h4>
+                <p class="text-muted mb-0">Modify the details of your existing product</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'vendor_products' %}" class="btn btn-light btn-sm">
+                    <i class="bx bx-arrow-back me-1"></i> Back to Products
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="product-form">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-xl-8 col-lg-8">
+
+            <!-- BASIC INFORMATION -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><i class="bx bx-info-circle me-2 text-primary"></i>Basic Information</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" value="{{ product.name }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Brand</label>
+                            <input type="text" name="brand" class="form-control" value="{{ product.brand }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Category</label>
+                            <select name="category_id" class="form-select" id="category-select" onchange="loadSubcategories(this.value)" required>
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if product.category.id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Sub Category</label>
+                            <select name="subcategory_id" class="form-select" id="subcategory-select">
+                                <option value="">Select Sub Category</option>
+                                {% for sub in subcategories %}
+                                <option value="{{ sub.id }}" {% if product.subcategory.id == sub.id %}selected{% endif %}>{{ sub.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Full Description</label>
+                            <textarea name="description" class="form-control" rows="5">{{ product.description }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCT PHOTOS -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        <i class="bx bx-image me-2 text-primary"></i>
+                        Product Photos
+                    </h4>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-4">
+
+                        <!-- COVER PHOTO -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Cover Photo</label>
+
+                            <div class="upload-box"
+                                onclick="document.getElementById('cover-input').click()">
+
+                                {% if product.cover_image %}
+                                    <img id="cover-preview"
+                                        src="{{ product.cover_image.url }}"
+                                        class="upload-preview">
+
+                                    <div id="cover-placeholder"
+                                        class="upload-inner d-none">
+                                        <i class="bx bx-camera-plus fs-2 text-muted"></i>
+                                    </div>
+                                {% else %}
+                                    <img id="cover-preview"
+                                        class="upload-preview d-none">
+
+                                    <div id="cover-placeholder" class="upload-inner">
+                                        <i class="bx bx-camera-plus fs-2 text-muted"></i>
+                                    </div>
+                                {% endif %}
+
+                            </div>
+
+                            <input type="file"
+                                name="cover_image"
+                                id="cover-input"
+                                class="d-none"
+                                accept="image/*">
+                        </div>
+
+
+                        <!-- GALLERY IMAGES -->
+                        <div class="col-md-8">
+
+                            <label class="form-label fw-semibold">Gallery Images</label>
+
+                            <div class="upload-box mb-2"
+                                style="min-height: 60px;"
+                                onclick="document.getElementById('photos-input').click()">
+
+                                <div class="upload-inner">
+                                    <i class="bx bx-images me-1"></i>
+                                    Click to upload
+                                </div>
+
+                            </div>
+
+                            <input type="file"
+                                name="product_images"
+                                id="photos-input"
+                                class="d-none"
+                                multiple
+                                accept="image/*">
+
+
+                            <!-- IMAGE PREVIEW -->
+                            <div id="photos-preview"
+                                class="d-flex flex-wrap gap-3 mt-2">
+
+                                {% for img in product.images.all %}
+
+                                <div class="preview-wrapper" id="img-{{ img.id }}">
+
+                                    <img src="{{ img.image.url }}"
+                                        class="preview-item">
+
+                                    <div class="remove-img-btn"
+                                        onclick="removeImage({{ img.id }})">
+                                        ✕
+                                    </div>
+
+                                </div>
+
+                                {% endfor %}
+
+                            </div>
+
+                            <input type="hidden"
+                                name="deleted_images"
+                                id="deleted-images">
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selling Type -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-shopping-cart me-2 text-primary"></i>
+                        Selling Type
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+
+                        <!-- B2C -->
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="checkbox"
+                                name="selling_type"
+                                id="selling_b2c"
+                                value="b2c"
+                                {% if product.selling_type == 'b2c' %}checked{% endif %}>
+
+                            <label class="form-check-label fw-semibold"
+                                for="selling_b2c">
+                                B2C
+                                <small class="text-muted d-block">
+                                    Business to Customer
+                                </small>
+                            </label>
+                        </div>
+
+                        <!-- B2B -->
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="checkbox"
+                                name="selling_type"
+                                id="selling_b2b"
+                                value="b2b"
+                                {% if product.selling_type == 'b2b' %}checked{% endif %}>
+
+                            <label class="form-check-label fw-semibold"
+                                for="selling_b2b">
+                                B2B
+                                <small class="text-muted d-block">
+                                    Business to Business
+                                </small>
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- Minimum Order Quantity -->
+                    <div id="min-quantity-section"
+                        {% if product.selling_type != 'b2b' %}style="display:none;"{% endif %}>
+
+                        <label class="form-label fw-semibold">
+                            Minimum Order Quantity
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="number"
+                            name="min_order_quantity"
+                            id="min_order_quantity"
+                            class="form-control"
+                            min="1"
+                            value="{{ product.min_order_quantity }}"
+                            placeholder="Enter minimum order quantity">
+
+                        <small class="text-muted">
+                            Minimum quantity a customer must order for B2B purchases.
+                        </small>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- PRICING & UNITS -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><i class="bx bx-rupee me-2 text-primary"></i>Pricing & Units</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Price (₹) *</label>
+                            <input type="number" name="price" class="form-control" value="{{ product.price }}" step="0.01" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Compare Price (₹)</label>
+                            <input type="number" name="compare_price" class="form-control" value="{{ product.compare_price }}" step="0.01">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Unit</label>
+                            <select name="unit_id" class="form-select">
+                                <option value="">Select Unit</option>
+                                {% for unit in units %}
+                                <option value="{{ unit.id }}" {% if product.unit.id == unit.id %}selected{% endif %}>{{ unit.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCT VARIANTS -->
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h4 class="card-title mb-0"><i class="bx bx-collection me-2 text-primary"></i>Product Variants</h4>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="addVariantRow()">+ Add Row</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="variants-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Variant Type</th>
+                                    <th>Name</th>
+                                    <th>Value</th>
+                                    <th style="width: 50px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variants-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="no-variants-msg" class="text-center py-4 text-muted">
+                        No variants added. Click "+ Add Row" to start.
+                    </div>
+                </div>
+            </div>
+
+            <!-- VARIANT ROW TEMPLATE -->
+            <template id="variant-row-template">
+                <tr class="variant-row">
+                    <td>
+                        <select name="variant_id[]" class="form-select form-select-sm" onchange="handleVariantTypeChange(this)" required>
+                            <option value="">Select Variant</option>
+                            {% for v in available_variants %}
+                            <option value="{{ v.id }}" data-name="{{ v.name|lower }}">{{ v.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" name="variant_name[]" class="form-control form-control-sm" placeholder="e.g. Small, Red" required>
+                    </td>
+                    <td class="variant-value-cell">
+                        <input type="text" name="variant_value[]" class="form-control form-control-sm" placeholder="e.g. 10 units or #000" required>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)">
+                            <i class="bx bx-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            </template>
+
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="col-xl-4 col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="ti ti-toggle-right me-2 text-primary"></i>Status</h5>
+                </div>
+                <div class="card-body">
+                    <select name="status" class="form-select">
+                        <option value="active" {% if product.status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if product.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        <option value="out_of_stock" {% if product.status == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="ti ti-box me-2 text-primary"></i>Inventory</h5>
+                </div>
+                <div class="card-body">
+                    <label class="form-label">Stock Quantity</label>
+                    <input type="number" name="stock" class="form-control" value="{{ product.stock }}" placeholder="0" min="0">
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="ti ti-category me-2 text-primary"></i>Product Type</h5>
+                </div>
+                <div class="card-body">
+                    <select name="product_type" class="form-select">
+                        <option value="">Select Type</option>
+                        <option value="physical" {% if product.product_type == 'physical' %}selected{% endif %}>Physical</option>
+                        <option value="digital" {% if product.product_type == 'digital' %}selected{% endif %}>Digital</option>
+                        <option value="service" {% if product.product_type == 'service' %}selected{% endif %}>Service</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h4 class="card-title mb-0">Tags</h4></div>
+                <div class="card-body">
+                    <input type="text" id="tag-input" class="form-control mb-2" placeholder="Press Enter to add...">
+                    <div id="tags-display" class="d-flex flex-wrap gap-1"></div>
+                    <input type="hidden" name="tags" id="tags-hidden">
+                </div>
+            </div>
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg">Update Product</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Remove Image Confirmation Modal -->
+<div class="modal fade" id="removeImageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <div class="modal-body text-center p-4">
+
+                <div class="avatar-lg bg-danger-subtle rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center">
+                    <iconify-icon icon="solar:trash-bin-trash-bold-duotone"
+                        class="fs-30 text-danger">
+                    </iconify-icon>
+                </div>
+
+                <h5>Remove Image?</h5>
+
+                <p class="text-muted mb-4">
+                    Are you sure you want to remove this image?
+                </p>
+
+                <div class="d-flex justify-content-center gap-2">
+
+                    <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-danger"
+                            onclick="confirmRemoveImage()">
+                        Yes, Remove
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.upload-box { border: 2px dashed #dee2e6; border-radius: 10px; cursor: pointer; min-height: 120px; display: flex; align-items: center; justify-content: center; background: #f8f9fa; overflow: hidden; position: relative; }
+.upload-preview { width: 100%; height: 100%; object-fit: cover; }
+.preview-wrapper { position: relative; width: 80px; height: 80px; }
+.preview-item { width: 100%; height: 100%; border-radius: 8px; border: 1px solid #dee2e6; object-fit: cover; }
+.remove-img-btn { position: absolute; top: -5px; right: -5px; background: #ff4d4f; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+.tag-pill { background: #e8f4fd; color: #0984e3; border-radius: 20px; padding: 3px 10px; font-size: 12px; }
+.color-picker-wrapper { display: flex; align-items: center; gap: 8px; }
+.color-picker-input { width: 50px; height: 38px; border: 2px solid #dee2e6; border-radius: 6px; cursor: pointer; padding: 2px; }
+.color-value-display { padding: 6px 10px; background: #f8f9fa; border-radius: 6px; border: 1px solid #dee2e6; font-family: monospace; font-size: 12px; font-weight: 600; color: #495057; min-width: 100px; text-align: center; }
+</style>
+
+<script>
+// ─── Data from backend ────────────────────────────────────────────────────────
+const ALL_SUBCATEGORIES = {
+    {% for cat in categories %}"{{ cat.id }}": [{% for sub in cat.subcategories.all %}{id:"{{sub.id}}", name:"{{sub.name|escapejs}}"},{% endfor %}],{% endfor %}
+};
+
+// Each item: { id, variant_id, name, value }
+const EXISTING_VARIANTS = {% autoescape off %}{{ existing_variants_json }}{% endautoescape %};
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    // Tags
+    {% if product.tags %}
+    tags = "{{ product.tags }}".split(',').map(t => t.trim()).filter(Boolean);
+    renderTags();
+    {% endif %}
+
+    // Variants — load synchronously, no setTimeout needed
+    loadExistingVariants();
+});
+
+// ─── 1. Subcategories ────────────────────────────────────────────────────────
+function loadSubcategories(catId) {
+    const sel = document.getElementById('subcategory-select');
+    sel.innerHTML = '<option value="">Select Sub Category</option>';
+    if (!catId) return;
+    (ALL_SUBCATEGORIES[catId] || []).forEach(s => {
+        const o = document.createElement('option');
+        o.value = s.id; o.textContent = s.name;
+        sel.appendChild(o);
+    });
+}
+
+// ─── 2. Tags ─────────────────────────────────────────────────────────────────
+let tags = [];
+function renderTags() {
+    const disp = document.getElementById('tags-display');
+    disp.innerHTML = '';
+    tags.forEach((tag, i) => {
+        const s = document.createElement('span');
+        s.className = 'tag-pill';
+        s.innerHTML = `${tag} <span class="ms-1" style="cursor:pointer" onclick="removeTag(${i})">✕</span>`;
+        disp.appendChild(s);
+    });
+    document.getElementById('tags-hidden').value = tags.join(',');
+}
+function removeTag(i) { tags.splice(i, 1); renderTags(); }
+document.getElementById('tag-input').onkeydown = e => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = e.target.value.trim();
+        if (v && !tags.includes(v)) { tags.push(v); renderTags(); e.target.value = ''; }
+    }
+};
+
+// ─── 3. Variants ─────────────────────────────────────────────────────────────
+
+/**
+ * KEY FIX: Build the value cell HTML directly based on variant type,
+ * then set the value — all synchronously, no setTimeout.
+ */
+function loadExistingVariants() {
+    const tbody  = document.getElementById('variants-body');
+    const noMsg  = document.getElementById('no-variants-msg');
+
+    if (!EXISTING_VARIANTS || !EXISTING_VARIANTS.length) {
+        noMsg.style.display = 'block';
+        return;
+    }
+
+    noMsg.style.display = 'none';
+
+    EXISTING_VARIANTS.forEach(vData => {
+        const template = document.getElementById('variant-row-template');
+        const clone    = template.content.cloneNode(true);
+        const row      = clone.querySelector('tr.variant-row');
+
+        // 1. Set variant type dropdown
+        const sel = row.querySelector('select[name="variant_id[]"]');
+        sel.value = String(vData.variant_id);
+
+        // 2. Set variant name
+        row.querySelector('input[name="variant_name[]"]').value = vData.name;
+
+        // 3. Build the value cell based on variant type name
+        //    We read data-name from the selected option
+        const selectedOption = sel.querySelector(`option[value="${vData.variant_id}"]`);
+        const variantTypeName = selectedOption
+            ? (selectedOption.getAttribute('data-name') || '').toLowerCase()
+            : '';
+
+        const valueCell = row.querySelector('.variant-value-cell');
+        buildValueCell(valueCell, variantTypeName, vData.value);
+
+        // 4. Attach onchange for future user edits
+        sel.onchange = function () { handleVariantTypeChange(this); };
+
+        tbody.appendChild(row);
+    });
+}
+
+/**
+ * Builds the correct input inside valueCell for the given variantTypeName,
+ * pre-filled with existingValue.
+ */
+function buildValueCell(valueCell, variantTypeName, existingValue) {
+    valueCell.innerHTML = '';
+
+    if (variantTypeName.includes('color') || variantTypeName.includes('colour')) {
+        const uid  = Date.now() + Math.random().toString(36).slice(2);
+        const hex  = existingValue || '#6c5ce7';
+        const upper = hex.toUpperCase();
+        const rgb  = hexToRgb(hex);
+        const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+        const textColor  = brightness > 128 ? '#000' : '#fff';
+
+        valueCell.innerHTML = `
+            <div class="color-picker-wrapper">
+                <input type="color"
+                       id="cp-${uid}"
+                       class="color-picker-input"
+                       value="${hex}"
+                       onchange="updateColorValue(this,'hv-${uid}','cd-${uid}')">
+                <input type="hidden" name="variant_value[]" id="hv-${uid}" value="${hex}">
+                <div class="color-value-display" id="cd-${uid}"
+                     style="background-color:${hex}; color:${textColor};">${upper}</div>
+            </div>`;
+    } else {
+        // All other types: plain text input
+        const placeholder = variantTypeName === 'size'     ? 'e.g. XS, S, M, L, XL'        :
+                            variantTypeName === 'material' ? 'e.g. Cotton, Wool, Polyester'  :
+                            variantTypeName === 'weight'   ? 'e.g. 500g, 1kg'                :
+                            'Enter variant value';
+
+        valueCell.innerHTML = `
+            <input type="text"
+                   name="variant_value[]"
+                   class="form-control form-control-sm"
+                   placeholder="${placeholder}"
+                   value="${existingValue || ''}"
+                   required>`;
+    }
+}
+
+/** Called when user manually changes the variant type dropdown */
+function handleVariantTypeChange(selectEl) {
+    const row = selectEl.closest('tr');
+    const valueCell = row.querySelector('.variant-value-cell');
+    const nameInput = row.querySelector('input[name="variant_name[]"]');
+
+    const selectedOption = selectEl.options[selectEl.selectedIndex];
+    const variantTypeName = selectedOption
+        ? (selectedOption.getAttribute('data-name') || '').toLowerCase()
+        : '';
+
+    if (!selectEl.value) {
+        valueCell.innerHTML = '<span class="text-muted" style="font-size:12px;">Select a variant type first</span>';
+        return;
+    }
+
+    // Auto-fill name only if empty
+    if (!nameInput.value.trim() && selectedOption) {
+        nameInput.value = selectedOption.textContent.trim();
+    }
+
+    buildValueCell(valueCell, variantTypeName, '');
+}
+
+function addVariantRow() {
+    const tbody  = document.getElementById('variants-body');
+    const noMsg  = document.getElementById('no-variants-msg');
+    const template = document.getElementById('variant-row-template');
+
+    noMsg.style.display = 'none';
+    const clone = template.content.cloneNode(true);
+    // Attach onchange to the new row's select
+    clone.querySelector('select[name="variant_id[]"]').onchange = function () {
+        handleVariantTypeChange(this);
+    };
+    tbody.appendChild(clone);
+}
+
+function removeRow(btn) {
+    btn.closest('tr').remove();
+    const tbody = document.getElementById('variants-body');
+    if (!tbody.children.length) {
+        document.getElementById('no-variants-msg').style.display = 'block';
+    }
+}
+
+// ─── Color helpers ────────────────────────────────────────────────────────────
+function updateColorValue(colorInput, hiddenId, displayId) {
+    const hex   = colorInput.value.toUpperCase();
+    const hidden  = document.getElementById(hiddenId);
+    const display = document.getElementById(displayId);
+    if (hidden)  hidden.value = hex;
+    if (display) {
+        display.textContent = hex;
+        display.style.backgroundColor = hex;
+        const rgb = hexToRgb(hex);
+        display.style.color = ((rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000) > 128 ? '#000' : '#fff';
+    }
+}
+
+function hexToRgb(hex) {
+    const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return r ? { r: parseInt(r[1],16), g: parseInt(r[2],16), b: parseInt(r[3],16) } : {r:0,g:0,b:0};
+}
+
+// ─── 4. Images ─────────────────────────────────────────────
+
+let deletedImages = [];
+let galleryFiles = new DataTransfer();
+let selectedImageId = null;
+
+
+// COVER IMAGE PREVIEW
+
+document.getElementById('cover-input').onchange = e => {
+    const file = e.target.files[0];
+
+    if (!file) return;
+
+    const r = new FileReader();
+
+    r.onload = ex => {
+        document.getElementById('cover-preview').src = ex.target.result;
+        document.getElementById('cover-preview').classList.remove('d-none');
+        document.getElementById('cover-placeholder').classList.add('d-none');
+    };
+
+    r.readAsDataURL(file);
+};
+
+
+// NEW GALLERY IMAGES
+
+document.getElementById('photos-input').onchange = e => {
+
+    Array.from(e.target.files).forEach(f => {
+        galleryFiles.items.add(f);
+    });
+
+    renderNewGallery();
+};
+
+
+function renderNewGallery() {
+
+    const con = document.getElementById('photos-preview');
+
+    con.querySelectorAll('.preview-wrapper:not([id^="img-"])')
+        .forEach(p => p.remove());
+
+    document.getElementById('photos-input').files = galleryFiles.files;
+
+    Array.from(galleryFiles.files).forEach((file, idx) => {
+
+        const r = new FileReader();
+
+        r.onload = ex => {
+
+            const w = document.createElement('div');
+
+            w.className = 'preview-wrapper';
+
+            w.innerHTML = `
+                <img src="${ex.target.result}" class="preview-item">
+                <div class="remove-img-btn"
+                     onclick="removeNewImage(${idx})">
+                    ✕
+                </div>
+            `;
+
+            con.appendChild(w);
+        };
+
+        r.readAsDataURL(file);
+    });
+}
+
+
+// REMOVE NEW IMAGE
+
+function removeNewImage(idx) {
+
+    const nf = new DataTransfer();
+
+    Array.from(galleryFiles.files).forEach((f, i) => {
+        if (i !== idx) nf.items.add(f);
+    });
+
+    galleryFiles = nf;
+
+    renderNewGallery();
+}
+
+
+// EXISTING IMAGE - OPEN MODAL
+
+function removeImage(imgId) {
+
+    selectedImageId = imgId;
+
+    const modalElement = document.getElementById('removeImageModal');
+
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+}
+
+
+// CONFIRM EXISTING IMAGE REMOVAL
+
+function confirmRemoveImage() {
+
+    if (selectedImageId === null) return;
+
+    const imageElement = document.getElementById(`img-${selectedImageId}`);
+
+    if (imageElement) {
+
+        deletedImages.push(selectedImageId);
+
+        imageElement.remove();
+
+        document.getElementById('deleted-images').value =
+            deletedImages.join(',');
+    }
+
+    const modalElement = document.getElementById('removeImageModal');
+
+    const modal = bootstrap.Modal.getInstance(modalElement);
+
+    if (modal) modal.hide();
+
+    selectedImageId = null;
+}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const b2cCheckbox = document.getElementById('selling_b2c');
+    const b2bCheckbox = document.getElementById('selling_b2b');
+
+    const minQuantityInput = document.getElementById('min_order_quantity');
+
+    if (minQuantityInput) {
+        minQuantityInput.addEventListener('input', function () {
+            this.setCustomValidity('');
+
+            if (this.value !== '' && parseInt(this.value) < 1) {
+                this.setCustomValidity(
+                    'Minimum Order Quantity must be at least 1.'
+                );
+            }
+        });
+    }
+
+    function toggleSellingType() {
+
+        if (b2bCheckbox.checked) {
+
+            b2cCheckbox.checked = false;
+
+            minQuantitySection.style.display = 'block';
+            minQuantityInput.required = true;
+
+        } else {
+
+            b2cCheckbox.checked = true;
+
+            minQuantitySection.style.display = 'none';
+            minQuantityInput.required = false;
+
+        }
+    }
+
+    b2cCheckbox.addEventListener('change', function () {
+
+        if (this.checked) {
+            b2bCheckbox.checked = false;
+        } else {
+            this.checked = true;
+        }
+
+        toggleSellingType();
+    });
+
+    b2bCheckbox.addEventListener('change', function () {
+
+        if (this.checked) {
+            b2cCheckbox.checked = false;
+        } else {
+            this.checked = true;
+        }
+
+        toggleSellingType();
+    });
+
+    toggleSellingType();
+
+});
+</script>
+
+{% endblock %}

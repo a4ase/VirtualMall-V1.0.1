@@ -1,0 +1,1266 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- BREADCRUMB -->
+<div class="rts-navigation-area-breadcrumb bg_light-1">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+
+                    <a href="{% url 'index' %}">Home</a>
+
+                    <i class="fa-regular fa-chevron-right"></i>
+
+                    <a href="{% url 'services' %}">Services</a>
+
+                    <i class="fa-regular fa-chevron-right"></i>
+
+                    <span class="current">Booking Details</span>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <div class="section-seperator bg_light-1">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+
+<div class="rts-chop-details-area rts-section-gap bg_light-1">
+    <div class="container">
+        <div class="shopdetails-style-1-wrapper">
+
+            <!-- PAGE HEADING -->
+            <div class="row mb-4">
+                <div class="col-lg-12">
+                    <h2 class="product-title">Booking Details</h2>
+                    <p class="mt--10">
+                        View your booking information and service updates.
+                    </p>
+                </div>
+            </div>
+
+            <div class="row g-5">
+
+                <!-- BOOKING DETAILS -->
+                <div class="col-xl-8 col-lg-8 col-md-12">
+
+                    <div class="product-details-popup-wrapper in-shopdetails">
+
+                        <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+            <div class="product-details-popup">
+
+                <div class="details-product-area">
+
+                    <!-- SERVICE IMAGE -->
+            <div class="col-md-6 text-center me-5">
+
+                {% if booking.service and booking.service.cover_image %}
+                    <img src="{{ booking.service.cover_image.url }}"
+                        class="img-fluid rounded"
+                        alt="{{ booking.service_name }}">
+                {% else %}
+                    <img src="{% static 'assets/images/service-placeholder.jpg' %}"
+                        class="img-fluid rounded"
+                        alt="{{ booking.service_name }}">
+                {% endif %}
+
+            </div>
+
+                    <!-- BOOKING CONTENT -->
+            <div class="contents">
+
+                <div class="product-status">
+                    <span class="product-catagory">
+                        BOOKING INFORMATION
+                    </span>
+                </div>
+
+                <div class="row g-4">
+
+                    <!-- LEFT COLUMN: BOOKING INFORMATION -->
+                    <div class="col-lg-6">
+
+                        <!-- SERVICE NAME + STATUS -->
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                            <h2 class="product-title">
+                                {{ booking.service_name }}
+                            </h2>
+
+                            <span class="badge
+                                {% if booking.booking_status == 'confirmed' %}bg-success
+                                {% elif booking.booking_status == 'completed' %}bg-success
+                                {% elif booking.booking_status == 'rejected' or booking.booking_status == 'cancelled' %}bg-danger
+                                {% elif booking.booking_status == 'in_progress' %}bg-primary
+                                {% else %}bg-warning text-dark{% endif %}">
+
+                                {{ booking.get_booking_status_display }}
+
+                            </span>
+
+                        </div>
+
+                        <div class="product-uniques mt--20">
+
+                            <span class="sku product-unipue mb--10 d-block">
+                                <span>Booking ID:</span>
+                                {{ booking.booking_id }}
+                            </span>
+
+                            <span class="sku product-unipue mb--10 d-block">
+                                <span>Booking Date:</span>
+                                {{ booking.created_at|date:"d M Y" }}
+                            </span>
+
+                            <span class="sku product-unipue mb--10 d-block">
+                                <span>Appointment Date:</span>
+                                {{ booking.service_date|date:"d M Y" }}
+                            </span>
+
+                            <span class="sku product-unipue mb--10 d-block">
+                                <span>Preferred Time:</span>
+
+                                {% if booking.preferred_time_from and booking.preferred_time_to %}
+                                    {{ booking.preferred_time_from|time:"h:i A" }}
+                                    - {{ booking.preferred_time_to|time:"h:i A" }}
+                                {% else %}
+                                    {{ booking.service_time|time:"h:i A" }}
+                                {% endif %}
+                            </span>
+
+                        </div>
+
+                    </div>
+<!-- RIGHT COLUMN: PACKAGE DETAILS -->
+<div class="col-lg-6">
+
+    {% if booking.package %}
+
+        <!-- PACKAGE AMOUNT -->
+        {% if booking.discount_amount > 0 %}
+            <span class="product-price mb--15 d-block"
+                style="color: #DC2626; font-weight: 600;">
+                ₹{{ booking.total_amount|floatformat:2 }}
+            </span>
+
+            <span class="sku product-unipue mb--10 d-block">
+                <span>Original Price:</span>
+                <del>₹{{ booking.package_price|floatformat:2 }}</del>
+            </span>
+
+            <span class="sku product-unipue mb--10 d-block">
+                <span>Discount:</span>
+                -₹{{ booking.discount_amount|floatformat:2 }}
+            </span>
+        {% else %}
+            <span class="product-price mb--15 d-block"
+                style="color: #DC2626; font-weight: 600;">
+                ₹{{ booking.package_price|floatformat:2 }}
+            </span>
+        {% endif %}
+
+        <!-- PACKAGE NAME -->
+        <h4 class="title mb--20">
+            {{ booking.package_name|default:booking.package.package_name }}
+        </h4>
+
+        <!-- PRICING UNIT -->
+        <span class="sku product-unipue mb--10 d-block">
+            <span>Pricing Unit:</span>
+            {{ booking.pricing_unit|default:booking.package.pricing_unit }}
+        </span>
+
+        <!-- PACKAGE POINTS -->
+        {% for package_point in booking.package.points.all %}
+            <span class="sku product-unipue mb--10 d-block">
+                <i class="fa-regular fa-circle-check me-2"></i>
+                {{ package_point.point }}
+            </span>
+        {% empty %}
+            <span class="sku product-unipue mb--10 d-block text-muted">
+                No package details available.
+            </span>
+        {% endfor %}
+
+    {% else %}
+        <!-- SERVICE AMOUNT -->
+        <span class="product-price mb--15 d-block"
+            style="color: #DC2626; font-weight: 600;">
+            ₹{{ booking.service_price|floatformat:2 }}
+        </span>
+    {% endif %}
+
+</div>
+                </div>
+
+            </div>
+
+                </div>
+
+            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- BOOKING STATUS TIMELINE -->
+                    <div class="product-discription-tab-shop mt--30">
+
+                        <div class="single-tab-content-shop-details">
+
+                            <h4 class="title mb--30">Booking Status</h4>
+
+                            {% with current=booking.booking_status %}
+
+                            <div class="row text-center g-0">
+
+                                <!-- PENDING -->
+                                <div class="col">
+
+                                    <div class="d-flex align-items-center justify-content-start">
+
+                                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-2
+                                            {% if current == 'pending' or current == 'confirmed' or current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary text-white
+                                            {% else %}bg-secondary text-white{% endif %}">
+
+                                            <i class="fa fa-check"></i>
+                                        </span>
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'confirmed' or current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                    </div>
+
+                                    <div class="text-start">
+                                        <h6 class="mt-3 mb-1">Pending</h6>
+
+                                        {% for history in status_history %}
+                                            {% if history.new_status == 'pending' %}
+                                                <small class="text-muted d-block">
+                                                    {{ history.changed_at|date:"d M Y" }}
+                                                </small>
+                                                <small class="text-muted d-block">
+                                                    {{ history.changed_at|time:"h:i A" }}
+                                                </small>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+
+                                </div>
+                                <!-- CONFIRMED -->
+                                <div class="col">
+
+                                    <div class="d-flex align-items-center">
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'confirmed' or current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-2
+                                            {% if current == 'confirmed' or current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary text-white
+                                            {% else %}bg-secondary text-white{% endif %}">
+
+                                            <i class="fa fa-check"></i>
+                                        </span>
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                    </div>
+
+                                    <h6 class="mt-3 mb-1">Confirmed</h6>
+
+                                    {% for history in status_history %}
+                                        {% if history.new_status == 'confirmed' %}
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|date:"d M Y" }}
+                                            </small>
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|time:"h:i A" }}
+                                            </small>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                </div>
+
+
+                                <!-- IN PROGRESS -->
+                                <div class="col">
+
+                                    <div class="d-flex align-items-center">
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-2
+                                            {% if current == 'in_progress' or current == 'completed' %}
+                                                bg-color-primary text-white
+                                            {% else %}bg-secondary text-white{% endif %}">
+
+                                            <i class="fa fa-spinner"></i>
+                                        </span>
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                    </div>
+
+                                    <h6 class="mt-3 mb-1">In Progress</h6>
+
+                                    {% for history in status_history %}
+                                        {% if history.new_status == 'in_progress' %}
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|date:"d M Y" }}
+                                            </small>
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|time:"h:i A" }}
+                                            </small>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                </div>
+
+
+                                <!-- COMPLETED -->
+                                <div class="col">
+
+                                    <div class="d-flex align-items-center">
+
+                                        <div class="flex-fill mx-1
+                                            {% if current == 'completed' %}
+                                                bg-color-primary
+                                            {% else %}bg-secondary{% endif %}"
+                                            style="height: 2px;">
+                                        </div>
+
+                                        <span class="rounded-circle d-inline-flex align-items-center justify-content-center p-2
+                                            {% if current == 'completed' %}
+                                                bg-color-primary text-white
+                                            {% else %}bg-secondary text-white{% endif %}">
+
+                                            <i class="fa fa-flag-checkered"></i>
+                                        </span>
+
+                                    </div>
+
+                                    <h6 class="mt-3 mb-1">Completed</h6>
+
+                                    {% for history in status_history %}
+                                        {% if history.new_status == 'completed' %}
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|date:"d M Y" }}
+                                            </small>
+                                            <small class="text-muted d-block">
+                                                {{ history.changed_at|time:"h:i A" }}
+                                            </small>
+                                        {% endif %}
+                                    {% endfor %}
+
+                                </div>
+
+                            </div>
+
+                            {% endwith %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            <!-- PAYMENT SUMMARY -->
+
+<div class="col-xl-3 col-lg-4 col-md-12 offset-xl-1 rts-sticky-column-item">
+
+    <div class="theiaStickySidebar">
+
+        <div class="shop-sight-sticky-sidevbar mb--20">
+
+            <h6 class="title">Payment Summary</h6>
+
+            <!-- PACKAGE / SERVICE AMOUNT -->
+            <div class="single-offer-area">
+                <div class="icon">
+                    <i class="fa-light fa-receipt"></i>
+                </div>
+
+                <div class="details">
+                    <p>
+                        <strong>
+                            {% if booking.package %}
+                                Package Amount:
+                            {% else %}
+                                Service Amount:
+                            {% endif %}
+                        </strong>
+                        ₹{% if booking.package %}
+                            {{ booking.package_price|floatformat:2 }}
+                        {% else %}
+                            {{ booking.service_price|floatformat:2 }}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- DISCOUNT -->
+            {% if booking.discount_amount > 0 %}
+            <div class="single-offer-area">
+                <div class="icon">
+                    <i class="fa-light fa-tags"></i>
+                </div>
+
+                <div class="details">
+                    <p>
+                        <strong>Discount:</strong>
+                        <span class="text-success">
+                            - ₹{{ booking.discount_amount|floatformat:2 }}
+                        </span>
+                    </p>
+                    <small class="text-success">
+                        You saved ₹{{ booking.discount_amount|floatformat:2 }}
+                    </small>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- ADDITIONAL CHARGES -->
+            {% if booking.addon_amount > 0 %}
+            <div class="single-offer-area">
+                <div class="icon">
+                    <i class="fa-light fa-plus-circle"></i>
+                </div>
+
+                <div class="details">
+                    <p>
+                        <strong>Additional Charges:</strong>
+                        ₹{{ booking.addon_amount|floatformat:2 }}
+                    </p>
+
+                    {% if booking.addon_reason %}
+                        <small class="text-muted">
+                            {{ booking.addon_reason|linebreaksbr }}
+                        </small>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <hr>
+
+            <!-- TOTAL AMOUNT -->
+            <div class="product-price mb--15">
+                ₹{{ booking.total_amount|floatformat:2 }}
+            </div>
+
+            <p>
+                <strong>Total Amount</strong>
+            </p>
+
+            <!-- PAYMENT STATUS -->
+            <span class="badge
+                {% if booking.payment_status == 'paid' %}
+                    bg-success
+                {% elif booking.payment_status == 'partial' %}
+                    bg-warning text-dark
+                {% elif booking.payment_status == 'refunded' %}
+                    bg-info
+                {% elif booking.payment_status == 'failed' %}
+                    bg-danger
+                {% else %}
+                    bg-secondary
+                {% endif %}">
+                {{ booking.get_payment_status_display }}
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+            </div>
+            <!-- BOTTOM SECTION -->
+            <div class="row g-5 mt-3">
+
+                <!-- ADDITIONAL INFORMATION TABS -->
+                <div class="col-xl-8 col-lg-8 col-md-12">
+
+                    <div class="product-discription-tab-shop mt--50">
+
+                    <ul class="nav nav-tabs" id="bookingDetailsTab" role="tablist">
+
+                    <!-- SHOP CONTACT DETAILS -->
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active"
+                                id="vendor-tab"
+                                data-bs-toggle="tab"
+                                data-bs-target="#vendor-tab-pane"
+                                type="button"
+                                role="tab"
+                                aria-controls="vendor-tab-pane"
+                                aria-selected="true">
+                            Contact Details
+                        </button>
+                    </li>
+
+                        <!-- SERVICE ADDRESS -->
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link"
+                                    id="address-tab"
+                                    data-bs-toggle="tab"
+                                    data-bs-target="#address-tab-pane"
+                                    type="button"
+                                    role="tab"
+                                    aria-controls="address-tab-pane"
+                                    aria-selected="false">
+                                Service Address
+                            </button>
+                        </li>
+
+                    <!-- SHOP DETAILS -->
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link"
+                                id="shop-tab"
+                                data-bs-toggle="tab"
+                                data-bs-target="#shop-tab-pane"
+                                type="button"
+                                role="tab"
+                                aria-controls="shop-tab-pane"
+                                aria-selected="false">
+                            Shop Details
+                        </button>
+                    </li>
+
+                        <!-- PAYMENT -->
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link"
+                                    id="payment-tab"
+                                    data-bs-toggle="tab"
+                                    data-bs-target="#payment-tab-pane"
+                                    type="button"
+                                    role="tab"
+                                    aria-controls="payment-tab-pane"
+                                    aria-selected="false">
+                                Payment Details
+                            </button>
+                        </li>
+
+                    </ul>
+
+
+                        <!-- TAB CONTENT -->
+                        <div class="tab-content" id="bookingDetailsTabContent">
+
+                        <!-- SHOP CONTACT DETAILS -->
+                        <div class="tab-pane fade show active"
+                            id="vendor-tab-pane"
+                            role="tabpanel"
+                            aria-labelledby="vendor-tab"
+                            tabindex="0">
+
+                            <div class="single-tab-content-shop-details">
+
+                                <h4 class="title mb--20">
+                                    Shop Contact Information
+                                </h4>
+
+                                <div class="table-responsive table-shop-details-pd">
+
+                                    <table class="table">
+                                        <tbody>
+
+                                            <!-- SHOP NAME -->
+<tr>
+    <td>Shop Name</td>
+    <td>
+        {% if booking.vendor %}
+            <div class="d-flex align-items-center gap-2">
+
+                {% if booking.vendor.logo %}
+                    <img src="{{ booking.vendor.logo.url }}"
+                         alt="Shop Logo"
+                         style="width:40px; height:40px; object-fit:contain;">
+                {% endif %}
+
+                <strong>
+                    {{ booking.vendor.shop_name|default:booking.vendor.name|default:"Not Available" }}
+                </strong>
+
+            </div>
+        {% else %}
+            <strong>Admin Booking</strong>
+        {% endif %}
+    </td>
+</tr>
+                                            <!-- CONTACT PERSON -->
+                                            {% if booking.vendor.contact_person %}
+                                            <tr>
+                                                <td>Contact Person</td>
+                                                <td>{{ booking.vendor.contact_person }}</td>
+                                            </tr>
+                                            {% endif %}
+
+                                            <!-- PHONE -->
+                                            <tr>
+                                                <td>Phone Number</td>
+                                                <td>
+                                                    {% if booking.vendor.phone %}
+                                                        <a href="tel:{{ booking.vendor.phone }}">
+                                                            {{ booking.vendor.phone }}
+                                                        </a>
+                                                    {% else %}
+                                                        Not Available
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+
+                                            <!-- WHATSAPP -->
+                                            {% if booking.vendor.whatsapp %}
+                                            <tr>
+                                                <td>WhatsApp</td>
+                                                <td>
+                                                    <a href="https://wa.me/91{{ booking.vendor.whatsapp }}"
+                                                    target="_blank">
+                                                        {{ booking.vendor.whatsapp }}
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endif %}
+
+                                            <!-- EMAIL -->
+                                            <tr>
+                                                <td>Email Address</td>
+                                                <td>
+                                                    {% if booking.vendor.support_email or booking.vendor.email %}
+                                                        <a href="mailto:{{ booking.vendor.support_email|default:booking.vendor.email }}">
+                                                            {{ booking.vendor.support_email|default:booking.vendor.email }}
+                                                        </a>
+                                                    {% else %}
+                                                        Not Available
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+
+                                            <!-- SHOP ADDRESS -->
+                                            <tr>
+                                                <td>Shop Address</td>
+                                                <td>
+                                                    {% if booking.vendor.vendor_address %}
+                                                        {{ booking.vendor.vendor_address|linebreaksbr }}
+                                                    {% elif booking.vendor.address %}
+                                                        {{ booking.vendor.address|linebreaksbr }}
+                                                    {% else %}
+                                                        Not Available
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+
+                                            <!-- CITY -->
+<tr>
+    <td>City</td>
+    <td>
+        {% if booking.vendor %}
+            {{ booking.vendor.vendor_city|default:booking.vendor.city|default:"Not Available" }}
+        {% else %}
+            Not Available
+        {% endif %}
+    </td>
+</tr>
+<!-- STATE -->
+<tr>
+    <td>State</td>
+    <td>
+        {% if booking.vendor %}
+            {{ booking.vendor.vendor_state|default:booking.vendor.state|default:"Not Available" }}
+        {% else %}
+            Not Available
+        {% endif %}
+    </td>
+</tr>
+<!-- PIN CODE -->
+<tr>
+    <td>PIN Code</td>
+    <td>
+        {% if booking.vendor %}
+            {{ booking.vendor.vendor_pincode|default:booking.vendor.pincode|default:"Not Available" }}
+        {% else %}
+            Not Available
+        {% endif %}
+    </td>
+</tr>
+
+                                        </tbody>
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- SERVICE ADDRESS -->
+                        <div class="tab-pane fade"
+                            id="address-tab-pane"
+                            role="tabpanel"
+                            aria-labelledby="address-tab"
+                            tabindex="0">
+
+                            <div class="single-tab-content-shop-details">
+
+                                <h4 class="title mb--20">
+                                    Service Address
+                                </h4>
+
+                                <div class="table-responsive table-shop-details-pd">
+
+                                    <table class="table">
+                                        <tbody>
+
+                                            <!-- SERVICE LOCATION -->
+                                            <tr>
+                                                <td>Service Location</td>
+                                                <td>
+                                                    {{ booking.get_service_location_display|default:booking.service_location|default:"Not Available" }}
+                                                </td>
+                                            </tr>
+
+                                            <!-- SELECTED CUSTOMER ADDRESS -->
+                                            <tr>
+                                                <td>Service Address</td>
+                                                <td>
+                                                    {% if booking.service_address %}
+                                                        {{ booking.service_address|linebreaksbr }}
+                                                    {% else %}
+                                                        <span class="text-muted">
+                                                            No service address provided
+                                                        </span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+
+                                        </tbody>
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- SHOP DETAILS -->
+                        <div class="tab-pane fade"
+                            id="shop-tab-pane"
+                            role="tabpanel"
+                            aria-labelledby="shop-tab"
+                            tabindex="0">
+
+                            <div class="single-tab-content-shop-details">
+
+                                <h4 class="title mb--20">
+                                    Shop Information
+                                </h4>
+
+                                <div class="table-responsive table-shop-details-pd">
+
+<table class="table">
+    <tbody>
+
+        {% if booking.vendor %}
+
+            <!-- SHOP LOGO & NAME -->
+            <tr>
+                <td>Shop Name</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+
+                        {% if booking.vendor.logo %}
+                            <img src="{{ booking.vendor.logo.url }}"
+                                 alt="Shop Logo"
+                                 style="width: 40px; height: 40px; object-fit: contain;">
+                        {% endif %}
+
+                        <strong>
+                            {{ booking.vendor.shop_name|default:booking.vendor.name|default:"Not Available" }}
+                        </strong>
+
+                    </div>
+                </td>
+            </tr>
+
+            <!-- LEGAL BUSINESS NAME -->
+            {% if booking.vendor.legal_name %}
+            <tr>
+                <td>Legal Business Name</td>
+                <td>{{ booking.vendor.legal_name }}</td>
+            </tr>
+            {% endif %}
+
+            <!-- TAGLINE -->
+            {% if booking.vendor.tagline %}
+            <tr>
+                <td>About Shop</td>
+                <td>{{ booking.vendor.tagline }}</td>
+            </tr>
+            {% endif %}
+
+            <!-- BUSINESS CATEGORY -->
+            {% if booking.vendor.business_category %}
+            <tr>
+                <td>Business Category</td>
+                <td>{{ booking.vendor.business_category }}</td>
+            </tr>
+            {% endif %}
+
+            <!-- BUSINESS TYPE -->
+            <tr>
+                <td>Business Type</td>
+                <td>{{ booking.vendor.get_vendor_type_display }}</td>
+            </tr>
+
+            <!-- SHOP ADDRESS -->
+            {% if booking.vendor.vendor_address or booking.vendor.address %}
+            <tr>
+                <td>Shop Address</td>
+                <td>
+                    {% if booking.vendor.vendor_address %}
+                        {{ booking.vendor.vendor_address|linebreaksbr }}
+                    {% else %}
+                        {{ booking.vendor.address|linebreaksbr }}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endif %}
+
+            <!-- CITY -->
+            <tr>
+                <td>City</td>
+                <td>
+                    {{ booking.vendor.vendor_city|default:booking.vendor.city|default:"Not Available" }}
+                </td>
+            </tr>
+
+            <!-- STATE -->
+            <tr>
+                <td>State</td>
+                <td>
+                    {{ booking.vendor.vendor_state|default:booking.vendor.state|default:"Not Available" }}
+                </td>
+            </tr>
+
+            <!-- PIN CODE -->
+            <tr>
+                <td>PIN Code</td>
+                <td>
+                    {{ booking.vendor.vendor_pincode|default:booking.vendor.pincode|default:"Not Available" }}
+                </td>
+            </tr>
+
+        {% else %}
+
+            <tr>
+                <td>Shop Name</td>
+                <td><strong>Admin Booking</strong></td>
+            </tr>
+
+        {% endif %}
+
+    </tbody>
+</table>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <!-- PAYMENT DETAILS -->
+
+                        <div class="tab-pane fade"
+                            id="payment-tab-pane"
+                            role="tabpanel"
+                            aria-labelledby="payment-tab"
+                            tabindex="0">
+
+                            <div class="single-tab-content-shop-details">
+
+                                <h4 class="title mb--20">
+                                    Payment & Amount Breakdown
+                                </h4>
+
+<div class="table-responsive table-shop-details-pd">
+
+    <table class="table">
+        <tbody>
+
+            {% if booking.vendor %}
+
+                <!-- SHOP NAME -->
+                <tr>
+                    <td>Shop Name</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+
+                            {% if booking.vendor.logo %}
+                                <img src="{{ booking.vendor.logo.url }}"
+                                     alt="Shop Logo"
+                                     style="width:40px; height:40px; object-fit:contain;">
+                            {% endif %}
+
+                            <strong>
+                                {{ booking.vendor.shop_name|default:booking.vendor.name|default:"Not Available" }}
+                            </strong>
+
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- CONTACT PERSON -->
+                {% if booking.vendor.contact_person %}
+                <tr>
+                    <td>Contact Person</td>
+                    <td>{{ booking.vendor.contact_person }}</td>
+                </tr>
+                {% endif %}
+
+                <!-- PHONE -->
+                <tr>
+                    <td>Phone Number</td>
+                    <td>
+                        {% if booking.vendor.phone %}
+                            <a href="tel:{{ booking.vendor.phone }}">
+                                {{ booking.vendor.phone }}
+                            </a>
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- WHATSAPP -->
+                {% if booking.vendor.whatsapp %}
+                <tr>
+                    <td>WhatsApp</td>
+                    <td>
+                        <a href="https://wa.me/91{{ booking.vendor.whatsapp }}" target="_blank">
+                            {{ booking.vendor.whatsapp }}
+                        </a>
+                    </td>
+                </tr>
+                {% endif %}
+
+                <!-- EMAIL -->
+                <tr>
+                    <td>Email Address</td>
+                    <td>
+                        {% if booking.vendor.support_email or booking.vendor.email %}
+                            <a href="mailto:{{ booking.vendor.support_email|default:booking.vendor.email }}">
+                                {{ booking.vendor.support_email|default:booking.vendor.email }}
+                            </a>
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- SHOP ADDRESS -->
+                <tr>
+                    <td>Shop Address</td>
+                    <td>
+                        {% if booking.vendor.vendor_address %}
+                            {{ booking.vendor.vendor_address|linebreaksbr }}
+                        {% elif booking.vendor.address %}
+                            {{ booking.vendor.address|linebreaksbr }}
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </td>
+                </tr>
+
+                <!-- CITY -->
+                <tr>
+                    <td>City</td>
+                    <td>
+                        {{ booking.vendor.vendor_city|default:booking.vendor.city|default:"Not Available" }}
+                    </td>
+                </tr>
+
+                <!-- STATE -->
+                <tr>
+                    <td>State</td>
+                    <td>
+                        {{ booking.vendor.vendor_state|default:booking.vendor.state|default:"Not Available" }}
+                    </td>
+                </tr>
+
+                <!-- PIN CODE -->
+                <tr>
+                    <td>PIN Code</td>
+                    <td>
+                        {{ booking.vendor.vendor_pincode|default:booking.vendor.pincode|default:"Not Available" }}
+                    </td>
+                </tr>
+
+            {% else %}
+
+                <tr>
+                    <td>Shop Name</td>
+                    <td><strong>Admin Booking</strong></td>
+                </tr>
+
+            {% endif %}
+
+        </tbody>
+    </table>
+
+</div>
+
+                            </div>
+
+                        </div>
+
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            <!-- SERVICE PROGRESS -->
+            <div class="col-xl-3 col-lg-4 col-md-12 offset-xl-1 rts-sticky-column-item">
+
+                <div class="theiaStickySidebar">
+
+                    <div class="shop-sight-sticky-sidevbar mb--20">
+
+                        <h6 class="title">Service Progress</h6>
+
+                        {% for progress in booking.progress_updates.all %}
+
+                            <div class="d-flex">
+
+                            <!-- SOFT TIMELINE ICON & LINE -->
+                            <div class="d-flex flex-column align-items-center me-3">
+
+                                <span class="rounded-circle d-flex align-items-center justify-content-center
+                                            flex-shrink-0"
+                                    style="width: 28px;
+                                            height: 28px;
+                                            background: rgba(55, 24, 107, 0.08);
+                                            color: var(--color-primary);">
+
+                                    <i class="fa-light fa-check" style="font-size: 12px;"></i>
+
+                                </span>
+
+                                {% if not forloop.last %}
+                                    <div class="flex-grow-1"
+                                        style="width: 1px;
+                                                min-height: 35px;
+                                                background: rgba(55, 24, 107, 0.15);">
+                                    </div>
+                                {% endif %}
+
+                            </div>
+
+
+                                <!-- PROGRESS DETAILS -->
+                                <div class="flex-grow-1 pb-4">
+
+                                    <!-- STATUS -->
+                                    <p class="mb-1">
+                                        <strong>
+                                            {{ progress.get_booking_status_display }}
+                                        </strong>
+                                    </p>
+
+                                    <!-- NOTE -->
+                                    {% if progress.description %}
+                                        <p class="mb-2">
+                                            {{ progress.description }}
+                                        </p>
+                                    {% endif %}
+
+                                    <!-- IMAGES -->
+                                    {% if progress.image or progress.images.all %}
+
+                                        <div class="d-flex flex-wrap gap-2 mb-2">
+
+                                            {% if progress.image %}
+                                                <a href="javascript:void(0);"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#progressModal{{ progress.id }}">
+
+                                                    <img src="{{ progress.image.url }}"
+                                                        alt="Progress Image"
+                                                        class="img-thumbnail"
+                                                        style="width: 55px; height: 55px; object-fit: cover;">
+                                                </a>
+                                            {% endif %}
+
+                                            {% for image in progress.images.all %}
+                                                <a href="javascript:void(0);"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#progressModal{{ progress.id }}">
+
+                                                    <img src="{{ image.image.url }}"
+                                                        alt="Progress Image"
+                                                        class="img-thumbnail"
+                                                        style="width: 55px; height: 55px; object-fit: cover;">
+                                                </a>
+                                            {% endfor %}
+
+                                        </div>
+
+                                    {% endif %}
+
+                                    <!-- DATE -->
+                                    <small class="text-muted">
+                                        {{ progress.created_at|date:"d M Y" }}
+                                        ·
+                                        {{ progress.created_at|time:"h:i A" }}
+                                    </small>
+
+                                </div>
+
+                            </div>
+                            <!-- PROGRESS IMAGE MODAL -->
+                            <div class="modal fade"
+                                id="progressModal{{ progress.id }}"
+                                tabindex="-1"
+                                aria-hidden="true">
+
+                                <div class="modal-dialog modal-dialog-centered modal-lg">
+
+                                    <div class="modal-content border-0 rounded-3 shadow">
+
+                                        <!-- HEADER -->
+                                        <div class="modal-header py-2 px-3">
+                                            <h6 class="modal-title fw-bold mb-0">
+                                                Service Progress
+                                            </h6>
+
+                                            <button type="button"
+                                                    class="btn-close"
+                                                    data-bs-dismiss="modal"
+                                                    aria-label="Close">
+                                            </button>
+                                        </div>
+
+                                        <!-- BODY -->
+                                        <div class="modal-body p-3">
+
+                                            <!-- IMAGES -->
+                                            <div class="row g-2 mb-3">
+
+                                                {% if progress.image %}
+                                                    <div class="col-12">
+                                                        <img src="{{ progress.image.url }}"
+                                                            class="img-fluid w-100 rounded-2"
+                                                            alt="Progress Image"
+                                                            style="max-height: 300px; object-fit: contain;">
+                                                    </div>
+                                                {% endif %}
+
+                                                {% for image in progress.images.all %}
+                                                    <div class="col-6">
+                                                        <img src="{{ image.image.url }}"
+                                                            class="img-fluid w-100 rounded-2"
+                                                            alt="Progress Image"
+                                                            style="max-height: 200px; object-fit: contain;">
+                                                    </div>
+                                                {% endfor %}
+
+                                            </div>
+
+                                            <hr class="my-2">
+
+                                            <!-- PROGRESS DETAILS -->
+                                            <div class="d-flex flex-wrap gap-3 mb-2">
+
+                                                <div>
+                                                    <small class="text-muted d-block">Status</small>
+                                                    <strong>{{ progress.get_booking_status_display }}</strong>
+                                                </div>
+
+                                                <div>
+                                                    <small class="text-muted d-block">Date</small>
+                                                    <strong>{{ progress.created_at|date:"d M Y" }}</strong>
+                                                </div>
+
+                                                <div>
+                                                    <small class="text-muted d-block">Time</small>
+                                                    <strong>{{ progress.created_at|time:"h:i A" }}</strong>
+                                                </div>
+
+                                            </div>
+
+                                            {% if progress.description %}
+                                                <div>
+                                                    <small class="text-muted d-block mb-1">Note</small>
+                                                    <p class="mb-0">{{ progress.description }}</p>
+                                                </div>
+                                            {% endif %}
+
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+
+                        {% empty %}
+
+                            <p class="text-muted">
+                                No service progress updates available yet.
+                            </p>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+{% endblock %}

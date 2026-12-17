@@ -1,0 +1,227 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Refunded Bookings{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+
+                    <!-- LEFT SIDE: Heading + Search -->
+                    <div>
+                        <h4 class="card-title mb-3">Refunded Service Bookings</h4>
+
+                        <form method="GET" action="" id="refundSearchForm">
+                            <div class="input-group input-group-sm" style="width: 300px;">
+                                <span class="input-group-text">
+                                    <i class="ti ti-search"></i>
+                                </span>
+
+                                <input type="text"
+                                    name="search"
+                                    id="refundSearch"
+                                    class="form-control"
+                                    placeholder="Search booking, customer, service..."
+                                    value="{{ search }}">
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- RIGHT SIDE: Refund Date Filter -->
+                    <div class="d-flex flex-wrap align-items-end gap-2">
+
+                        <form method="GET"
+                            action=""
+                            class="d-flex flex-wrap align-items-end gap-2">
+
+                            <input type="hidden"
+                                name="search"
+                                value="{{ search }}">
+
+                            <div>
+                                <label class="form-label mb-1">Start Date</label>
+                                <input type="date"
+                                    name="start_date"
+                                    class="form-control form-control-sm"
+                                    value="{{ start_date }}"
+                                    onchange="this.form.submit()">
+                            </div>
+
+                            <div>
+                                <label class="form-label mb-1">End Date</label>
+                                <input type="date"
+                                    name="end_date"
+                                    class="form-control form-control-sm"
+                                    value="{{ end_date }}"
+                                    onchange="this.form.submit()">
+                            </div>
+
+                            {% if start_date or end_date %}
+                                <a href="{% url 'vendor_refunded_bookings' %}{% if search %}?search={{ search|urlencode }}{% endif %}"
+                                class="btn btn-sm btn-outline-secondary">
+                                    Clear
+                                </a>
+                            {% endif %}
+
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover table-centered">
+
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Booking Date</th>
+                                <th>Refund Date</th>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Refund Amount</th>
+                                <th>Refund Status</th>
+                                <th>Transaction ID</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="refundsTableBody">
+
+                            {% for booking in bookings %}
+                            <tr>
+
+                                <td>
+                                    <a href="{% url 'vendor_booking_detail' booking.booking_id %}"
+                                    class="fw-medium">
+                                        {{ booking.booking_id }}
+                                    </a>
+                                </td>
+
+                                <td>
+                                    {{ booking.created_at|date:"M d, Y" }}
+                                </td>
+
+                                <td>
+                                    {% if booking.refund_date %}
+                                        {{ booking.refund_date|date:"d M Y, h:i A" }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ booking.customer.full_name|default:"Guest" }}
+                                </td>
+
+                                <td>
+                                    {{ booking.service_name }}
+                                </td>
+
+                                <td>
+                                    ₹{{ booking.refund_amount|default:"0.00" }}
+                                </td>
+
+                                <td>
+                                    {% if booking.refund_status == 'pending' %}
+                                        <span class="badge bg-warning-subtle text-warning">
+                                            Refund Processing
+                                        </span>
+
+                                    {% elif booking.refund_status == 'refunded' %}
+                                        <span class="badge bg-success-subtle text-success">
+                                            Refunded
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ booking.refund_transaction_id|default:"-" }}
+                                </td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="{% url 'vendor_booking_detail' booking.booking_id %}"
+                                        class="btn btn-light btn-sm">
+                                            <iconify-icon
+                                                icon="solar:eye-broken"
+                                                class="align-middle fs-18">
+                                            </iconify-icon>
+                                        </a>
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4">
+                                    No refunded service bookings found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const searchInput = document.getElementById("refundSearch");
+    const searchForm = document.getElementById("refundSearchForm");
+    const tableBody = document.getElementById("refundsTableBody");
+
+    let searchTimeout;
+
+    if (searchForm) {
+        searchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+        });
+    }
+
+    if (searchInput && tableBody) {
+
+        searchInput.addEventListener("input", function () {
+
+            clearTimeout(searchTimeout);
+
+            searchTimeout = setTimeout(function () {
+
+                const searchValue = searchInput.value.trim();
+                const url = new URL(window.location.href);
+
+                url.searchParams.set("search", searchValue);
+                url.searchParams.delete("page");
+
+                fetch(url)
+                    .then(response => response.text())
+                    .then(html => {
+
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, "text/html");
+
+                        const newBody = doc.getElementById("refundsTableBody");
+
+                        if (newBody) {
+                            tableBody.innerHTML = newBody.innerHTML;
+                        }
+
+                    })
+                    .catch(error => console.error("AJAX Error:", error));
+
+            }, 500);
+
+        });
+    }
+
+});
+</script>
+{% endblock %}

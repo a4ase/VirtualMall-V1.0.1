@@ -1,0 +1,1306 @@
+
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Service Details - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h4 class="mb-1">Service Details</h4>
+            <p class="text-muted mb-0">Complete service information</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'edit_service_page' service.id %}"
+               class="btn btn-primary">
+                <i class="ti ti-edit me-1"></i> Edit Service
+            </a>
+
+            {% if service.added_by_admin %}
+                <a href="{% url 'admin_services_list' %}"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            {% else %}
+                <a href="{% url 'vendor_services_list' %}"
+                   class="btn btn-outline-secondary">
+                    Back
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- STATUS -->
+    <div class="alert
+        {% if service.status == 'active' %}alert-success
+        {% elif service.status == 'inactive' %}alert-secondary
+        {% else %}alert-warning{% endif %}
+        d-flex justify-content-between align-items-center">
+
+        <div>
+            {% if service.status == 'active' %}
+                <i class="ti ti-circle-check me-2"></i>
+                This service is active and visible to customers.
+            {% elif service.status == 'inactive' %}
+                <i class="ti ti-circle-minus me-2"></i>
+                This service is inactive.
+            {% else %}
+                <i class="ti ti-alert-circle me-2"></i>
+                This service is currently unavailable.
+            {% endif %}
+        </div>
+
+        <span class="badge
+            {% if service.status == 'active' %}bg-success
+            {% elif service.status == 'inactive' %}bg-secondary
+            {% else %}bg-warning text-dark{% endif %}">
+            {{ service.get_status_display }}
+        </span>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN -->
+        <div class="col-lg-8">
+
+            <!-- SERVICE OVERVIEW -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>
+                        Service Overview
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="product-identity">
+
+                        <div class="product-cover-wrap">
+                            {% if service.cover_image %}
+                                <img src="{{ service.cover_image.url }}"
+                                     alt="{{ service.name }}"
+                                     class="product-cover-img"
+                                     onclick="openLightbox(this.src)">
+                            {% else %}
+                                <div class="product-cover-placeholder">
+                                    <i class="ti ti-photo-off"></i>
+                                    <span>No Image</span>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="product-identity-info">
+
+                            <span class="product-id-badge">
+                                {{ service.service_id|default:"Service" }}
+                            </span>
+
+                            <h3 class="product-detail-name">
+                                {{ service.name }}
+                            </h3>
+
+                            <p class="product-brand">
+                                <i class="ti ti-category me-1"></i>
+                                {{ service.service_category.name|default:"Uncategorized" }}
+                            </p>
+
+                            <div class="price-row">
+                                <span class="current-price">
+                                    ₹{{ service.price|floatformat:2 }}
+                                </span>
+
+                                {% if service.compare_price and service.compare_price > service.price %}
+                                    <span class="compare-price">
+                                        ₹{{ service.compare_price|floatformat:2 }}
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- BASIC DETAILS -->
+                    <div class="field-grid">
+
+                        <div class="field-item">
+                            <span class="field-label">Service ID</span>
+                            <span class="field-value">
+                                {{ service.service_id|default:"—" }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Category</span>
+                            <span class="field-value">
+                                {{ service.service_category.name|default:"—" }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Slug</span>
+                            <span class="field-value font-mono">
+                                {{ service.slug|default:"—" }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Duration</span>
+                            <span class="field-value">
+                                {{ service.duration }}
+                                {{ service.get_duration_unit_display }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Cancellation Time</span>
+                            <span class="field-value">
+                                {{ service.cancellation_time }}
+                                {{ service.get_cancellation_unit_display }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Created Date</span>
+                            <span class="field-value">
+                                {{ service.created_at|date:"d M Y" }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Last Updated</span>
+                            <span class="field-value">
+                                {{ service.updated_at|date:"d M Y" }}
+                            </span>
+                        </div>
+
+                        <div class="field-item">
+                            <span class="field-label">Service Mode</span>
+                            <span class="field-value">
+                                {{ service.get_service_mode_display|default:"—" }}
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <!-- TAGS -->
+                    {% if tags_list %}
+                        <div class="mt-4">
+                            <div class="section-label mb-2">Service Tags</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for tag in tags_list %}
+                                    <span class="tag-pill">{{ tag }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+            <!-- DESCRIPTION & CUSTOMER REQUIREMENTS -->
+            {% if service.description or service.requirements %}
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-file-description me-2 text-primary"></i>
+                        Description & Requirements
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% if service.description %}
+                        <div class="mb-3">
+                            <h6 class="fw-semibold mb-2">
+                                <i class="ti ti-align-left me-1 text-primary"></i>
+                                Service Description
+                            </h6>
+
+                            <div class="product-description">
+                                {{ service.description|linebreaks }}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if service.description and service.requirements %}
+                        <hr>
+                    {% endif %}
+
+                    {% if service.requirements %}
+                        <div>
+                            <h6 class="fw-semibold mb-2">
+                                <i class="ti ti-list-check me-1 text-primary"></i>
+                                Customer Requirements
+                            </h6>
+
+                            <div class="product-description">
+                                {{ service.requirements|linebreaks }}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endif %}
+            <!-- SERVICE GALLERY -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-photo me-2 text-primary"></i>
+                        Service Gallery
+                    </h5>
+
+                    <span class="text-muted small">
+                        {{ service_images|length }} additional photo(s)
+                    </span>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="media-label mb-2">Cover Photo</div>
+
+                    {% if service.cover_image %}
+                        <div class="gallery-thumb single-cover mb-4"
+                             onclick="openLightbox(this.querySelector('img').src)">
+                            <img src="{{ service.cover_image.url }}" alt="Cover Photo">
+                            <div class="gallery-overlay">
+                                <i class="ti ti-zoom-in"></i>
+                            </div>
+                            <span class="cover-badge">Cover</span>
+                        </div>
+                    {% else %}
+                        <div class="no-media-placeholder mb-4">
+                            <i class="ti ti-photo-off"></i>
+                            <span>No cover photo</span>
+                        </div>
+                    {% endif %}
+
+                    <div class="media-label mb-2">Additional Service Photos</div>
+
+                    {% if service_images %}
+                        <div class="gallery-grid">
+                            {% for img in service_images %}
+                                <div class="gallery-thumb"
+                                     onclick="openLightbox(this.querySelector('img').src)">
+                                    <img src="{{ img.image.url }}"
+                                         alt="Service Photo {{ forloop.counter }}">
+                                    <div class="gallery-overlay">
+                                        <i class="ti ti-zoom-in"></i>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="no-media-placeholder">
+                            <i class="ti ti-photos"></i>
+                            <span>No additional service photos</span>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT COLUMN -->
+        <div class="col-lg-4">
+
+            <!-- SERVICE PROVIDER -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-building-store me-2 text-primary"></i>
+                        Service Provider
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% if service.added_by_admin %}
+
+                        <div class="seller-block admin-seller">
+                            <div class="seller-avatar">
+                                <i class="ti ti-shield-check"></i>
+                            </div>
+
+                            <div>
+                                <div class="seller-name">Virtual Mall Admin</div>
+                                <div class="seller-sub">
+                                    Managed directly by the mall
+                                </div>
+                            </div>
+                        </div>
+
+                    {% elif service.vendor %}
+
+                        <div class="seller-block">
+
+                            <div class="seller-avatar vendor-avatar">
+                                {% if service.vendor.logo %}
+                                    <img src="{{ service.vendor.logo.url }}"
+                                         alt="{{ service.vendor.name }}">
+                                {% else %}
+                                    {{ service.vendor.name|slice:":1"|upper }}
+                                {% endif %}
+                            </div>
+
+                            <div>
+                                <div class="seller-name">
+                                    {{ service.vendor.name }}
+                                </div>
+                                <div class="seller-sub">
+                                    Vendor
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <hr>
+
+                        <div class="info-rows">
+
+                            <div class="info-row">
+                                <span class="info-key">
+                                    <i class="ti ti-mail me-1"></i>Email
+                                </span>
+                                <span class="info-val">
+                                    {{ service.vendor.email|default:"—" }}
+                                </span>
+                            </div>
+
+                            <div class="info-row">
+                                <span class="info-key">
+                                    <i class="ti ti-phone me-1"></i>Phone
+                                </span>
+                                <span class="info-val">
+                                    {{ service.vendor.phone|default:"—" }}
+                                </span>
+                            </div>
+
+                            <div class="info-row">
+                                <span class="info-key">
+                                    <i class="ti ti-map-pin me-1"></i>City
+                                </span>
+                                <span class="info-val">
+                                    {{ service.vendor.city|default:"—" }}
+                                </span>
+                            </div>
+
+                            <div class="info-row">
+                                <span class="info-key">
+                                    <i class="ti ti-credit-card me-1"></i>Plan
+                                </span>
+                                <span class="info-val">
+                                    {{ service.vendor.plan.name|default:"No Plan" }}
+                                </span>
+                            </div>
+
+                        </div>
+
+                        <a href="{% url 'vendor_detail' service.vendor.id %}"
+                           class="btn btn-outline-primary btn-sm w-100 mt-3">
+                            <i class="ti ti-external-link me-1"></i>
+                            View Vendor Profile
+                        </a>
+
+                    {% else %}
+
+                        <p class="text-muted mb-0">
+                            No service provider assigned.
+                        </p>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+            <!-- SERVICE MODE & LOCATION -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-map-pin me-2 text-primary"></i>
+                        Service Mode & Location
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="info-rows">
+
+                        <!-- SERVICE MODE -->
+                        <div class="info-row">
+                            <span class="info-key">Service Mode</span>
+                            <span class="info-val">
+                                <span class="badge bg-primary-subtle text-primary">
+                                    {{ service.get_service_mode_display|default:"—" }}
+                                </span>
+                            </span>
+                        </div>
+
+                        {% if service.service_mode == 'online' %}
+
+                            <div class="location-description">
+                                <i class="ti ti-device-laptop me-2"></i>
+                                This service is provided online. No physical
+                                service location is required.
+                            </div>
+
+                        {% else %}
+
+                            <!-- LOCATION TYPE -->
+                            <div class="info-row">
+                                <span class="info-key">Location Type</span>
+                                <span class="info-val">
+                                    {{ service.get_location_type_display|default:"—" }}
+                                </span>
+                            </div>
+
+                            <!-- CUSTOMER HOME -->
+                            {% if service.location_type == 'customer_home' or service.location_type == 'both' %}
+
+                                <div class="location-section mt-3">
+
+                                    <h6 class="location-section-title">
+                                        <i class="ti ti-home me-2"></i>
+                                        Customer Home Service
+                                    </h6>
+
+                                    <div class="info-row">
+                                        <span class="info-key">Home Service</span>
+                                        <span class="info-val">
+                                            <span class="badge bg-success-subtle text-success">
+                                                Available
+                                            </span>
+                                        </span>
+                                    </div>
+
+                                    {% if service.location_scope %}
+                                        <div class="info-row">
+                                            <span class="info-key">Home Service Area Type</span>
+                                            <span class="info-val">
+                                                {% if service.location_scope == 'city' %}
+                                                    City
+                                                {% elif service.location_scope == 'district' %}
+                                                    District
+                                                {% elif service.location_scope == 'state' %}
+                                                    State
+                                                {% elif service.location_scope == 'specific' %}
+                                                    Specific Area
+                                                {% else %}
+                                                    {{ service.location_scope|title }}
+                                                {% endif %}
+                                            </span>
+                                        </div>
+                                    {% endif %}
+
+                                    {% if service.service_radius %}
+                                        <div class="info-row">
+                                            <span class="info-key">Home Service Radius</span>
+                                            <span class="info-val">
+                                                {{ service.service_radius|floatformat:"-2" }} KM
+                                            </span>
+                                        </div>
+                                    {% endif %}
+
+                                </div>
+
+                            {% endif %}
+
+
+                            <!-- SERVICE PROVIDER LOCATIONS -->
+                            {% if service.location_type == 'vendor_shop' or service.location_type == 'both' %}
+
+                                <div class="location-section mt-3">
+
+                                    <h6 class="location-section-title">
+                                        <i class="ti ti-map-pin me-2"></i>
+                                        Service Provider Locations
+                                    </h6>
+
+                                    <div class="locations-list">
+
+                                        {% for location in service_locations %}
+                                            <span class="tag-pill">
+                                                <i class="ti ti-map-pin me-1"></i>
+                                                {{ location.location_name }}
+                                            </span>
+                                        {% empty %}
+                                            {% if service.service_location %}
+                                                <span class="tag-pill">
+                                                    {{ service.service_location }}
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">
+                                                    No provider locations added.
+                                                </span>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                    </div>
+                                </div>
+
+                            {% endif %}
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+            <!-- SERVICE AVAILABILITY -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-calendar-time me-2 text-primary"></i>
+                        Service Availability
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+                        <div class="info-key mb-2">Available Days</div>
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            {% if service.availability_type == 'all' %}
+                                <span class="tag-pill">All Days</span>
+
+                            {% elif service.availability_type == 'weekdays' %}
+                                <span class="tag-pill">Weekdays</span>
+
+                            {% elif service.availability_type == 'weekend' %}
+                                <span class="tag-pill">Weekend</span>
+
+                            {% elif service.availability_type == 'custom' %}
+                                {% for day in service.available_days %}
+                                    <span class="tag-pill">{{ day|title }}</span>
+                                {% empty %}
+                                    <span class="text-muted">No days selected</span>
+                                {% endfor %}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="info-rows">
+
+                        <div class="info-row">
+                            <span class="info-key">
+                                <i class="ti ti-clock me-1"></i>Start Time
+                            </span>
+                            <span class="info-val">
+                                {{ service.start_time|default:"—" }}
+                            </span>
+                        </div>
+
+                        <div class="info-row">
+                            <span class="info-key">
+                                <i class="ti ti-clock me-1"></i>End Time
+                            </span>
+                            <span class="info-val">
+                                {{ service.end_time|default:"—" }}
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- SERVICE PACKAGES -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-package me-2 text-primary"></i>
+                        Service Packages
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    {% for package in packages %}
+
+                        <div class="service-package-item mb-3">
+
+                            <div class="service-package-header">
+
+                                <div class="service-package-title">
+                                    <strong>{{ package.package_name }}</strong>
+
+                                    <div class="service-package-unit">
+                                        {{ package.pricing_unit }}
+                                    </div>
+                                </div>
+
+                                <div class="service-package-price">
+                                    ₹{{ package.amount|floatformat:2 }}
+                                </div>
+
+                            </div>
+
+                            <div class="service-package-points">
+
+                                {% for point in package.points.all %}
+                                    <div class="service-package-point">
+                                        <i class="ti ti-circle-check"></i>
+                                        <span>{{ point.point }}</span>
+                                    </div>
+                                {% empty %}
+                                    <p class="text-muted small mb-0">
+                                        No package points added.
+                                    </p>
+                                {% endfor %}
+
+                            </div>
+
+                        </div>
+
+                    {% empty %}
+
+                        <div class="text-center py-4">
+                            <i class="ti ti-package-off fs-2 text-muted"></i>
+                            <p class="text-muted mb-0 mt-2">
+                                No packages available.
+                            </p>
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+
+
+            <!-- QUICK ACTIONS -->
+            <div class="card detail-card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-bolt me-2 text-primary"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+
+                <div class="card-body d-flex flex-column gap-2">
+
+                    <a href="{% url 'edit_service_page' service.pk %}"
+                       class="btn btn-primary w-100">
+                        <i class="ti ti-edit me-2"></i>
+                        Edit Service
+                    </a>
+
+                    <button type="button"
+                            class="btn btn-outline-danger w-100"
+                            onclick="confirmDelete(
+                                {{ service.pk }},
+                                '{{ service.name|escapejs }}'
+                            )">
+                        <i class="ti ti-trash me-2"></i>
+                        Delete Service
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- IMAGE LIGHTBOX -->
+<div class="modal fade" id="lightboxModal" tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-0">
+
+            <div class="modal-header border-0 pb-0">
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center p-2">
+                <img src=""
+                     id="lightbox-img"
+                     class="img-fluid rounded"
+                     style="max-height:70vh; object-fit:contain;">
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- DELETE CONFIRMATION -->
+<div class="modal fade" id="deleteModal" tabindex="-1"
+     aria-labelledby="deleteModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title text-danger" id="deleteModalLabel">
+                    <i class="ti ti-alert-triangle me-2"></i>
+                    Delete Service
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Are you sure you want to delete
+                <strong id="delete-service-name"></strong>?
+
+                <p class="text-muted small mb-0 mt-2">
+                    This action cannot be undone.
+                </p>
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form id="delete-form" method="POST">
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        Yes, Delete
+                    </button>
+                </form>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<style>
+
+/* GENERAL */
+.detail-card {
+    border: 1px solid #f0f0f0;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.04);
+}
+
+.detail-card .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border-bottom: 1px solid #f0f0f0;
+    padding: 14px 18px;
+    border-radius: 12px 12px 0 0;
+}
+
+.card-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.section-label,
+.media-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+/* SERVICE IDENTITY */
+.product-identity {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.product-cover-wrap {
+    flex-shrink: 0;
+    width: 150px;
+    height: 150px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #f0f0f0;
+    background: #f9f9f9;
+}
+
+.product-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: zoom-in;
+}
+
+.product-cover-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #b0b7c3;
+    font-size: 12px;
+    gap: 6px;
+}
+
+.product-cover-placeholder i {
+    font-size: 30px;
+}
+
+.product-identity-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.product-id-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ff9f43;
+    background: #fff8f0;
+    border: 1px solid #ffd9a0;
+    border-radius: 6px;
+    padding: 2px 10px;
+    margin-bottom: 8px;
+}
+
+.product-detail-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a2e;
+    margin-bottom: 4px;
+}
+
+.product-brand {
+    font-size: 13px;
+    color: #6c757d;
+    margin-bottom: 8px;
+}
+
+.price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.current-price {
+    font-size: 22px;
+    font-weight: 800;
+    color: #ff9f43;
+}
+
+.compare-price {
+    font-size: 14px;
+    color: #adb5bd;
+    text-decoration: line-through;
+}
+
+/* FIELD GRID */
+.field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid #f0f0f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.field-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 11px 14px;
+    border-bottom: 1px solid #f5f5f5;
+    border-right: 1px solid #f5f5f5;
+}
+
+.field-item:nth-child(even) {
+    border-right: none;
+}
+
+.field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+
+.field-value {
+    font-size: 13px;
+    color: #333;
+    font-weight: 500;
+    word-break: break-word;
+}
+
+.font-mono {
+    font-family: monospace;
+    font-size: 12px;
+    word-break: break-all;
+}
+
+/* DESCRIPTION */
+.product-description {
+    font-size: 14px;
+    color: #555;
+    line-height: 1.8;
+}
+
+.product-description p:last-child {
+    margin-bottom: 0;
+}
+
+/* TAGS */
+.tag-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: #f1f3f5;
+    color: #495057;
+    font-weight: 500;
+}
+
+/* LOCATION */
+.info-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+}
+
+.info-key {
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.info-val {
+    font-weight: 500;
+    color: #333;
+    text-align: right;
+    max-width: 65%;
+    word-break: break-word;
+}
+
+.location-section {
+    padding: 14px;
+    border: 1px solid #f0f0f0;
+    border-radius: 10px;
+    background: #fafbfc;
+}
+
+.location-section-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: #333;
+}
+
+.location-description {
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 13px;
+}
+
+.locations-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* PROVIDER */
+.seller-block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.seller-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.vendor-avatar {
+    overflow: hidden;
+    background: #ff9f43;
+    color: #fff;
+    font-weight: 700;
+}
+
+.vendor-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.seller-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1a1a2e;
+}
+
+.seller-sub {
+    font-size: 12px;
+    color: #6c757d;
+}
+
+/* GALLERY */
+.gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 8px;
+}
+
+.gallery-thumb {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 1;
+    cursor: zoom-in;
+    border: 1px solid #f0f0f0;
+}
+
+.single-cover {
+    width: 100%;
+    max-width: 180px;
+}
+
+.gallery-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gallery-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity .2s;
+    color: #fff;
+    font-size: 20px;
+}
+
+.gallery-thumb:hover .gallery-overlay {
+    opacity: 1;
+}
+
+.cover-badge {
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
+    background: #ff9f43;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.no-media-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 90px;
+    border: 2px dashed #e0e0e0;
+    border-radius: 8px;
+    color: #c0c7d0;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.no-media-placeholder i {
+    font-size: 24px;
+}
+
+/* AVAILABILITY */
+.availability-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* PACKAGES */
+.service-package-item {
+    background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.service-package-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.service-package-title {
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.service-package-unit {
+    color: var(--bs-secondary-color);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.service-package-price {
+    color: var(--bs-success);
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.service-package-points {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.service-package-point {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.service-package-point i {
+    color: var(--bs-success);
+    font-size: 17px;
+    flex-shrink: 0;
+}
+
+/* RESPONSIVE */
+@media (max-width: 576px) {
+
+    .product-identity {
+        flex-direction: column;
+    }
+
+    .product-cover-wrap {
+        width: 100%;
+        height: 180px;
+    }
+
+    .field-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .field-item {
+        border-right: none;
+    }
+
+    .info-row {
+        flex-wrap: wrap;
+    }
+
+    .info-val {
+        max-width: 100%;
+        text-align: left;
+    }
+
+    .service-package-header {
+        flex-wrap: wrap;
+    }
+}
+
+</style>
+
+
+<script>
+
+// IMAGE LIGHTBOX
+function openLightbox(url) {
+
+    const image = document.getElementById('lightbox-img');
+    const modalElement = document.getElementById('lightboxModal');
+
+    image.src = url;
+
+    bootstrap.Modal.getOrCreateInstance(modalElement).show();
+}
+
+
+// DELETE CONFIRMATION
+function confirmDelete(pk, name) {
+
+    document.getElementById('delete-service-name').textContent = name;
+
+    document.getElementById('delete-form').action =
+        `/web/services/${pk}/delete/`;
+
+    bootstrap.Modal.getOrCreateInstance(
+        document.getElementById('deleteModal')
+    ).show();
+}
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,451 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+{% block title %}Vendor Wallets{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+:root {
+    --brand:       #3056d3;
+    --brand-light: #e8f0fe;
+    --brand-soft:  #f0f4ff;
+    --success:     #17b26a;
+    --success-bg:  #ecfdf3;
+    --danger:      #f04438;
+    --danger-bg:   #fff1f3;
+    --warning:     #f79009;
+    --text-main:   #111827;
+    --text-muted:  #6b7280;
+    --border:      #e5e7eb;
+    --radius:      12px;
+    --shadow:      0 2px 8px rgba(0,0,0,.07),0 8px 24px rgba(48,86,211,.06);
+}
+
+.wl-stat-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+.wl-stat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+}
+.wl-stat-val  { font-size: 1.3rem; font-weight: 800; color: var(--text-main); line-height: 1; }
+.wl-stat-lbl  { font-size: .72rem; font-weight: 700; text-transform: uppercase;
+                letter-spacing: .5px; color: var(--text-muted); margin-top: 4px; }
+
+.wl-table-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-top: 20px;
+}
+.wl-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.wl-table thead tr { background: var(--brand-soft); }
+.wl-table th {
+    padding: 11px 16px;
+    font-size: .68rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--text-muted); text-align: left;
+}
+.wl-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); }
+.wl-table tr:last-child td { border-bottom: none; }
+.wl-table tr:hover td { background: #fafbff; }
+
+.wl-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: .71rem; font-weight: 700; border: 1px solid transparent;
+}
+.wl-badge-success { background: var(--success-bg); color: var(--success); border-color: #bbf7d0; }
+.wl-badge-danger  { background: var(--danger-bg);  color: var(--danger);  border-color: #fecdd3; }
+.wl-badge-warning { background: #fff7ed; color: var(--warning); border-color: #fed7aa; }
+.wl-badge-info    { background: var(--brand-light); color: var(--brand); border-color: #c7d7fe; }
+.wl-badge-gray    { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; }
+</style>
+
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-title">
+        <h4>Vendor Wallets</h4>
+        <h6>Manage vendor earnings, balances & payout requests</h6>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:4px;">
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:#ecfdf3;">
+            <i class="bi bi-graph-up-arrow" style="color:var(--success);"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_earned|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Total Earned</div>
+        </div>
+    </div>
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--brand-light);">
+            <i class="bi bi-wallet2" style="color:var(--brand);"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_available|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Available Balance</div>
+        </div>
+    </div>
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:#fff7ed;">
+            <i class="bi bi-hourglass-split" style="color:var(--warning);"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_pending|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Pending Payouts</div>
+        </div>
+    </div>
+    <div class="wl-stat-card">
+        <div class="wl-stat-icon" style="background:var(--danger-bg);">
+            <i class="bi bi-send-check" style="color:var(--danger);"></i>
+        </div>
+        <div>
+            <div class="wl-stat-val">₹{{ total_withdrawn|floatformat:2 }}</div>
+            <div class="wl-stat-lbl">Total Withdrawn</div>
+        </div>
+    </div>
+</div>
+
+<!-- Search + Pending badge -->
+<div class="wl-table-card">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);
+                display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-weight:700;font-size:.9rem;color:var(--text-main);">All Vendors</span>
+            {% if pending_requests %}
+            <span class="wl-badge wl-badge-warning">
+                <i class="bi bi-clock"></i> {{ pending_requests }} Pending Request{{ pending_requests|pluralize }}
+            </span>
+            {% endif %}
+        </div>
+        <form method="GET" style="display:flex;gap:8px;">
+            <input type="text" name="search" value="{{ search }}" placeholder="Search vendor…"
+                   style="padding:7px 14px;border:1px solid var(--border);border-radius:8px;
+                          font-size:.84rem;outline:none;width:220px;">
+            <button type="submit"
+                    style="padding:7px 16px;background:var(--brand);color:#fff;border:none;
+                           border-radius:8px;font-size:.84rem;font-weight:600;cursor:pointer;">
+                Search
+            </button>
+        </form>
+    </div>
+<div style="overflow-x:auto;">
+    <table class="wl-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Vendor</th>
+                <th>Plan</th>
+                <th>Commission %</th>
+                <th>Total Earnings</th>
+                <th>Total Commission</th>
+                <th>Total Paid</th>
+                <th>Pending Settlement</th>
+                <th>Available Balance</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for vendor in vendors %}
+            {% with w=vendor.wallet %}
+            <tr>
+
+                <!-- SERIAL NUMBER -->
+                <td style="color:var(--text-muted);font-size:.78rem;">
+                    {{ forloop.counter }}
+                </td>
+
+                <!-- VENDOR DETAILS -->
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px;">
+
+                        {% if vendor.logo %}
+                            <img src="{{ vendor.logo.url }}" alt=""
+                                 style="width:36px;height:36px;border-radius:50%;
+                                        object-fit:cover;border:2px solid var(--brand-light);">
+                        {% else %}
+                            <div style="width:36px;height:36px;border-radius:50%;
+                                        background:var(--brand-light);display:flex;
+                                        align-items:center;justify-content:center;
+                                        font-size:.75rem;font-weight:800;color:var(--brand);">
+                                {{ vendor.name|slice:":2"|upper }}
+                            </div>
+                        {% endif %}
+
+                        <div>
+                            <div style="font-weight:700;font-size:.85rem;color:var(--text-main);">
+                                {{ vendor.name }}
+                            </div>
+                            <div style="font-size:.72rem;color:var(--text-muted);">
+                                {{ vendor.email }}
+                            </div>
+                        </div>
+
+                    </div>
+                </td>
+
+                <!-- PLAN -->
+                <td>
+                    {% if vendor.plan %}
+                        <span class="wl-badge wl-badge-info">
+                            <i class="bi bi-box-seam"></i>
+                            {{ vendor.plan.name }}
+                        </span>
+                    {% else %}
+                        <span class="wl-badge wl-badge-gray">No Plan</span>
+                    {% endif %}
+                </td>
+
+                <!-- COMMISSION PERCENTAGE -->
+                <td style="font-weight:700;color:var(--text-main);">
+                    {% if vendor.plan %}
+                        {{ vendor.plan.commission_rate }}%
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+
+                <!-- TOTAL EARNINGS -->
+                <td style="font-weight:700;color:var(--success);white-space:nowrap;">
+                    ₹{% if w %}{{ w.total_earned|floatformat:2 }}{% else %}0.00{% endif %}
+                </td>
+
+                <!-- TOTAL COMMISSION -->
+                <td style="font-weight:600;color:var(--danger);white-space:nowrap;">
+                    ₹{% if w %}{{ w.total_commission|floatformat:2 }}{% else %}0.00{% endif %}
+                </td>
+
+                <!-- TOTAL PAID -->
+                <td style="font-weight:600;color:var(--text-main);white-space:nowrap;">
+                    ₹{% if w %}{{ w.total_withdrawn|floatformat:2 }}{% else %}0.00{% endif %}
+                </td>
+
+                <!-- PENDING SETTLEMENT -->
+                <td style="white-space:nowrap;">
+                    {% if w and w.pending_payout > 0 %}
+                        <span style="font-weight:700;color:var(--warning);">
+                            ₹{{ w.pending_payout|floatformat:2 }}
+                        </span>
+                    {% else %}
+                        <span style="color:var(--text-muted);">₹0.00</span>
+                    {% endif %}
+                </td>
+
+                <!-- AVAILABLE BALANCE -->
+                <td style="white-space:nowrap;">
+                    {% if w %}
+                        <span style="font-weight:800;
+                            color:{% if w.available_balance > 0 %}var(--brand){% else %}var(--text-muted){% endif %};">
+                            ₹{{ w.available_balance|floatformat:2 }}
+                        </span>
+                    {% else %}
+                        <span style="color:var(--text-muted);">₹0.00</span>
+                    {% endif %}
+                </td>
+
+                <!-- VENDOR STATUS -->
+                <td>
+                    {% if vendor.is_active %}
+                        <span class="wl-badge wl-badge-success">
+                            <i class="bi bi-circle-fill" style="font-size:.4rem;"></i>
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="wl-badge wl-badge-danger">
+                            <i class="bi bi-circle-fill" style="font-size:.4rem;"></i>
+                            Inactive
+                        </span>
+                    {% endif %}
+                </td>
+
+                <!-- ACTION -->
+                <td>
+                    <a href="{% url 'vendor_wallet_detail' vendor.id %}"
+                       style="display:inline-flex;align-items:center;gap:5px;
+                              padding:6px 14px;border-radius:8px;font-size:.78rem;
+                              font-weight:700;background:var(--brand-soft);
+                              color:var(--brand);border:1px solid var(--brand-light);
+                              text-decoration:none;white-space:nowrap;">
+                        <i class="bi bi-eye"></i>
+                        View Wallet
+                    </a>
+                </td>
+
+            </tr>
+            {% endwith %}
+
+            {% empty %}
+            <tr>
+                <td colspan="11"
+                    style="text-align:center;padding:40px;
+                           color:var(--text-muted);font-size:.88rem;">
+                    <i class="bi bi-wallet2"
+                       style="font-size:2rem;display:block;
+                              margin-bottom:8px;opacity:.3;"></i>
+                    No vendors found.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+    <!-- <div style="overflow-x:auto;">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Vendor</th>
+                    <th>Plan</th>
+                    <th>Commission</th>
+                    <th>Total Earned</th>
+                    <th>Withdrawn</th>
+                    <th>Pending</th>
+                    <th>Available</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vendor in vendors %}
+                {% with w=vendor.wallet %}
+                <tr>
+                    <td style="color:var(--text-muted);font-size:.78rem;">{{ forloop.counter }}</td>
+
+
+                    <td>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            {% if vendor.logo %}
+                                <img src="{{ vendor.logo.url }}" alt=""
+                                     style="width:34px;height:34px;border-radius:50%;
+                                            object-fit:cover;border:2px solid var(--brand-light);">
+                            {% else %}
+                                <div style="width:34px;height:34px;border-radius:50%;
+                                            background:var(--brand-light);display:flex;
+                                            align-items:center;justify-content:center;
+                                            font-size:.75rem;font-weight:800;color:var(--brand);">
+                                    {{ vendor.name|slice:":2"|upper }}
+                                </div>
+                            {% endif %}
+                            <div>
+                                <div style="font-weight:700;font-size:.85rem;color:var(--text-main);">
+                                    {{ vendor.name }}
+                                </div>
+                                <div style="font-size:.72rem;color:var(--text-muted);">
+                                    {{ vendor.email }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+                        {% if vendor.plan %}
+                            <span class="wl-badge wl-badge-info">
+                                <i class="bi bi-box-seam"></i> {{ vendor.plan.name }}
+                            </span>
+                        {% else %}
+                            <span class="wl-badge wl-badge-gray">No Plan</span>
+                        {% endif %}
+                    </td>
+
+                    <td style="font-weight:600;color:var(--text-main);">
+                        {% if vendor.plan %}{{ vendor.plan.commission_rate }}%{% else %}—{% endif %}
+                    </td>
+
+                    <td style="font-weight:700;color:var(--success);">
+                        ₹{% if w %}{{ w.total_earned|floatformat:2 }}{% else %}0.00{% endif %}
+                    </td>
+
+                    <td style="font-weight:600;color:var(--text-main);">
+                        ₹{% if w %}{{ w.total_withdrawn|floatformat:2 }}{% else %}0.00{% endif %}
+                    </td>
+
+                    <td>
+                        {% if w and w.pending_payout > 0 %}
+                            <span style="font-weight:700;color:var(--warning);">
+                                ₹{{ w.pending_payout|floatformat:2 }}
+                            </span>
+                        {% else %}
+                            <span style="color:var(--text-muted);">₹0.00</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if w %}
+                            <span style="font-weight:800;
+                                color:{% if w.available_balance > 0 %}var(--brand){% else %}var(--text-muted){% endif %};">
+                                ₹{{ w.available_balance|floatformat:2 }}
+                            </span>
+                        {% else %}
+                            <span style="color:var(--text-muted);">₹0.00</span>
+                        {% endif %}
+                    </td>
+
+
+                    <td>
+                        {% if vendor.is_active %}
+                            <span class="wl-badge wl-badge-success">
+                                <i class="bi bi-circle-fill" style="font-size:.4rem;"></i> Active
+                            </span>
+                        {% else %}
+                            <span class="wl-badge wl-badge-danger">
+                                <i class="bi bi-circle-fill" style="font-size:.4rem;"></i> Inactive
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'vendor_wallet_detail' vendor.id %}"
+                           style="display:inline-flex;align-items:center;gap:5px;
+                                  padding:6px 14px;border-radius:8px;font-size:.78rem;
+                                  font-weight:700;background:var(--brand-soft);
+                                  color:var(--brand);border:1px solid var(--brand-light);
+                                  text-decoration:none;white-space:nowrap;">
+                            <i class="bi bi-eye"></i> View Wallet
+                        </a>
+                    </td>
+                </tr>
+                {% endwith %}
+                {% empty %}
+                <tr>
+                    <td colspan="10" style="text-align:center;padding:40px;
+                                            color:var(--text-muted);font-size:.88rem;">
+                        <i class="bi bi-wallet2" style="font-size:2rem;display:block;
+                                                         margin-bottom:8px;opacity:.3;"></i>
+                        No vendors found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div> -->
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3000, timerProgressBar: true,
+});
+{% if messages %}{% for message in messages %}
+Toast.fire({
+    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+    title: '{{ message|escapejs }}'
+});
+{% endfor %}{% endif %}
+</script>
+{% endblock %}

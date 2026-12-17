@@ -1,0 +1,39 @@
+
+{% extends 'base.html' %}
+
+{% block content %}
+
+<div class="rts-section-gap">
+    <div class="container text-center">
+
+        <div class="mb--30">
+            <i class="fa fa-check-circle"
+               style="font-size: 70px; color: #629D23;"></i>
+        </div>
+
+        <h2>Thank You! Your Order Has Been Placed.</h2>
+
+        <p>Your order was successfully placed.</p>
+
+        <h4>Order ID: {{ order.order_id }}</h4>
+
+        <p>Order Number: {{ order.order_number }}</p>
+
+        <p>
+            Payment Method:
+            {{ order.get_payment_method_display }}
+        </p>
+
+        <p>
+            Order Status:
+            {{ order.get_order_status_display }}
+        </p>
+
+        <a href="{% url 'index' %}" class="rts-btn btn-primary">
+            Continue Shopping
+        </a>
+
+    </div>
+</div>
+
+{% endblock %}

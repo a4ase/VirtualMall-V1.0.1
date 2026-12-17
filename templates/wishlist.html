@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- CART BREADCRUMB START -->
+
+<div class="rts-navigation-area-breadcrumb bg_light-1">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+                    <a href="{% url 'index' %}">Home</a>
+                    <i class="fa-regular fa-chevron-right"></i>
+                    <a href="{% url 'wishlist' %}">Wishlist</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- CART BREADCRUMB END -->
+    <!-- rts navigation bar area end -->
+    <div class="section-seperator">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+<!-- rts cart area start -->
+    <div class="rts-cart-area rts-section-gap bg_light-1">
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-12">
+                    <div class="rts-cart-list-area wishlist">
+                        <div class="single-cart-area-list head">
+                            <div class="product-main">
+                                <P>Products</P>
+                            </div>
+                            <div class="price">
+                                <p>Price</p>
+                            </div>
+                            <div class="quantity">
+                                <p>Quantity</p>
+                            </div>
+                            <div class="subtotal">
+                                <p>SubTotal</p>
+                            </div>
+                            <div class="button-area">
+
+                            </div>
+                        </div>
+                        {% for product in wishlist_products %}
+
+                        <div class="single-cart-area-list main item-parent"
+                            id="wishlist-product-{{ product.id }}">
+
+                            <div class="product-main-cart">
+                                <!-- REMOVE -->
+                                <button type="button"
+                                        class="close wishlist-remove-btn close section-activation"
+                                        data-item-type="product"
+                                        data-item-id="{{ product.id }}">
+
+                                    <i class="fa-regular fa-x"></i>
+
+                                </button>
+
+                                <!-- IMAGE -->
+<div class="thumbnail">
+
+    <a href="{% url 'product_detail' product.slug %}">
+
+        {% if product.cover_image %}
+            <img src="{{ product.cover_image.url }}"
+                 alt="{{ product.name }}">
+        {% else %}
+            <img src="{% static 'landing/images/02.png' %}"
+                 alt="{{ product.name }}">
+        {% endif %}
+
+    </a>
+
+</div>
+
+                                <!-- PRODUCT INFORMATION -->
+                                <div class="information">
+
+                                    <h6 class="title">
+                                        {{ product.name }}
+                                    </h6>
+
+                                    <span>SKU: {{ product.sku|default:product.product_id }}</span>
+
+                                </div>
+
+                            </div>
+                            <!-- PRICE -->
+                            <div class="price">
+                                <p>₹{{ product.price|floatformat:2 }}</p>
+                            </div>
+
+                            <!-- QUANTITY -->
+
+                            <div class="quantity">
+                                <div class="quantity-edit product-quantity-edit">
+
+                                    <input type="text"
+                                class="input product-quantity"
+                                value="1"
+                                data-price="{{ product.price }}"
+                                data-stock="{{ product.stock }}">
+
+                                    <div class="button-wrapper-action">
+
+                                        <button type="button" class="button product-minus">
+                                            <i class="fa-regular fa-chevron-down"></i>
+                                        </button>
+
+                                        <button type="button" class="button plus product-plus">
+                                            +<i class="fa-regular fa-chevron-up"></i>
+                                        </button>
+
+                                    </div>
+
+                                </div>
+                            </div>
+                            <!-- SUBTOTAL -->
+<div class="subtotal">
+    <p class="product-subtotal">
+        ₹{{ product.price|floatformat:2 }}
+    </p>
+</div>
+                            <!-- ADD TO CART -->
+<div class="button-area">
+
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+       data-product-id="{{ product.id }}">
+
+        <div class="btn-text">
+            Add To Cart
+        </div>
+
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+
+    </a>
+
+</div>
+
+                        </div>
+
+                        {% empty %}
+
+                        <p class="text-center">No products in wishlist.</p>
+
+                        {% endfor %}
+                        
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts cart area end -->
+
+<!-- rts cart area start -->
+    <div class="rts-cart-area rts-section-gap bg_light-1">
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-12">
+                    <div class="rts-cart-list-area wishlist">
+                        <!-- SERVICE WISHLIST HEADER -->
+                        <div class="single-cart-area-list head">
+
+                            <div class="product-main">
+                                <p>Services</p>
+                            </div>
+
+                            <div class="price">
+                                <p>Price</p>
+                            </div>
+
+                            <div class="quantity">
+                                <p>Duration</p>
+                            </div>
+
+                            <div class="subtotal">
+                                <p>SubTotal</p>
+                            </div>
+
+                            <div class="button-area"></div>
+
+                        </div>
+
+
+                        <!-- DYNAMIC SERVICES -->
+                        {% for service in wishlist_services %}
+
+                        <div class="single-cart-area-list main item-parent"
+                            id="wishlist-service-{{ service.id }}">
+
+                            <!-- SERVICE DETAILS -->
+                            <div class="product-main-cart">
+
+                                <!-- REMOVE -->
+                                <button type="button"
+                                        class="close wishlist-remove-btn"
+                                        data-item-type="service"
+                                        data-item-id="{{ service.id }}"
+                                        title="Remove from Wishlist">
+
+                                    <i class="fa-regular fa-x"></i>
+
+                                </button>
+
+                                <!-- IMAGE -->
+                                <div class="thumbnail">
+
+                                    {% if service.cover_image %}
+                                        <img src="{{ service.cover_image.url }}"
+                                            alt="{{ service.name }}">
+                                    {% else %}
+                                        <img src="{% static 'landing/images/02.png' %}"
+                                            alt="{{ service.name }}">
+                                    {% endif %}
+
+                                </div>
+
+                                <!-- SERVICE INFORMATION -->
+                                <div class="information">
+
+                                    <h6 class="title">
+                                        {{ service.name }}
+                                    </h6>
+
+                                    <span>Service ID: {{ service.service_id }}</span>
+
+                                </div>
+
+                            </div>
+
+                            <!-- PRICE -->
+                            <div class="price">
+                                <p>₹{{ service.price|floatformat:2 }}</p>
+                            </div>
+
+                            <!-- DURATION -->
+                            <div class="quantity">
+
+                                <div class="quantity-edit">
+
+                                    <input type="text"
+                                        class="input"
+                                        value="{{ service.duration }} {{ service.get_duration_unit_display|default:service.duration_unit }}"
+                                        readonly>
+
+                                </div>
+
+                            </div>
+
+                            <!-- SUBTOTAL -->
+                            <div class="subtotal">
+                                <p>₹{{ service.price|floatformat:2 }}</p>
+                            </div>
+
+                            <!-- VIEW SERVICE -->
+                            <div class="button-area">
+
+                                <a href="{% url 'service_detail' service.slug %}"
+                                class="rts-btn btn-primary radious-sm with-icon">
+                                                    <div class="btn-text">Book Now</div>
+
+                                                    <div class="arrow-icon">
+                                                        <i class="fa-regular fa-calendar-check"></i>
+                                                    </div>
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                        {% empty %}
+
+                        <p class="text-center">No services in wishlist.</p>
+
+                        {% endfor %}
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts cart area end -->
+{% endblock %}

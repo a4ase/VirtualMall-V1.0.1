@@ -1,0 +1,706 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+    <!-- Start Dashboard Content -->
+    {% comment %} <div class="row">
+        <!-- Left Column: 5 columns -->
+        <div class="col-xxl-5">
+            <div class="row">
+                <!-- Subscription Alert -->
+                {% if vendor.is_subscription_expired %}
+                <div class="col-12">
+                    <div class="alert alert-danger text-truncate mb-3" role="alert">
+                        Your subscription expired on {{ vendor.subscription_expiry }}. <a href="#" class="alert-link">Renew now</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Card 1: Total Orders -->
+                <div class="col-6 col-xxl-3">
+                    <div class="card overflow-hidden">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="avatar-md bg-soft-primary rounded">
+                                        <iconify-icon icon="solar:cart-5-bold-duotone" class="avatar-title fs-32 text-primary"></iconify-icon>
+                                    </div>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <p class="text-muted mb-0 text-truncate">Total Orders</p>
+                                    <h3 class="text-dark mt-1 mb-0">{{ total_orders|default:0 }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer py-2 bg-light bg-opacity-50">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="{% if orders_growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        <i class="bx {% if orders_growth >= 0 %}bxs-up-arrow{% else %}bxs-down-arrow{% endif %} fs-12"></i>
+                                        {{ orders_growth|default:0 }}%
+                                    </span>
+                                    <span class="text-muted ms-1 fs-12">Last Month</span>
+                                </div>
+                                <a href="{% url 'vendor_orderss' %}" class="text-reset fw-semibold fs-12">View More</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: This Month Orders -->
+                <div class="col-6 col-xxl-3">
+                    <div class="card overflow-hidden">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="avatar-md bg-soft-primary rounded">
+                                        <i class="bx bx-award avatar-title fs-24 text-primary"></i>
+                                    </div>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <p class="text-muted mb-0 text-truncate">Month Orders</p>
+                                    <h3 class="text-dark mt-1 mb-0">{{ monthly_orders|default:0 }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer py-2 bg-light bg-opacity-50">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-success">
+                                        <i class="bx bxs-up-arrow fs-12"></i> {{ orders_growth|default:0 }}%
+                                    </span>
+                                    <span class="text-muted ms-1 fs-12">vs Last Month</span>
+                                </div>
+                                <a href="{% url 'vendor_orderss' %}" class="text-reset fw-semibold fs-12">View More</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Total Products -->
+                <div class="col-6 col-xxl-3">
+                    <div class="card overflow-hidden">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="avatar-md bg-soft-primary rounded">
+                                        <i class="bx bxs-backpack avatar-title fs-24 text-primary"></i>
+                                    </div>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <p class="text-muted mb-0 text-truncate">Products</p>
+                                    <h3 class="text-dark mt-1 mb-0">{{ total_products|default:0 }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer py-2 bg-light bg-opacity-50">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="text-danger">
+                                        <i class="bx bxs-down-arrow fs-12"></i> {{ out_of_stock|default:0 }}
+                                    </span>
+                                    <span class="text-muted ms-1 fs-12">Out of Stock</span>
+                                </div>
+                                <a href="{% url 'vendor_products' %}" class="text-reset fw-semibold fs-12">View More</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Total Revenue -->
+                <div class="col-6 col-xxl-3">
+                    <div class="card overflow-hidden">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="avatar-md bg-soft-primary rounded">
+                                        <i class="bx bx-dollar-circle avatar-title text-primary fs-24"></i>
+                                    </div>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <p class="text-muted mb-0 text-truncate">Total Revenue</p>
+                                    <h3 class="text-dark mt-1 mb-0">₹{{ total_revenue|default:0|floatformat:0 }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer py-2 bg-light bg-opacity-50">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <span class="{% if revenue_growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                        <i class="bx {% if revenue_growth >= 0 %}bxs-up-arrow{% else %}bxs-down-arrow{% endif %} fs-12"></i>
+                                        {{ revenue_growth|default:0 }}%
+                                    </span>
+                                    <span class="text-muted ms-1 fs-12">Last Month</span>
+                                </div>
+                                <a href="{% url 'vendor_sales_report' %}" class="text-reset fw-semibold fs-12">View More</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Performance Chart (7 columns) -->
+        <div class="col-xxl-7">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Sales Performance</h4>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-light">ALL</button>
+                            <button type="button" class="btn btn-sm btn-outline-light">1M</button>
+                            <button type="button" class="btn btn-sm btn-outline-light">6M</button>
+                            <button type="button" class="btn btn-sm btn-outline-light active">1Y</button>
+                        </div>
+                    </div>
+                    <div dir="ltr">
+                        <div id="dash-performance-chart" class="apex-charts"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> {% endcomment %}
+
+<div class="row g-3">
+
+    {% if vendor.is_subscription_expired %}
+    <div class="col-12">
+        <div class="alert alert-danger text-truncate mb-0" role="alert">
+            Your subscription expired on {{ vendor.subscription_expiry }}.
+            <a href="#" class="alert-link">Renew now</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Card 1: Total Orders -->
+    <div class="col-6 col-xxl-3">
+        <div class="card overflow-hidden h-100 mb-0">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="avatar-md bg-soft-primary rounded">
+                            <iconify-icon icon="solar:cart-5-bold-duotone" class="avatar-title fs-32 text-primary"></iconify-icon>
+                        </div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <p class="text-muted mb-0 text-truncate">Total Orders</p>
+                        <h3 class="text-dark mt-1 mb-0">{{ total_orders|default:0 }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer py-2 bg-light bg-opacity-50 mt-auto">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="{% if orders_growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="bx {% if orders_growth >= 0 %}bxs-up-arrow{% else %}bxs-down-arrow{% endif %} fs-12"></i>
+                            {{ orders_growth|default:0 }}%
+                        </span>
+                        <span class="text-muted ms-1 fs-12">Last Month</span>
+                    </div>
+                    <a href="{% url 'vendor_orderss' %}" class="text-reset fw-semibold fs-12">View More</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 2: This Month Orders -->
+    <div class="col-6 col-xxl-3">
+        <div class="card overflow-hidden h-100 mb-0">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="avatar-md bg-soft-primary rounded">
+                            <i class="bx bx-award avatar-title fs-24 text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <p class="text-muted mb-0 text-truncate">Month Orders</p>
+                        <h3 class="text-dark mt-1 mb-0">{{ monthly_orders|default:0 }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer py-2 bg-light bg-opacity-50 mt-auto">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-success">
+                            <i class="bx bxs-up-arrow fs-12"></i> {{ orders_growth|default:0 }}%
+                        </span>
+                        <span class="text-muted ms-1 fs-12">vs Last Month</span>
+                    </div>
+                    <a href="{% url 'vendor_orderss' %}" class="text-reset fw-semibold fs-12">View More</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 3: Total Products -->
+    <div class="col-6 col-xxl-3">
+        <div class="card overflow-hidden h-100 mb-0">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="avatar-md bg-soft-primary rounded">
+                            <i class="bx bxs-backpack avatar-title fs-24 text-primary"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <p class="text-muted mb-0 text-truncate">Products</p>
+                        <h3 class="text-dark mt-1 mb-0">{{ total_products|default:0 }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer py-2 bg-light bg-opacity-50 mt-auto">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="text-danger">
+                            <i class="bx bxs-down-arrow fs-12"></i> {{ out_of_stock|default:0 }}
+                        </span>
+                        <span class="text-muted ms-1 fs-12">Out of Stock</span>
+                    </div>
+                    <a href="{% url 'vendor_products' %}" class="text-reset fw-semibold fs-12">View More</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Card 4: Total Revenue -->
+    <div class="col-6 col-xxl-3">
+        <div class="card overflow-hidden h-100 mb-0">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <div class="avatar-md bg-soft-primary rounded">
+                            <i class="bx bx-dollar-circle avatar-title text-primary fs-24"></i>
+                        </div>
+                    </div>
+                    <div class="col-6 text-end">
+                        <p class="text-muted mb-0 text-truncate">Total Revenue</p>
+                        <h3 class="text-dark mt-1 mb-0">₹{{ total_revenue|default:0|floatformat:0 }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer py-2 bg-light bg-opacity-50 mt-auto">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <span class="{% if revenue_growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            <i class="bx {% if revenue_growth >= 0 %}bxs-up-arrow{% else %}bxs-down-arrow{% endif %} fs-12"></i>
+                            {{ revenue_growth|default:0 }}%
+                        </span>
+                        <span class="text-muted ms-1 fs-12">Last Month</span>
+                    </div>
+                    <a href="{% url 'vendor_sales_report' %}" class="text-reset fw-semibold fs-12">View More</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Sales Performance - Full Width -->
+<div class="row g-3 mt-1 mb-3">
+    <div class="col-12">
+        <div class="card mb-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="card-title">Sales Performance</h4>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-light">ALL</button>
+                        <button type="button" class="btn btn-sm btn-outline-light">1M</button>
+                        <button type="button" class="btn btn-sm btn-outline-light">6M</button>
+                        <button type="button" class="btn btn-sm btn-outline-light active">1Y</button>
+                    </div>
+                </div>
+                <div dir="ltr">
+                    <div id="dash-performance-chart" class="apex-charts"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Second Row: Charts and Info -->
+   <div class="row align-items-stretch mb-3">
+        <!-- Order Status Chart -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Order Status</h5><br><br>
+                    <div id="order-status-chart" class="apex-charts mb-2 mt-n2"></div>
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <p class="text-muted mb-2">This Month</p>
+                            <h3 class="text-dark mb-3">{{ monthly_orders|default:0 }}</h3>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted mb-2">Last Month</p>
+                            <h3 class="text-dark mb-3">{{ last_month_orders|default:0 }}</h3>
+                        </div>
+                    </div>
+                    <div class="text-center">
+                        <a href="{% url 'vendor_orderss' %}" class="btn btn-light shadow-none w-100">View Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Products -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                    <h4 class="card-title flex-grow-1">Top Products</h4>
+                    <a href="{% url 'vendor_products' %}" class="btn btn-sm btn-soft-primary">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-nowrap table-centered m-0">
+                        <thead class="bg-light bg-opacity-50">
+                            <tr>
+                                <th class="text-muted ps-3">Product Name</th>
+                                <th class="text-muted">Sold</th>
+                                <th class="text-muted">Exit Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_products %}
+                            <tr>
+                                <td class="ps-3">
+                                    <a href="#" class="text-muted">{{ product.name|truncatewords:3 }}</a>
+                                </td>
+                                <td>{{ product.sold_count|default:0 }}</td>
+                                <td>
+                                    <span class="badge badge-soft-success">{{ product.exit_rate|default:"2.4%" }}</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-3 text-muted">No products yet</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+    <div class="card h-100">
+        <div class="card-header d-flex align-items-center justify-content-between gap-2">
+            <h4 class="card-title flex-grow-1">Top Services</h4>
+            <a href="{% url 'vendor_services' %}" class="btn btn-sm btn-soft-primary">View All</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-nowrap table-centered m-0">
+                <thead class="bg-light bg-opacity-50">
+                    <tr>
+                        <th class="text-muted ps-3">Service Name</th>
+                        <th class="text-muted">Bookings</th>
+                        <th class="text-muted">Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in top_services %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if service.cover_image %}
+                                    <img src="{{ service.cover_image.url }}" alt="" class="avatar-xs rounded-circle">
+                                {% else %}
+                                    <div class="avatar-xs bg-soft-primary rounded-circle d-flex align-items-center justify-content-center">
+                                        <i class="bx bx-wrench text-primary"></i>
+                                    </div>
+                                {% endif %}
+                                <a href="#" class="text-dark fw-medium">{{ service.name|truncatewords:2 }}</a>
+                            </div>
+                        </td>
+                        <td>{{ service.booking_count|default:0 }}</td>
+                        <td>
+                            {% if service.location_type == 'online' %}
+                                <span class="badge badge-soft-info">Online</span>
+                            {% elif service.location_type == 'customer_home' %}
+                                <span class="badge badge-soft-warning">Home</span>
+                            {% else %}
+                                <span class="badge badge-soft-success">In-Shop</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center py-4 text-muted">
+                            No services found. <a href="">Add one?</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer border-top text-center">
+            <span class="text-muted fs-12">Total Active Services: <b>{{ vendor_services.count }}</b></span>
+        </div>
+    </div>
+</div>
+        <!-- Wallet Info -->
+        {% comment %} <div class="col-lg-4">
+            <div class="card card-height-100">
+                <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                    <h4 class="card-title flex-grow-1">Wallet Info</h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <p class="text-muted mb-1">Available Balance</p>
+                        <h3 class="text-dark mb-3">₹{{ wallet_balance|default:0|floatformat:0 }}</h3>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted">Pending</span>
+                            <span class="fw-semibold">{{ order_stats.pending|default:0 }}</span>
+                        </div>
+                        <div class="progress" role="progressbar" style="height: 6px;">
+                            <div class="progress-bar bg-warning" style="width: {{ pending_pct|default:0 }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted">Processing</span>
+                            <span class="fw-semibold">{{ order_stats.processing|default:0 }}</span>
+                        </div>
+                        <div class="progress" role="progressbar" style="height: 6px;">
+                            <div class="progress-bar bg-info" style="width: {{ processing_pct|default:0 }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted">Shipped</span>
+                            <span class="fw-semibold">{{ order_stats.shipped|default:0 }}</span>
+                        </div>
+                        <div class="progress" role="progressbar" style="height: 6px;">
+                            <div class="progress-bar bg-info" style="width: {{ shipped_pct|default:0 }}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-muted">Delivered</span>
+                            <span class="fw-semibold">{{ order_stats.delivered|default:0 }}</span>
+                        </div>
+                        <div class="progress" role="progressbar" style="height: 6px;">
+                            <div class="progress-bar bg-success" style="width: {{ delivered_pct|default:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> {% endcomment %}
+
+   
+<!-- Recent Orders Table -->
+<div class="row recent-orders-section">
+    <div class="col-12">
+        <div class="card recent-orders-card">
+
+            <div class="card-body recent-orders-header">
+                <div class="d-flex align-items-center justify-content-between">
+                    <h4 class="card-title mb-0">Recent Orders</h4>
+
+                    <a href="{% url 'vendor_orderss' %}"
+                       class="btn btn-sm btn-soft-primary">
+                        <i class="bx bx-plus me-1"></i>View All Orders
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive recent-orders-table">
+                <table class="table mb-0">
+                    <colgroup>
+                        <col style="width: 14%;">
+                        <col style="width: 17%;">
+                        <col style="width: 22%;">
+                        <col style="width: 11%;">
+                        <col style="width: 19%;">
+                        <col style="width: 17%;">
+                    </colgroup>
+
+                    <thead class="bg-light bg-opacity-50">
+                        <tr>
+                            <th>Date</th>
+                            <th>Customer Name</th>
+                            <th>Email ID</th>
+                            <th>Amount</th>
+                            <th>Payment Type</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>{{ order.created_at|date:"d M Y" }}</td>
+
+                            <td>
+                                <a href="#">
+                                    {{ order.customer.full_name|default:"Guest" }}
+                                </a>
+                            </td>
+
+                            <td>{{ order.customer.email|default:"N/A" }}</td>
+
+                            <td>₹{{ order.total_amount|floatformat:0 }}</td>
+
+                            <td>
+                                {% if order.payment_method == 'cod' %}
+                                    Cash on Delivery
+                                {% elif order.payment_method == 'upi' %}
+                                    UPI
+                                {% elif order.payment_method == 'card' %}
+                                    Credit Card
+                                {% else %}
+                                    {{ order.get_payment_method_display }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if order.order_status == 'delivered' %}
+                                    <i class="bx bxs-circle text-success me-1"></i>Completed
+                                {% elif order.order_status == 'processing' %}
+                                    <i class="bx bxs-circle text-primary me-1"></i>Processing
+                                {% elif order.order_status == 'pending' %}
+                                    <i class="bx bxs-circle text-warning me-1"></i>Pending
+                                {% elif order.order_status == 'cancelled' %}
+                                    <i class="bx bxs-circle text-danger me-1"></i>Cancelled
+                                {% else %}
+                                    <i class="bx bxs-circle text-secondary me-1"></i>{{ order.order_status }}
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No orders yet.
+                                <a href="{% url 'vendor_products' %}">Add products</a>
+                                to get started.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-footer border-top">
+                <div class="row g-3">
+                    <div class="col-sm">
+                        <div class="text-muted">
+                            Showing
+                            <span class="fw-semibold">{{ recent_orders|length }}</span>
+                            of
+                            <span class="fw-semibold">{{ total_orders|default:0 }}</span>
+                            orders
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/apexcharts/3.40.0/apexcharts.min.js"></script>
+<script>
+    // ════════════════════════════════════════════════════════════════════════════
+    // SALES PERFORMANCE CHART
+    // ════════════════════════════════════════════════════════════════════════════
+    var chartDates = {{ chart_dates|safe }};
+    var chartData = {{ chart_data|safe }};
+
+    var performanceOptions = {
+        chart: {
+            type: 'area',
+            height: 300,
+            toolbar: { show: false }
+        },
+        dataLabels: { enabled: false },
+        stroke: {
+            curve: 'smooth',
+            width: 2
+        },
+        fill: {
+            type: 'gradient',
+            gradient: {
+                opacityFrom: 0.45,
+                opacityTo: 0.05
+            }
+        },
+        colors: ['#f46d0c'],
+        xaxis: {
+            categories: chartDates,
+            axisBorder: { show: false },
+            axisTicks: { show: false }
+        },
+        yaxis: {
+            title: { text: '' }
+        },
+        series: [{
+            name: 'Revenue',
+            data: chartData
+        }],
+        tooltip: {
+            theme: 'light',
+            y: {
+                formatter: function(val) {
+                    return '₹' + val.toLocaleString('en-IN');
+                }
+            }
+        }
+    };
+
+    var chart = new ApexCharts(document.querySelector("#dash-performance-chart"), performanceOptions);
+    chart.render();
+
+    // ════════════════════════════════════════════════════════════════════════════
+    // ORDER STATUS DONUT CHART
+    // ════════════════════════════════════════════════════════════════════════════
+    var statusOptions = {
+        chart: {
+            type: 'donut',
+            height: 250,
+            toolbar: { show: false }
+        },
+        labels: ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
+        colors: ['#FFC107', '#0D6EFD', '#0DCAF0', '#198754', '#DC3545'],
+        series: [
+            {{ order_stats.pending|default:0 }},
+            {{ order_stats.processing|default:0 }},
+            {{ order_stats.shipped|default:0 }},
+            {{ order_stats.delivered|default:0 }},
+            {{ order_stats.cancelled|default:0 }}
+        ],
+        plotOptions: {
+            pie: {
+                donut: {
+                    size: '65%'
+                }
+            }
+        },
+        dataLabels: {
+            enabled: true,
+            formatter: function(val) {
+                return Math.round(val) + '%';
+            }
+        },
+        legend: {
+            position: 'bottom'
+        }
+    };
+
+    var statusChart = new ApexCharts(document.querySelector("#order-status-chart"), statusOptions);
+    statusChart.render();
+</script>
+{% endblock %}

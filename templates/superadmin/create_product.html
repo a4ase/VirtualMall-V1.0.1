@@ -1,0 +1,1004 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{% if product %}Edit{% else %}Add{% endif %} Product - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ──────────────────────────────────────────────────────────── -->
+<div class="page-header">
+    <div class="add-item d-flex align-items-center gap-2">
+        <div class="page-title">
+            <h4>{% if product %}Edit Product{% else %}Create Product{% endif %}</h4>
+            <h6>{% if product %}Update product details{% else %}Add a new product to the mall{% endif %}</h6>
+        </div>
+    </div>
+    <div class="page-btn d-flex gap-2">
+{% if is_admin_product %}
+    <a href="{% url 'admin_products_list' %}" class="btn btn-cancel">
+        Cancel
+    </a>
+{% else %}
+    <a href="{% url 'vendor_products_list' %}" class="btn btn-cancel">
+        Cancel
+    </a>
+{% endif %}
+        <button type="submit" form="product-form" name="status_action" value="active" class="btn btn-primary">
+            <i class="ti ti-device-floppy me-1"></i>{% if product %}Update{% else %}Publish{% endif %}
+        </button>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ── Main Form ───────────────────────────────────────────────────────────── -->
+<form method="POST"
+      action="{% if product %}{% url 'edit_product_page' product.pk %}{% else %}{% url 'add_product_page' %}{% endif %}"
+      enctype="multipart/form-data"
+      id="product-form">
+    {% csrf_token %}
+
+    <!-- <input type="text" name="vendor_id" id="" value="{{product.vendor.id}}"> -->
+
+    <div class="row g-4">
+
+        <!-- ════════════════════ LEFT COLUMN ════════════════════ -->
+        <div class="col-lg-8">
+
+            <!-- 1. Basic Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>Basic Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-12">
+                            <label class="form-label">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" id="product-name" class="form-control"
+                                   placeholder="Enter product name"
+                                   value="{{ product.name|default:'' }}" required
+                                   oninput="generateSlug(this.value)">
+                        </div>
+
+                        <input type="hidden" name="slug" id="product-slug"
+                               value="{{ product.slug|default:'' }}">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Brand</label>
+                            <input type="text" name="brand" class="form-control"
+                                   placeholder="e.g. Nike, Apple, Samsung"
+                                   value="{{ product.brand|default:'' }}">
+                        </div>
+
+
+
+                        <!-- Seller: always Admin on this page -->
+                        <input type="hidden" name="seller_type" value="admin">
+
+                        <!-- Category & Subcategory -->
+                        <div class="col-md-4">
+                            <label class="form-label">Category</label>
+                            <select name="category_id" class="form-select" id="category-select"
+                                    onchange="loadSubcategories(this.value)">
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}"
+                                        {% if product and product.category_id == cat.id %}selected{% endif %}>
+                                        {{ cat.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Sub Category</label>
+                            <select name="subcategory_id" class="form-select" id="subcategory-select">
+                                <option value="">Select Sub Category</option>
+                                {% for sub in subcategories %}
+                                    <option value="{{ sub.id }}"
+                                        {% if product and product.subcategory_id == sub.id %}selected{% endif %}>
+                                        {{ sub.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">
+                                {% if not subcategories %}Select a category first{% endif %}
+                            </small>
+                        </div>
+
+                        <!-- Pricing -->
+                        <div class="col-md-4">
+                            <label class="form-label">Price (₹) <span class="text-danger">*</span></label>
+                            <input type="number" name="price" class="form-control"
+                                   placeholder="0.00" step="0.01" min="0"
+                                   value="{{ product.price|default:'' }}" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Compare Price (₹)
+                                <small class="text-muted">(MRP)</small>
+                            </label>
+                            <input type="number" name="compare_price" class="form-control"
+                                   placeholder="0.00" step="0.01" min="0"
+                                   value="{{ product.compare_price|default:'' }}">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Unit</label>
+                            <select name="unit_id" class="form-select">
+                                <option value="">Select Unit</option>
+                                {% for unit in units %}
+                                    <option value="{{ unit.id }}"
+                                        {% if product and product.unit_id == unit.id %}selected{% endif %}>
+                                        {{ unit.name }} ({{ unit.short_name }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label"> Description</label>
+                            <textarea name="description" class="form-control" rows="5"
+                                      placeholder="Detailed product description…">{{ product.description|default:'' }}</textarea>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Media -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-photo me-2 text-primary"></i>Media
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+
+                        <!-- Cover Image -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Cover Photo</label>
+                            <p class="text-muted small mb-2">
+                                <i class="ti ti-info-circle me-1"></i>
+                                Square (1:1) · JPG/PNG/GIF · Max 2 MB
+                            </p>
+                            <div class="media-upload-box" id="cover-upload-box"
+                                 onclick="document.getElementById('cover-input').click()">
+                                <div class="media-upload-inner" id="cover-placeholder">
+                                    <i class="ti ti-camera-plus fs-2 text-muted"></i>
+                                    <p class="mb-0 mt-1 text-muted small">Click to upload</p>
+                                    <small class="text-muted">800×800px recommended</small>
+                                </div>
+                                <img src="{% if product and product.cover_image %}{{ product.cover_image.url }}{% endif %}"
+                                     id="cover-preview"
+                                     class="media-preview-img {% if not product or not product.cover_image %}d-none{% endif %}">
+                            </div>
+                            <input type="file" name="cover_image" id="cover-input"
+                                   class="d-none" accept=".jpg,.jpeg,.png,.gif">
+                            <div id="cover-error" class="text-danger small mt-1 d-none"></div>
+                            {% if product and product.cover_image %}
+                                <small class="text-muted mt-1 d-block">Upload new to replace current.</small>
+                            {% endif %}
+                        </div>
+
+                        <!-- Product Images -->
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">
+                                Product Photos
+                                <small class="text-muted fw-normal">(multiple allowed)</small>
+                            </label>
+                            <p class="text-muted small mb-2">
+                                <i class="ti ti-info-circle me-1"></i>
+                                Square (1:1) · JPG/PNG/GIF · Max 2 MB each · Up to 6 images
+                            </p>
+                            <div class="media-upload-box" id="photos-upload-box"
+                                 onclick="document.getElementById('photos-input').click()">
+                                <div class="media-upload-inner">
+                                    <i class="ti ti-camera-plus fs-2 text-muted"></i>
+                                    <p class="mb-0 mt-1 text-muted small">Click to upload multiple</p>
+                                    <small class="text-muted">800×800px to 2000×2000px recommended</small>
+                                </div>
+                            </div>
+                            <input type="file" name="product_images" id="photos-input"
+                                   class="d-none" accept=".jpg,.jpeg,.png,.gif" multiple>
+                            <div id="photos-error" class="text-danger small mt-1 d-none"></div>
+                            <div class="d-flex flex-wrap gap-2 mt-2" id="photos-preview"></div>
+
+                            {% if product and product.images.all %}
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    {% for img in product.images.all %}
+                                        <div class="position-relative">
+                                            <img src="{{ img.image.url }}"
+                                                 class="rounded border"
+                                                 style="width:70px;height:70px;object-fit:cover;">
+                                            <a href="{% url 'delete_product_image' img.pk %}"
+                                               class="position-absolute top-0 end-0 badge bg-danger"
+                                               style="cursor:pointer;font-size:10px;line-height:1.6;padding:2px 5px;"
+                                               onclick="return confirm('Remove this image?')">✕</a>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Product Variants -->
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-layout-grid me-2 text-primary"></i>Product Variants
+                    </h5>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="addVariantRow()">
+                        <i class="ti ti-plus me-1"></i>Add Variant
+                    </button>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">
+                        <i class="ti ti-bulb me-1 text-warning"></i>
+                        Add product variants like Size, Color, Material, Weight, etc.
+                    </p>
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="variants-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Variant Type</th>
+                                    <th>Name</th>
+                                    <th>Value</th>
+                                    <th style="width: 50px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variants-body">
+                                <!-- Existing variants will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-variants-msg" class="text-center py-4 text-muted">
+                        <i class="ti ti-layout-grid fs-1 d-block mb-2 opacity-25"></i>
+                        No variants added yet. Click <strong>Add Variant</strong> to get started.
+                    </div>
+                </div>
+            </div>
+
+            <template id="variant-row-template">
+                <tr class="variant-row">
+                    <td>
+                        <select name="variant_id[]" class="form-select form-select-sm" onchange="handleVariantTypeChange(this)" required>
+                            <option value="">Select Variant</option>
+                            {% for v in available_variants %}
+                            <option value="{{ v.id }}" data-name="{{ v.name|lower }}">{{ v.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" name="variant_name[]" class="form-control form-control-sm" placeholder="e.g. Small, Red" required>
+                    </td>
+                    <td class="variant-value-cell">
+                        <input type="text" name="variant_value[]" class="form-control form-control-sm" placeholder="e.g. 10 units or #000" required>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeVariantRow(this)">
+                            <i class="ti ti-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            </template>
+
+        </div><!-- /col-lg-8 -->
+
+        <!-- ════════════════════ RIGHT COLUMN ════════════════════ -->
+        <div class="col-lg-4">
+
+            <!-- Status -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-toggle-right me-2 text-primary"></i>Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <select name="status_action" class="form-select">
+                        <option value="active"
+                            {% if not product or product.status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="inactive"
+                            {% if product and product.status == 'inactive' %}selected{% endif %}>Inactive</option>
+                        <option value="out_of_stock"
+                            {% if product and product.status == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Inventory -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-box me-2 text-primary"></i>Inventory
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-0">
+                        <label class="form-label">Stock Quantity</label>
+                        <input type="number" name="stock" id="product_stock" class="form-control"
+                               placeholder="0" min="0"
+                               value="{{ product.stock|default:'0' }}">
+                    </div>
+                </div>
+            </div>
+
+<!-- Selling Type -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="ti ti-shopping-cart me-2 text-primary"></i>
+            Selling Type
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <div class="d-flex flex-wrap gap-4 mb-3">
+
+            <!-- B2C -->
+            <div class="form-check">
+                <input class="form-check-input"
+                    type="radio"
+                    name="selling_type"
+                    id="selling_b2c"
+                    value="b2c"
+                    {% if not product or product.selling_type != 'b2b' %}checked{% endif %}>
+
+                <label class="form-check-label fw-semibold"
+                    for="selling_b2c">
+                    B2C
+                    <small class="text-muted d-block">
+                        Business to Customer
+                    </small>
+                </label>
+            </div>
+
+            <!-- B2B -->
+            <div class="form-check">
+                <input class="form-check-input"
+                    type="radio"
+                    name="selling_type"
+                    id="selling_b2b"
+                    value="b2b"
+                    {% if product and product.selling_type == 'b2b' %}checked{% endif %}>
+
+                <label class="form-check-label fw-semibold"
+                    for="selling_b2b">
+                    B2B
+                    <small class="text-muted d-block">
+                        Business to Business
+                    </small>
+                </label>
+            </div>
+
+        </div>
+
+        <hr class="my-3">
+
+        <!-- Minimum Order Quantity -->
+        <div id="min-quantity-section"
+             style="{% if product and product.selling_type == 'b2b' %}display:block;{% else %}display:none;{% endif %}">
+
+            <label class="form-label fw-semibold">
+                Minimum Order Quantity
+                <span class="text-danger">*</span>
+            </label>
+
+            <input type="number"
+                name="min_order_quantity"
+                id="min_order_quantity"
+                class="form-control"
+                min="1"
+                max="{{ product.stock|default:'0' }}"
+                value="{{ product.min_order_quantity|default:'' }}"
+                placeholder="Enter minimum order quantity">
+
+            <small class="text-muted">
+                Minimum order quantity cannot exceed available inventory stock.
+            </small>
+
+            <div id="min-quantity-error"
+                 class="text-danger small mt-1"></div>
+
+        </div>
+
+    </div>
+</div>
+
+
+            <!-- Product Type -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-category me-2 text-primary"></i>Product Type
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <select name="product_type" class="form-select">
+                        <option value="">Select Type</option>
+                        <option value="physical"
+                            {% if product and product.product_type == 'physical' %}selected{% endif %}>Physical</option>
+                        <option value="digital"
+                            {% if product and product.product_type == 'digital' %}selected{% endif %}>Digital</option>
+
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tags -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-tags me-2 text-primary"></i>Tags
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <input type="text" id="tag-input" class="form-control"
+                               placeholder="Type and press Enter to add tag…">
+                    </div>
+                    <div class="d-flex flex-wrap gap-1 mb-2" id="tags-display"></div>
+                    <input type="hidden" name="tags" id="tags-hidden"
+                           value="{{ product.tags|default:'' }}">
+                    <small class="text-muted">Press Enter or comma to add. Click tag to remove.</small>
+                </div>
+            </div>
+
+        </div><!-- /col-lg-4 -->
+
+    </div><!-- /row -->
+
+</form>
+
+<!-- ── Styles ──────────────────────────────────────────────────────────────── -->
+<style>
+.media-upload-box {
+    border: 2px dashed #d0d5dd;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    min-height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #fafafa;
+}
+.media-upload-box:hover { border-color: #ff9f43; background: #fff8f0; }
+.media-upload-inner { text-align: center; padding: 20px 10px; width: 100%; }
+.media-preview-img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; }
+
+/* Tags */
+.tag-badge {
+    background: #e0e9ff; color: #3b5de7;
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+    user-select: none;
+}
+.tag-badge:hover { background: #ccd9ff; }
+
+/* Variant Table Styles */
+.variant-row {
+    border-bottom: 1px solid #e9ecef;
+}
+
+.variant-row:last-child {
+    border-bottom: none;
+}
+
+.color-picker-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.color-picker-input {
+    width: 50px;
+    height: 38px;
+    border: 2px solid #dee2e6;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 2px;
+    transition: all 0.2s ease;
+}
+
+.color-picker-input:hover {
+    border-color: #ff9f43;
+    box-shadow: 0 2px 8px rgba(255, 159, 67, 0.2);
+}
+
+.color-value-display {
+    padding: 6px 10px;
+    background: #f8f9fa;
+    border-radius: 6px;
+    border: 1px solid #dee2e6;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #495057;
+    min-width: 100px;
+    text-align: center;
+    transition: all 0.2s ease;
+}
+
+.variant-value-cell {
+    width: 250px;
+}
+
+.card-header { border-bottom: 1px solid #f0f0f0; }
+.card-title  { font-size: 14px; font-weight: 600; }
+</style>
+
+<!-- ── Scripts ─────────────────────────────────────────────────────────────── -->
+<script>
+// ════════════════════════════════════════════════════════════════
+// IMAGE VALIDATION
+// ════════════════════════════════════════════════════════════════
+const MAX_BYTES     = 2 * 1024 * 1024;
+const ALLOWED_TYPES = ['image/jpeg','image/jpg','image/png','image/gif'];
+const MAX_PHOTOS    = 6;
+
+function validateImage(file, label) {
+    return new Promise((resolve, reject) => {
+        if (!ALLOWED_TYPES.includes(file.type))
+            return reject(`${label}: Only JPG, PNG, GIF allowed.`);
+        if (file.size > MAX_BYTES)
+            return reject(`${label}: Max size is 2 MB.`);
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+            const ratio = img.width / img.height;
+            if (Math.abs(ratio - 1) > 0.1)
+                return reject(`${label}: Must be square (1:1). Your image is ${img.width}×${img.height}px.`);
+            resolve({ file, width: img.width, height: img.height });
+        };
+        img.onerror = () => reject(`${label}: Could not read image.`);
+        img.src = url;
+    });
+}
+function showError(id, msg) { const el = document.getElementById(id); el.textContent = msg; el.classList.remove('d-none'); }
+function clearError(id) { const el = document.getElementById(id); el.textContent = ''; el.classList.add('d-none'); }
+
+document.getElementById('cover-input').addEventListener('change', async function () {
+    clearError('cover-error');
+    const file = this.files[0]; if (!file) return;
+    try {
+        await validateImage(file, 'Cover photo');
+        const reader = new FileReader();
+        reader.onload = e => {
+            const p = document.getElementById('cover-preview');
+            const ph = document.getElementById('cover-placeholder');
+            p.src = e.target.result; p.classList.remove('d-none'); ph.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    } catch(err) { showError('cover-error', err); this.value = ''; }
+});
+
+document.getElementById('photos-input').addEventListener('change', async function () {
+    clearError('photos-error');
+    const files = Array.from(this.files);
+    const preview = document.getElementById('photos-preview');
+    preview.innerHTML = '';
+    if (files.length > MAX_PHOTOS) {
+        showError('photos-error', `Maximum ${MAX_PHOTOS} product images allowed.`);
+        this.value = ''; return;
+    }
+    const results = await Promise.allSettled(files.map((f,i) => validateImage(f, `Image ${i+1}`)));
+    const errors = results.filter(r => r.status === 'rejected').map(r => r.reason);
+    if (errors.length) { showError('photos-error', errors.join(' | ')); this.value = ''; return; }
+    results.forEach(r => {
+        const reader = new FileReader();
+        reader.onload = e => {
+            const wrap = document.createElement('div');
+            wrap.className = 'position-relative';
+            wrap.innerHTML = `<img src="${e.target.result}" class="rounded border" style="width:70px;height:70px;object-fit:cover;">
+                              <span class="position-absolute bottom-0 end-0 badge bg-success" style="font-size:9px;">✓</span>`;
+            preview.appendChild(wrap);
+        };
+        reader.readAsDataURL(r.value.file);
+    });
+});
+
+
+// ════════════════════════════════════════════════════════════════
+// SUBCATEGORY LOADER  (no AJAX — data embedded from Django)
+// ════════════════════════════════════════════════════════════════
+
+// All subcategories grouped by category id, rendered server-side
+const ALL_SUBCATEGORIES = {
+    {% for cat in categories %}
+    "{{ cat.id }}": [
+        {% for sub in cat.subcategories.all %}
+        {% if sub.is_active %}
+        { id: "{{ sub.id }}", name: "{{ sub.name|escapejs }}" },
+        {% endif %}
+        {% endfor %}
+    ],
+    {% endfor %}
+};
+
+const PRESELECTED_SUBCATEGORY = "{{ product.subcategory_id|default:'' }}";
+
+function loadSubcategories(categoryId) {
+    const sel = document.getElementById('subcategory-select');
+    sel.innerHTML = '<option value="">Select Sub Category</option>';
+
+    if (!categoryId) return;
+
+    const subs = ALL_SUBCATEGORIES[String(categoryId)] || [];
+
+    if (subs.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No sub categories found';
+        opt.disabled = true;
+        sel.appendChild(opt);
+        return;
+    }
+
+    subs.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub.id;
+        opt.textContent = sub.name;
+        if (String(sub.id) === String(PRESELECTED_SUBCATEGORY)) opt.selected = true;
+        sel.appendChild(opt);
+    });
+}
+
+// On page load: if a category is already selected (edit mode), populate subcategories
+document.addEventListener('DOMContentLoaded', function () {
+    const catSel = document.getElementById('category-select');
+    if (catSel && catSel.value) {
+        loadSubcategories(catSel.value);
+    }
+});
+
+
+// ════════════════════════════════════════════════════════════════
+// SLUG GENERATION
+// ════════════════════════════════════════════════════════════════
+function generateSlug(val) {
+    document.getElementById('product-slug').value = val.toLowerCase().trim()
+        .replace(/[^\w\s-]/g,'').replace(/[\s_-]+/g,'-').replace(/^-+|-+$/g,'');
+}
+
+
+// ════════════════════════════════════════════════════════════════
+// PRODUCT VARIANTS - VENDOR STYLE WITH COLOR PICKER
+// ════════════════════════════════════════════════════════════════
+
+function addVariantRow() {
+    const container = document.getElementById('variants-body');
+    const template = document.getElementById('variant-row-template');
+    const noMsg = document.getElementById('no-variants-msg');
+
+    if (noMsg) noMsg.style.display = 'none';
+
+    const clone = template.content.cloneNode(true);
+    container.appendChild(clone);
+}
+
+function removeVariantRow(btn) {
+    const row = btn.closest('tr');
+    row.remove();
+
+    const container = document.getElementById('variants-body');
+    const noMsg = document.getElementById('no-variants-msg');
+    if (container.children.length === 0) {
+        noMsg.style.display = 'block';
+    }
+}
+
+function handleVariantTypeChange(selectElement) {
+    const row = selectElement.closest('tr');
+    const variantValueCell = row.querySelector('.variant-value-cell');
+    const variantNameInput = row.querySelector('input[name="variant_name[]"]');
+    
+    const selectedOption = selectElement.options[selectElement.selectedIndex];
+    const variantName = selectedOption.getAttribute('data-name') || '';
+    const variantId = selectElement.value;
+
+    // Clear the value cell
+    variantValueCell.innerHTML = '';
+
+    if (!variantId) {
+        variantValueCell.innerHTML = '<span class="text-muted fs-12">Select a variant type</span>';
+        return;
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // COLOR VARIANT - Show Color Picker
+    // ─────────────────────────────────────────────────────────
+    if (variantName.includes('color') || variantName.includes('colour')) {
+        const colorPickerId = `color-picker-${Date.now()}`;
+        const colorValueId = `color-value-${Date.now()}`;
+        const colorDisplayId = `color-display-${Date.now()}`;
+
+        variantValueCell.innerHTML = `
+            <div class="color-picker-wrapper">
+                <input type="color" 
+                       id="${colorPickerId}" 
+                       class="color-picker-input" 
+                       value="#6c5ce7"
+                       onchange="updateColorValue(this, '${colorValueId}', '${colorDisplayId}')"
+                       onload="updateColorValue(this, '${colorValueId}', '${colorDisplayId}')">
+                <input type="hidden" name="variant_value[]" id="${colorValueId}" value="#6c5ce7">
+                <div class="color-value-display" id="${colorDisplayId}">#6C5CE7</div>
+            </div>
+        `;
+
+        if (!variantNameInput.value) {
+            variantNameInput.value = 'Color';
+        }
+
+        // Trigger initial color update
+        setTimeout(() => {
+            const colorInput = document.getElementById(colorPickerId);
+            updateColorValue(colorInput, colorValueId, colorDisplayId);
+        }, 50);
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // SIZE VARIANT - Text Input
+    // ─────────────────────────────────────────────────────────
+    else if (variantName === 'size') {
+        const sizeValueId = `size-value-${Date.now()}`;
+
+        variantValueCell.innerHTML = `
+            <input type="text" 
+                   name="variant_value[]" 
+                   id="${sizeValueId}" 
+                   class="form-control form-control-sm" 
+                   placeholder="e.g., XS, S, M, L, XL, XXL"
+                   required>
+        `;
+
+        if (!variantNameInput.value) {
+            variantNameInput.value = 'Size';
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // MATERIAL VARIANT
+    // ─────────────────────────────────────────────────────────
+    else if (variantName === 'material') {
+        const materialValueId = `material-value-${Date.now()}`;
+
+        variantValueCell.innerHTML = `
+            <input type="text" 
+                   name="variant_value[]" 
+                   id="${materialValueId}" 
+                   class="form-control form-control-sm" 
+                   placeholder="e.g., Cotton, Wool, Polyester"
+                   required>
+        `;
+
+        if (!variantNameInput.value) {
+            variantNameInput.value = 'Material';
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // WEIGHT VARIANT
+    // ─────────────────────────────────────────────────────────
+    else if (variantName === 'weight') {
+        const weightValueId = `weight-value-${Date.now()}`;
+
+        variantValueCell.innerHTML = `
+            <input type="text" 
+                   name="variant_value[]" 
+                   id="${weightValueId}" 
+                   class="form-control form-control-sm" 
+                   placeholder="e.g., 500g, 1kg"
+                   required>
+        `;
+
+        if (!variantNameInput.value) {
+            variantNameInput.value = 'Weight';
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // DEFAULT - Text Input
+    // ─────────────────────────────────────────────────────────
+    else {
+        const textValueId = `text-value-${Date.now()}`;
+
+        variantValueCell.innerHTML = `
+            <input type="text" 
+                   name="variant_value[]" 
+                   id="${textValueId}" 
+                   class="form-control form-control-sm" 
+                   placeholder="Enter variant value"
+                   required>
+        `;
+    }
+}
+
+function updateColorValue(colorInput, valueInputId, displayId) {
+    const hexColor = colorInput.value.toUpperCase();
+    const valueInput = document.getElementById(valueInputId);
+    const displayElement = document.getElementById(displayId);
+
+    if (valueInput) {
+        valueInput.value = hexColor;
+    }
+
+    if (displayElement) {
+        displayElement.textContent = hexColor;
+        displayElement.style.backgroundColor = hexColor;
+
+        // Auto-contrast text color based on brightness
+        const rgb = hexToRgb(hexColor);
+        const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+        displayElement.style.color = brightness > 128 ? '#000' : '#fff';
+    }
+}
+
+function hexToRgb(hex) {
+    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+    } : { r: 0, g: 0, b: 0 };
+}
+
+// ── Load existing variants on edit page ───────────────────────
+(function loadExistingVariants() {
+    // Build grouped data from Django template variables
+    const rawVariants = [
+        {% if product %}
+            {% for variant in product.variants.all %}
+                { type: "{{ variant.variant_type|escapejs }}", value: "{{ variant.value|escapejs }}" },
+            {% endfor %}
+        {% endif %}
+    ];
+
+    // For edit mode, we need to add rows for each existing variant
+    // This is a simplified version - you may need to adjust based on your exact data structure
+    if (rawVariants.length > 0) {
+        document.getElementById('no-variants-msg').style.display = 'none';
+    }
+})();
+
+
+// ════════════════════════════════════════════════════════════════
+// TAGS
+// ════════════════════════════════════════════════════════════════
+const tagsHidden  = document.getElementById('tags-hidden');
+const tagsDisplay = document.getElementById('tags-display');
+let tags = tagsHidden.value ? tagsHidden.value.split(',').map(t=>t.trim()).filter(Boolean) : [];
+
+function renderTags() {
+    tagsDisplay.innerHTML = '';
+    tags.forEach((tag, i) => {
+        const span = document.createElement('span');
+        span.className = 'tag-badge';
+        span.textContent = tag;
+        span.title = 'Click to remove';
+        span.onclick = () => { tags.splice(i,1); renderTags(); };
+        tagsDisplay.appendChild(span);
+    });
+    tagsHidden.value = tags.join(',');
+}
+document.getElementById('tag-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        const val = this.value.trim().replace(/,$/,'');
+        if (val && !tags.includes(val)) { tags.push(val); renderTags(); }
+        this.value = '';
+    }
+});
+
+
+renderTags();
+
+
+// SELLING TYPE & MINIMUM QUANTITY
+
+const b2cRadio = document.getElementById('selling_b2c');
+const b2bRadio = document.getElementById('selling_b2b');
+
+const minQuantitySection = document.getElementById('min-quantity-section');
+const minQuantityInput = document.getElementById('min_order_quantity');
+const stockInput = document.getElementById('product_stock');
+const minQuantityError = document.getElementById('min-quantity-error');
+
+function updateSellingType() {
+
+    if (b2bRadio.checked) {
+
+        minQuantitySection.style.display = 'block';
+        minQuantityInput.required = true;
+
+    } else {
+
+        minQuantitySection.style.display = 'none';
+        minQuantityInput.required = false;
+        minQuantityError.textContent = '';
+        minQuantityInput.setCustomValidity('');
+    }
+
+}
+
+
+function validateMinimumQuantity() {
+
+    if (!b2bRadio.checked) return true;
+
+    const stock = Number(stockInput.value) || 0;
+    const minQty = Number(minQuantityInput.value);
+
+    minQuantityInput.max = stock;
+
+    if (!minQuantityInput.value || minQty < 1) {
+
+        minQuantityError.textContent =
+            'Please enter a valid minimum quantity.';
+
+        minQuantityInput.setCustomValidity(
+            'Enter a minimum quantity of at least 1.'
+        );
+
+        return false;
+    }
+
+    if (minQty > stock) {
+
+        minQuantityError.textContent =
+            'Minimum quantity cannot exceed inventory stock (' + stock + ').';
+
+        minQuantityInput.setCustomValidity(
+            'Minimum quantity cannot exceed inventory stock.'
+        );
+
+        return false;
+    }
+
+    minQuantityError.textContent = '';
+    minQuantityInput.setCustomValidity('');
+
+    return true;
+}
+
+b2cRadio.addEventListener('change', updateSellingType);
+b2bRadio.addEventListener('change', updateSellingType);
+
+minQuantityInput.addEventListener('input', validateMinimumQuantity);
+stockInput.addEventListener('input', validateMinimumQuantity);
+
+document.getElementById('product-form').addEventListener('submit', function(e) {
+
+    updateSellingType();
+
+    if (!validateMinimumQuantity()) {
+
+        e.preventDefault();
+        minQuantityInput.reportValidity();
+    }
+
+});
+
+updateSellingType();
+
+</script>
+
+{% endblock %}

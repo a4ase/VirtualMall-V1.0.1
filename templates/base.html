@@ -1,0 +1,1294 @@
+{% load static %}
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="description" content="Ekomart-Grocery-Store(e-Commerce) HTML Template: A sleek, responsive, and user-friendly HTML template designed for online grocery stores.">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="keywords" content="Grocery, Store, stores">
+    <title>Ekomart-Grocery-Store(e-Commerce) HTML Template</title>
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'landing/images/fav.png' %}">
+    <!-- plugins css -->
+    <link rel="stylesheet" href="{% static 'landing/css/plugins.css' %}">
+	<link rel="stylesheet" href="{% static 'landing/css/style.css' %}">
+</head>
+
+<body class="shop-main-h">
+
+
+    <!-- rts header area start -->
+    <!-- rts header area start -->
+    <div class="rts-header-one-area-one">
+        <div class="header-top-area">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="bwtween-area-header-top">
+                            <div class="discount-area">
+                                <p class="disc">FREE delivery &amp; 40% Discount&nbsp;for next 3 orders! Place your 1st order in.</p>
+                                <div class="countdown">
+                                    <div class="countDown">10/05/2025 10:20:00</div>
+                                </div>
+                            </div>
+                            <div class="contact-number-area">
+                                <p>Need help? Call Us:
+                                    <a href="tel:+4733378901">+258 3268 21485</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="header-mid-one-wrapper">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="header-mid-wrapper-between">
+                            <div class="nav-sm-left">
+                                <ul class="nav-h_top">
+                                    <li><a href="about.html">About Us</a></li>
+                                    <li><a href="{% url 'account' %}">My Account</a></li>
+                                    <li><a href="{% url 'wishlist' %}">Wishlist</a></li>
+                                </ul>
+                                <p class="para">We deliver to your everyday from 7:00 to 22:00</p>
+                            </div>
+                            <div class="nav-sm-left">
+                                <ul class="nav-h_top language">
+                                    <li class="category-hover-header language-hover">
+                                        <a href="#">English</a>
+                                        <ul class="category-sub-menu">
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Italian</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Russian</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Chinian</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <li class="category-hover-header language-hover">
+                                        <a href="#">
+                                            USD
+                                        </a>
+                                        <ul class="category-sub-menu">
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Rubol</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Rupi</span>
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a href="#" class="menu-item">
+                                                    <span>Euro</span>
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <li><a href="trackorder.html">Track Order</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="search-header-area-main">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="logo-search-category-wrapper">
+                            <a href="index.html" class="logo-area">
+                                <img src="{% static 'landing/images/logo-01.svg' %}" alt="logo-main" class="logo">
+                            </a>
+                            <div class="category-search-wrapper">
+                                <div class="category-btn category-hover-header">
+                                    <img class="parent" src="{% static 'landing/images/bar-1.svg' %}" alt="icons">
+                                    <span>Categories</span>
+                                    <ul class="category-sub-menu" id="category-active-four">
+
+                                        <!-- PRODUCT CATEGORIES -->
+                                        {% for category in header_categories %}
+                                        <li>
+                                            {% with subcategories=category.subcategories.all %}
+                                                {% if subcategories %}
+                                                    <a href="javascript:void(0);" class="menu-item">
+                                                        <span>{{ category.name }}</span>
+                                                        <i class="fa-regular fa-plus"></i>
+                                                    </a>
+
+                                                    <ul class="submenu mm-collapse">
+                                                        {% for subcategory in subcategories %}
+                                                            {% if subcategory.is_active %}
+                                                            <li>
+                                                                <a class="mobile-menu-link"
+                                                                href="{% url 'shop' %}?subcategory={{ subcategory.id }}&source=header">
+                                                                    {{ subcategory.name }}
+                                                                </a>
+                                                            </li>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% else %}
+                                                    <a href="{% url 'shop' %}?category={{ category.id }}"
+                                                    class="menu-item">
+                                                        <span>{{ category.name }}</span>
+                                                    </a>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </li>
+                                        {% endfor %}
+
+
+                                        <!-- SERVICE CATEGORIES -->
+                                        {% for category in header_service_categories %}
+                                        <li>
+                                            <a class="menu-item"
+                                            href="{% url 'services' %}?category={{ category.id }}">
+                                                <span>{{ category.name }}</span>
+                                            </a>
+                                        </li>
+                                        {% endfor %}
+
+
+                                        <!-- VIEW ALL CATEGORIES - LAST -->
+                                        <li>
+                                            <a href="{% url 'categories' %}" class="menu-item">
+                                                <span>View All Categories</span>
+                                                <i class="fa-regular fa-arrow-right"></i>
+                                            </a>
+                                        </li>
+
+                                    </ul>
+                                </div>
+                                <form action="{% url 'global_search' %}" method="GET" class="search-header">
+
+                                    <input
+                                        type="text"
+                                        name="q"
+                                        placeholder="Search for products, categories, brands or services"
+                                        value="{{ request.GET.q|default:'' }}"
+                                        required
+                                    >
+
+                                    <button type="submit" class="rts-btn btn-primary radious-sm with-icon">
+                                        <div class="btn-text">
+                                            Search
+                                        </div>
+
+                                        <div class="arrow-icon">
+                                            <i class="fa-light fa-magnifying-glass"></i>
+                                        </div>
+
+                                        <div class="arrow-icon">
+                                            <i class="fa-light fa-magnifying-glass"></i>
+                                        </div>
+                                    </button>
+
+                                </form>
+                            </div>
+                            <div class="actions-area">
+                                <div class="search-btn" id="searchs">
+
+                                    <svg width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M15.75 14.7188L11.5625 10.5312C12.4688 9.4375 12.9688 8.03125 12.9688 6.5C12.9688 2.9375 10.0312 0 6.46875 0C2.875 0 0 2.9375 0 6.5C0 10.0938 2.90625 13 6.46875 13C7.96875 13 9.375 12.5 10.5 11.5938L14.6875 15.7812C14.8438 15.9375 15.0312 16 15.25 16C15.4375 16 15.625 15.9375 15.75 15.7812C16.0625 15.5 16.0625 15.0312 15.75 14.7188ZM1.5 6.5C1.5 3.75 3.71875 1.5 6.5 1.5C9.25 1.5 11.5 3.75 11.5 6.5C11.5 9.28125 9.25 11.5 6.5 11.5C3.71875 11.5 1.5 9.28125 1.5 6.5Z" fill="#1F1F25"></path>
+                                    </svg>
+
+                                </div>
+                                <div class="menu-btn" id="menu-btn">
+
+                                    <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <rect y="14" width="20" height="2" fill="#1F1F25"></rect>
+                                        <rect y="7" width="20" height="2" fill="#1F1F25"></rect>
+                                        <rect width="20" height="2" fill="#1F1F25"></rect>
+                                    </svg>
+
+                                </div>
+                            </div>
+                            <div class="accont-wishlist-cart-area-header">
+                                <a href="{% url 'account' %}" class="btn-border-only account">
+                                    <i class="fa-light fa-user"></i>
+                                    <span>Account</span>
+                                </a>
+<a href="{% url 'wishlist' %}" class="btn-border-only wishlist">
+    <i class="fa-regular fa-heart"></i>
+    <span class="text">Wishlist</span>
+    <span class="number">{{ wishlist_count|default:0 }}</span>
+</a>
+
+                                <div class="btn-border-only cart category-hover-header">
+                                        <a href="{% url 'cart' %}" class="cart-header-link">
+                                            <i class="fa-sharp fa-regular fa-cart-shopping"></i>
+                                            <span class="text">My Cart</span>
+                                            <span class="number">{{ cart_count|default:0 }}</span>
+                                        </a>
+                                        <div class="category-sub-menu card-number-show">
+
+                                            <h5 class="shopping-cart-number" id="header-cart-heading">
+    Shopping Cart ({{ cart_count|default:0 }})
+</h5>
+
+<div id="header-cart-items">
+
+    {% for item in header_cart_items %}
+
+    <div class="cart-item-1 border-top"
+         id="header-cart-product-{{ item.product.id }}">
+
+        <div class="img-name">
+
+            <div class="thumbanil">
+                {% if item.product.cover_image %}
+                    <img src="{{ item.product.cover_image.url }}"
+                         alt="{{ item.product.name }}">
+                {% endif %}
+            </div>
+
+            <div class="details">
+
+                <a href="{% url 'product_detail' item.product.slug %}">
+                    <h5 class="title">{{ item.product.name }}</h5>
+                </a>
+
+                <div class="number">
+                    {{ item.quantity }}
+                    <i class="fa-regular fa-x"></i>
+                    <span>₹{{ item.subtotal|floatformat:2 }}</span>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="close-c1 cart-remove-btn"
+             data-item-type="product"
+             data-item-id="{{ item.product.id }}">
+            <i class="fa-regular fa-x"></i>
+        </div>
+
+    </div>
+
+    {% empty %}
+
+    <div class="cart-item-1 border-top">
+        <div class="details">
+            <h5 class="title">Your cart is empty.</h5>
+        </div>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+                                            <div class="sub-total-cart-balance">
+
+                                                <div class="bottom-content-deals mt--10">
+
+                                                    <div class="top">
+                                                        <span>Sub Total:</span>
+                                                        <span class="number-c" id="header-cart-total">
+                                                            ₹{{ header_cart_total|floatformat:2 }}
+                                                        </span>
+                                                    </div>
+
+                                                    <!-- <div class="single-progress-area-incard">
+                                                        <div class="progress">
+                                                            <div class="progress-bar wow fadeInLeft"
+                                                                role="progressbar"
+                                                                style="width: 80%"
+                                                                aria-valuenow="25"
+                                                                aria-valuemin="0"
+                                                                aria-valuemax="100">
+                                                            </div>
+                                                        </div>
+                                                    </div> -->
+
+                                                    <!-- <p>
+                                                        Spend More <span>₹125.00</span>
+                                                        to reach <span>Free Shipping</span>
+                                                    </p> -->
+
+                                                </div>
+
+                                                <div class="button-wrapper d-flex align-items-center justify-content-between">
+                                                    <a href="{% url 'cart' %}" class="rts-btn btn-primary">
+                                                        View Cart
+                                                    </a>
+
+                                                    <a href="{% url 'checkout' %}" class="rts-btn btn-primary border-only">
+                                                        CheckOut
+                                                    </a>
+                                                </div>
+
+                                            </div>
+
+                                        </div>
+                                    <a href="{% url 'cart' %}" class="over_link"></a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="rts-header-nav-area-one header--sticky">
+            <div class="container">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="nav-and-btn-wrapper">
+                            <div class="nav-area">
+                                <nav>
+                                    <ul class="parent-nav">
+                                        <li class="parent has-dropdown">
+                                            <a class="nav-link" href="{% url 'index' %}">Home</a>
+                                            <!-- <ul class="submenu">
+                                                <li><a class="sub-b" href="index.html">Home One</a></li>
+                                                <li><a class="sub-b" href="index-two.html">Home Two</a></li>
+                                                <li><a class="sub-b" href="index-three.html">Home Three</a></li>
+                                                <li><a class="sub-b" href="index-four.html">Home Four</a></li>
+                                                <li><a class="sub-b" href="index-five.html">Home Five</a></li>
+                                            </ul> -->
+                                        </li>
+                                        <li class="parent with-megamenu">
+                                            <a href="{% url 'shop' %}">Shop</a>
+                                            <!-- <div class="rts-megamenu">
+                                                <div class="wrapper">
+                                                    <div class="row align-items-center">
+                                                        <div class="col-lg-8">
+                                                            <div class="megamenu-item-wrapper">
+                                                                <div class="single-megamenu-wrapper">
+                                                                    <p class="title">Shop Layout</p>
+                                                                    <ul>
+                                                                        <li><a href="shop-grid-sidebar.html">Shop Grid Sidebar</a></li>
+                                                                        <li><a href="shop-list-sidebar.html">Shop list Sidebar</a></li>
+                                                                        <li><a href="shop-grid-top-filter.html">Shop Top Filter Grid</a></li>
+                                                                        <li><a href="shop-list-top-filter.html">Shop Top Filter List</a></li>
+                                                                    </ul>
+                                                                </div>
+                                                                <div class="single-megamenu-wrapper">
+                                                                    <p class="title">Shop Details</p>
+                                                                    <ul>
+                                                                        <li><a class="sub-b" href="shop-details.html">Shop Details</a></li>
+                                                                        <li><a class="sub-b" href="shop-details-2.html">Shop Details V2</a></li>
+                                                                        <li><a class="sub-b" href="shop-details-right-sidebar.html">Shop Details V3</a></li>
+                                                                        <li><a class="sub-b" href="shop-details-4.html">Shop Details V4</a></li>
+                                                                    </ul>
+                                                                </div>
+                                                               
+                                                                <div class="single-megamenu-wrapper">
+                                                                    <p class="title">Product Feature</p>
+                                                                    <ul>
+                                                                        <li><a class="sub-b" href="shop-details-variable.html">Variable product</a></li>
+                                                                        <li><a class="sub-b" href="shop-details-affiliats.html">Affiliate product</a></li>
+                                                                        <li><a class="sub-b" href="shop-details-group.html">Shop Details Group</a></li>
+                                                                        <li><a class="sub-b" href="shop-compare.html">Shop Compare</a></li>
+                                                                    </ul>
+                                                                </div>
+                                                              
+                                                                <div class="single-megamenu-wrapper">
+                                                                    <p class="title">Shop Others</p>
+                                                                    <ul>
+                                                                        <li><a class="sub-b" href="cart.html">Cart</a></li>
+                                                                        <li><a class="sub-b" href="checkout.html">Checkout</a></li>
+                                                                        <li><a class="sub-b" href="trackorder.html">Track Order</a></li>
+                                                                    </ul>
+                                                                </div>
+                                                            
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-lg-4">
+                                                            <a href="shop-grid-sidebar.html" class="feature-add-megamenu-area">
+                                                                <img src="{% static 'landing/images/05.jpg' %}" alt="feature_product">
+                                                            </a>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div> -->
+                                        </li>
+                                        <li class="parent with-megamenu">
+                                            <a href="{% url 'services' %}">Service</a>
+                                        </li>
+                                        <li class="parent"><a href="about.html">About</a></li>
+
+                                        <li class="parent has-dropdown">
+                                            <a class="nav-link" href="#">Vendors</a>
+                                            <ul class="submenu">
+                                                <li><a class="sub-b" href="vendor-list.html">Vendor List</a></li>
+                                                <li><a class="sub-b" href="vendor-grid.html">Vendor Grid</a></li>
+                                                <li><a class="sub-b" href="vendor-details.html">Vendor Details</a></li>
+                                            </ul>
+                                        </li>
+                                        <li class="parent has-dropdown">
+                                            <a class="nav-link" href="#">Pages</a>
+                                            <ul class="submenu">
+                                                <li><a class="sub-b" href="about.html">About</a></li>
+                                                <li><a class="sub-b" href="store.html">Store</a></li>
+                                                <li><a class="sub-b" href="faq.html">Faq's</a></li>
+                                                <li><a class="sub-b" href="invoice.html">Invoice</a></li>
+                                                <li><a class="sub-b" href="contact.html">Contact</a></li>
+                                                <li><a class="sub-b" href="register.html">Register</a></li>
+                                                <li><a class="sub-b" href="login.html">Login</a></li>
+                                                <li><a class="sub-b" href="privacy-policy.html">Privacy Policy</a></li>
+                                                <li><a class="sub-b" href="cookies-policy.html">Cookies Policy</a></li>
+                                                <li><a class="sub-b" href="terms-condition.html">Terms &amp; Condition</a></li>
+                                                <li><a class="sub-b" href="404.html">Error</a></li>
+                                            </ul>
+                                        </li>
+                                        <li class="parent has-dropdown">
+                                            <a class="nav-link" href="#">Blog</a>
+                                            <ul class="submenu">
+                                                <li><a class="sub-b" href="blog.html">Blog</a></li>
+                                                <li><a class="sub-b" href="blog-list-left-sidebar.html">Blog List Right Sidebar</a></li>
+                                                <li><a class="sub-b" href="blog-list-right-sidebar.html">Blog List Left Sidebar</a></li>
+                                                <li><a class="sub-b" href="blog-details.html">Blog Details</a></li>
+                                            </ul>
+                                        </li>
+                                        <li class="parent"><a href="contact.html">Contact</a></li>
+                                    </ul>
+                                </nav>
+                            </div>
+                            <!-- button-area -->
+                            <div class="right-btn-area">
+                                <a href="#" class="btn-narrow">Trending Products</a>
+                                <button class="rts-btn btn-primary">
+                                    Get 30% Discount Now
+                                    <span>Sale</span>
+                                </button>
+                            </div>
+                            <!-- button-area end -->
+                        </div>
+                    </div>
+                    <div class="col-lg-12">
+                        <div class="logo-search-category-wrapper after-md-device-header">
+                            <a href="index.html" class="logo-area">
+                                <img src="{% static 'landing/images/logo-01.svg' %}" alt="logo-main" class="logo">
+                            </a>
+                            <div class="category-search-wrapper">
+                                <div class="category-btn category-hover-header">
+                                    <img class="parent" src="{% static 'landing/images/bar-1.svg' %}" alt="icons">
+                                    <span>Categories</span>
+                                    <ul class="category-sub-menu">
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/01.svg' %}" alt="icons">
+                                                <span>Breakfast &amp; Dairy</span>
+                                                <i class="fa-regular fa-plus"></i>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/02.svg' %}" alt="icons">
+                                                <span>Meats &amp; Seafood</span>
+                                                <i class="fa-regular fa-plus"></i>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/03.svg' %}" alt="icons">
+                                                <span>Breads &amp; Bakery</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/04.svg' %}" alt="icons">
+                                                <span>Chips &amp; Snacks</span>
+                                                <i class="fa-regular fa-plus"></i>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/05.svg' %}" alt="icons">
+                                                <span>Medical Healthcare</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/06.svg' %}" alt="icons">
+                                                <span>Breads &amp; Bakery</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/07.svg' %}" alt="icons">
+                                                <span>Biscuits &amp; Snacks</span>
+                                                <i class="fa-regular fa-plus"></i>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/08.svg' %}" alt="icons">
+                                                <span>Frozen Foods</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/09.svg' %}" alt="icons">
+                                                <span>Grocery &amp; Staples</span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="menu-item">
+                                                <img src="{% static 'landing/images/10.svg' %}" alt="icons">
+                                                <span>Other Items</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                                <form action="#" class="search-header">
+                                    <input type="text" placeholder="Search for products, categories or brands" required="">
+                                    <button class="rts-btn btn-primary radious-sm with-icon">
+                                        <span class="btn-text">
+                                        Search
+                                    </span>
+                                        <span class="arrow-icon">
+                                        <i class="fa-light fa-magnifying-glass"></i>
+                                    </span>
+                                        <span class="arrow-icon">
+                                        <i class="fa-light fa-magnifying-glass"></i>
+                                    </span>
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="main-wrapper-action-2 d-flex">
+                                <div class="accont-wishlist-cart-area-header">
+                                    <a href="account.html" class="btn-border-only account">
+                                        <i class="fa-light fa-user"></i>
+                                        Account
+                                    </a>
+                                    <a href="{% url 'wishlist' %}" class="btn-border-only wishlist">
+                                        <i class="fa-regular fa-heart"></i>
+                                        Wishlist
+                                    </a>
+                                    <div class="btn-border-only cart category-hover-header">
+                                        <i class="fa-sharp fa-regular fa-cart-shopping"></i>
+                                        <span class="text">My Cart</span>
+                                        <div class="category-sub-menu card-number-show">
+                                            <h5 class="shopping-cart-number">Shopping Cart (03)</h5>
+                                            <div class="cart-item-1 border-top">
+                                                <div class="img-name">
+                                                    <div class="thumbanil">
+                                                        <img src="{% static 'landing/images/cart-1.png' %}" alt="">
+                                                    </div>
+                                                    <div class="details">
+                                                        <a href="shop-details.html">
+                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
+                                                        </a>
+                                                        <div class="number">
+                                                            1 <i class="fa-regular fa-x"></i>
+                                                            <span>$36.00</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="close-c1">
+                                                    <i class="fa-regular fa-x"></i>
+                                                </div>
+                                            </div>
+                                            <div class="cart-item-1">
+                                                <div class="img-name">
+                                                    <div class="thumbanil">
+                                                        <img src="{% static 'landing/images/05.png' %}" alt="">
+                                                    </div>
+                                                    <div class="details">
+                                                        <a href="shop-details.html">
+                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
+                                                        </a>
+                                                        <div class="number">
+                                                            1 <i class="fa-regular fa-x"></i>
+                                                            <span>$36.00</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="close-c1">
+                                                    <i class="fa-regular fa-x"></i>
+                                                </div>
+                                            </div>
+                                            <div class="cart-item-1">
+                                                <div class="img-name">
+                                                    <div class="thumbanil">
+                                                        <img src="{% static 'landing/images/04.png' %}" alt="">
+                                                    </div>
+                                                    <div class="details">
+                                                        <a href="shop-details.html">
+                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
+                                                        </a>
+                                                        <div class="number">
+                                                            1 <i class="fa-regular fa-x"></i>
+                                                            <span>$36.00</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="close-c1">
+                                                    <i class="fa-regular fa-x"></i>
+                                                </div>
+                                            </div>
+                                            <div class="sub-total-cart-balance">
+                                                <div class="bottom-content-deals mt--10">
+                                                    <div class="top">
+                                                        <span>Sub Total:</span>
+                                                        <span class="number-c">$108.00</span>
+                                                    </div>
+                                                    <div class="single-progress-area-incard">
+                                                        <div class="progress">
+                                                            <div class="progress-bar wow fadeInLeft" role="progressbar" style="width: 80%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
+                                                        </div>
+                                                    </div>
+                                                    <p>Spend More <span>$125.00</span> to reach <span>Free Shipping</span></p>
+                                                </div>
+                                                <div class="button-wrapper d-flex align-items-center justify-content-between">
+                                                    <a href="{% url 'cart' %}" class="rts-btn btn-primary ">View Cart</a>
+                                                    <a href="checkout.html" class="rts-btn btn-primary border-only">CheckOut</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <a href="{% url 'cart' %}" class="over_link"></a>
+                                    </div>
+                                </div>
+                                <div class="actions-area">
+                                    <div class="search-btn" id="search">
+
+                                        <svg width="17" height="16" viewBox="0 0 17 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <path d="M15.75 14.7188L11.5625 10.5312C12.4688 9.4375 12.9688 8.03125 12.9688 6.5C12.9688 2.9375 10.0312 0 6.46875 0C2.875 0 0 2.9375 0 6.5C0 10.0938 2.90625 13 6.46875 13C7.96875 13 9.375 12.5 10.5 11.5938L14.6875 15.7812C14.8438 15.9375 15.0312 16 15.25 16C15.4375 16 15.625 15.9375 15.75 15.7812C16.0625 15.5 16.0625 15.0312 15.75 14.7188ZM1.5 6.5C1.5 3.75 3.71875 1.5 6.5 1.5C9.25 1.5 11.5 3.75 11.5 6.5C11.5 9.28125 9.25 11.5 6.5 11.5C3.71875 11.5 1.5 9.28125 1.5 6.5Z" fill="#1F1F25"></path>
+                                        </svg>
+
+                                    </div>
+                                    <div class="menu-btn">
+
+                                        <svg width="20" height="16" viewBox="0 0 20 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                            <rect y="14" width="20" height="2" fill="#1F1F25"></rect>
+                                            <rect y="7" width="20" height="2" fill="#1F1F25"></rect>
+                                            <rect width="20" height="2" fill="#1F1F25"></rect>
+                                        </svg>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts header area end -->
+
+    <!-- rts header area start -->
+    <!-- header style two -->
+    <div id="side-bar" class="side-bar header-two">
+        <button class="close-icon-menu"><i class="far fa-times"></i></button>
+
+
+        <form action="#" class="search-input-area-menu mt--30">
+            <input type="text" placeholder="Search..." required="">
+            <button><i class="fa-light fa-magnifying-glass"></i></button>
+        </form>
+
+        <div class="mobile-menu-nav-area tab-nav-btn mt--20">
+
+            <nav>
+                <div class="nav nav-tabs" id="nav-tab" role="tablist">
+                    <button class="nav-link active" id="nav-home-tab" data-bs-toggle="tab" data-bs-target="#nav-home" type="button" role="tab" aria-controls="nav-home" aria-selected="true">Menu</button>
+                    <button class="nav-link" id="nav-profile-tab" data-bs-toggle="tab" data-bs-target="#nav-profile" type="button" role="tab" aria-controls="nav-profile" aria-selected="false">Category</button>
+                </div>
+            </nav>
+
+            <div class="tab-content" id="nav-tabContent">
+                <div class="tab-pane fade show active" id="nav-home" role="tabpanel" aria-labelledby="nav-home-tab" tabindex="0">
+                    <!-- mobile menu area start -->
+                    <div class="mobile-menu-main">
+                        <nav class="nav-main mainmenu-nav mt--30">
+                            <ul class="mainmenu metismenu" id="mobile-menu-active">
+                                <li class="has-droupdown">
+                                    <a href="#" class="main">Home</a>
+                                    <ul class="submenu mm-collapse">
+                                        <li><a class="mobile-menu-link" href="index.html">Home One</a></li>
+                                        <li><a class="mobile-menu-link" href="index-two.html">Home Two</a></li>
+                                        <li><a class="mobile-menu-link" href="index-three.html">Home Three</a></li>
+                                        <li><a class="mobile-menu-link" href="index-four.html">Home Four</a></li>
+                                        <li><a class="mobile-menu-link" href="index-five.html"> Home Five</a></li>
+                                    </ul>
+                                </li>
+                                <li>
+                                    <a href="about.html" class="main">About</a>
+                                </li>
+                                <li class="has-droupdown">
+                                    <a href="#" class="main">Pages</a>
+                                    <ul class="submenu mm-collapse">
+                                        <li><a class="mobile-menu-link" href="about.html">About</a></li>
+                                        <li><a class="mobile-menu-link" href="faq.html">Faq's</a></li>
+                                        <li><a class="mobile-menu-link" href="invoice.html">Invoice</a></li>
+                                        <li><a class="mobile-menu-link" href="contact.html">Contact</a></li>
+                                        <li><a class="mobile-menu-link" href="register.html">Register</a></li>
+                                        <li><a class="mobile-menu-link" href="login.html">Login</a></li>
+                                        <li><a class="mobile-menu-link" href="privacy-policy.html">Privacy Policy</a></li>
+                                        <li><a class="mobile-menu-link" href="cookies-policy.html">Cookies Policy</a></li>
+                                        <li><a class="mobile-menu-link" href="terms-condition.html">Terms Condition</a></li>
+                                        <li><a class="mobile-menu-link" href="404.html">Error Page</a></li>
+                                    </ul>
+                                </li>
+                                <li class="has-droupdown">
+                                    <a href="#" class="main">Shop</a>
+                                    <ul class="submenu mm-collapse">
+                                        <li class="has-droupdown third-lvl">
+                                            <a class="main" href="#">Shop Layout</a>
+                                            <ul class="submenu-third-lvl mm-collapse">
+                                                <li><a href="shop-grid-sidebar.html"></a>Shop Grid Sidebar</li>
+                                                <li><a href="shop-list-sidebar.html"></a>Shop List Sidebar</li>
+                                                <li><a href="shop-grid-top-filter.html"></a>Shop Grid Top Filter</li>
+                                                <li><a href="shop-list-top-filter.html"></a>Shop List Top Filter</li>
+                                            </ul>
+                                        </li>
+                                        <li class="has-droupdown third-lvl">
+                                            <a class="main" href="#">Shop Details</a>
+                                            <ul class="submenu-third-lvl mm-collapse">
+                                                <li><a href="shop-details.html"></a>Shop Details</li>
+                                                <li><a href="shop-details-2.html"></a>Shop Details 2</li>
+                                                <li><a href="shop-grid-top-filter.html"></a>Shop Grid Top Filter</li>
+                                                <li><a href="shop-list-top-filter.html"></a>Shop List Top Filter</li>
+                                            </ul>
+                                        </li>
+                                        <li class="has-droupdown third-lvl">
+                                            <a class="main" href="#">Product Feature</a>
+                                            <ul class="submenu-third-lvl mm-collapse">
+                                                <li><a href="shop-details-variable.html"></a>Shop Details Variable</li>
+                                                <li><a href="shop-details-affiliats.html"></a>Shop Details Affiliats</li>
+                                                <li><a href="shop-details-group.html"></a>Shop Details Group</li>
+                                                <li><a href="shop-compare.html"></a>Shop Compare</li>
+                                            </ul>
+                                        </li>
+                                        <li class="has-droupdown third-lvl">
+                                            <a class="main" href="#">Shop Others</a>
+                                            <ul class="submenu-third-lvl mm-collapse">
+                                                <li><a href="{% url 'cart' %}"></a>Cart</li>
+                                                <li><a href="checkout.html"></a>Checkout</li>
+                                                <li><a href="trackorder.html"></a>Trackorder</li>
+                                            </ul>
+                                        </li>
+                                    </ul>
+                                </li>
+                                <li class="has-droupdown">
+                                    <a href="#" class="main">Blog</a>
+                                    <ul class="submenu mm-collapse">
+                                        <li><a class="mobile-menu-link" href="blog.html">Blog</a></li>
+                                        <li><a class="mobile-menu-link" href="blog-list-left-sidebar.html">Blog Left Sidebar</a></li>
+                                        <li><a class="mobile-menu-link" href="blog-list-right-sidebar.html">Blog List Right Sidebar</a></li>
+                                    </ul>
+                                </li>
+                                <li>
+                                    <a href="contact.html" class="main">Contact Us</a>
+                                </li>
+                            </ul>
+                        </nav>
+
+                    </div>
+                    <!-- mobile menu area end -->
+                </div>
+                <div class="tab-pane fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabindex="0">
+                    <div class="category-btn category-hover-header menu-category">
+                        <ul class="category-sub-menu" id="category-active-menu">
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/01.svg' %}" alt="icons">
+                                    <span>Breakfast &amp; Dairy</span>
+                                    <i class="fa-regular fa-plus"></i>
+                                </a>
+                                <ul class="submenu mm-collapse">
+                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
+                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
+                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/02.svg' %}" alt="icons">
+                                    <span>Meats &amp; Seafood</span>
+                                    <i class="fa-regular fa-plus"></i>
+                                </a>
+                                <ul class="submenu mm-collapse">
+                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
+                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
+                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/03.svg' %}" alt="icons">
+                                    <span>Breads &amp; Bakery</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/04.svg' %}" alt="icons">
+                                    <span>Chips &amp; Snacks</span>
+                                    <i class="fa-regular fa-plus"></i>
+                                </a>
+                                <ul class="submenu mm-collapse">
+                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
+                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
+                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/05.svg' %}" alt="icons">
+                                    <span>Medical Healthcare</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/06.svg' %}" alt="icons">
+                                    <span>Breads &amp; Bakery</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/07.svg' %}" alt="icons">
+                                    <span>Biscuits &amp; Snacks</span>
+                                    <i class="fa-regular fa-plus"></i>
+                                </a>
+                                <ul class="submenu mm-collapse">
+                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
+                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
+                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/08.svg' %}" alt="icons">
+                                    <span>Frozen Foods</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/09.svg' %}" alt="icons">
+                                    <span>Grocery &amp; Staples</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#" class="menu-item">
+                                    <img src="{% static 'landing/images/10.svg' %}" alt="icons">
+                                    <span>Other Items</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- button area wrapper start -->
+        <div class="button-area-main-wrapper-menuy-sidebar mt--50">
+            <div class="contact-area">
+                <div class="phone">
+                    <i class="fa-light fa-headset"></i>
+                    <a href="#">02345697871</a>
+                </div>
+                <div class="phone">
+                    <i class="fa-light fa-envelope"></i>
+                    <a href="#">02345697871</a>
+                </div>
+            </div>
+            <div class="buton-area-bottom">
+                <a href="login.html" class="rts-btn btn-primary">Sign In</a>
+                <a href="register.html" class="rts-btn btn-primary">Sign Up</a>
+            </div>
+        </div>
+        <!-- button area wrapper end -->
+
+    </div>
+    <!-- header style two End -->
+    <!-- rts header area end -->
+    <!-- rts header area end -->
+
+    {% block content %}
+
+
+    {% endblock %}
+    
+    <!-- rts footer one area start -->
+    <div class="rts-footer-area pt--80 bg_light-1">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="footer-main-content-wrapper pb--70 pb_sm--30">
+                        <!-- single footer area wrapper -->
+                        <div class="single-footer-wized">
+                            <h3 class="footer-title">About Company</h3>
+                            <div class="call-area">
+                                <div class="icon">
+                                    <i class="fa-solid fa-phone-rotary"></i>
+                                </div>
+                                <div class="info">
+                                    <span>Have Question? Call Us 24/7</span>
+                                    <a href="#" class="number">+91 9588880555</a>
+                                </div>
+                            </div>
+                            <div class="opening-hour">
+                                <div class="single">
+                                    <p>Monday - Friday: <span>8:00am - 6:00pm</span></p>
+                                </div>
+                                <div class="single">
+                                    <p>Saturday: <span>8:00am - 6:00pm</span></p>
+                                </div>
+                                <div class="single">
+                                    <p>Sunday: <span>Service Close</span></p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- single footer area wrapper -->
+                        <!-- single footer area wrapper -->
+                        <div class="single-footer-wized">
+                            <h3 class="footer-title">Our Stores</h3>
+                            <div class="footer-nav">
+                                <ul>
+                                    <li><a href="#">Delivery Information</a></li>
+                                    <li><a href="#">Privacy Policy</a></li>
+                                    <li><a href="#">Terms &amp; Conditions</a></li>
+                                    <li><a href="#">Support Center</a></li>
+                                    <li><a href="#">Careers</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- single footer area wrapper -->
+                        <!-- single footer area wrapper -->
+                        <div class="single-footer-wized">
+                            <h3 class="footer-title">Shop Categories</h3>
+                            <div class="footer-nav">
+                                <ul>
+                                    <li><a href="#">Contact Us</a></li>
+                                    <li><a href="#">Information</a></li>
+                                    <li><a href="#">About Us</a></li>
+                                    <li><a href="#">Careers</a></li>
+                                    <li><a href="#">Nest Stories</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- single footer area wrapper -->
+                        <!-- single footer area wrapper -->
+                        <div class="single-footer-wized">
+                            <h3 class="footer-title">Useful Links</h3>
+                            <div class="footer-nav">
+                                <ul>
+                                    <li><a href="#">Cancellation &amp; Returns</a></li>
+                                    <li><a href="#">Report Infringement</a></li>
+                                    <li><a href="#">Payments</a></li>
+                                    <li><a href="#">Shipping</a></li>
+                                    <li><a href="#">FAQ</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- single footer area wrapper -->
+                        <!-- single footer area wrapper -->
+                        <div class="single-footer-wized">
+                            <h3 class="footer-title">Our Newsletter</h3>
+                            <p class="disc-news-letter">
+                                Subscribe to the mailing list to receive updates one <br> the new arrivals and other discounts
+                            </p>
+                            <form class="footersubscribe-form" action="#">
+                                <input type="email" placeholder="Your email address" required="">
+                                <button class="rts-btn btn-primary">Subscribe</button>
+                            </form>
+
+                            <p class="dsic">
+                                I would like to receive news and special offer
+                            </p>
+                        </div>
+                        <!-- single footer area wrapper -->
+                    </div>
+                    <div class="social-and-payment-area-wrapper">
+                        <div class="social-one-wrapper">
+                            <span>Follow Us:</span>
+                            <ul>
+                                <li><a href="#"><i class="fa-brands fa-facebook-f"></i></a></li>
+                                <li><a href="#"><i class="fa-brands fa-twitter"></i></a></li>
+                                <li><a href="#"><i class="fa-brands fa-youtube"></i></a></li>
+                                <li><a href="#"><i class="fa-brands fa-whatsapp"></i></a></li>
+                                <li><a href="#"><i class="fa-brands fa-instagram"></i></a></li>
+                            </ul>
+                        </div>
+                        <div class="payment-access">
+                            <span>Payment Accepts:</span>
+                            <img src="{% static 'landing/images/01_1.png' %}" alt="">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts footer one area end -->
+
+    <!-- rts copyright-area start -->
+    <div class="rts-copyright-area">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="copyright-between-1">
+                        <p class="disc">
+                            Copyright 2024 <a href="#">©Ekomart</a>. All rights reserved.
+                        </p>
+                        <a href="#" class="playstore-app-area">
+                            <span>Download App</span>
+                            <img src="{% static 'landing/images/02_1.png' %}" alt="">
+                            <img src="{% static 'landing/images/03_1.png' %}" alt="">
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts copyright-area end -->
+
+    <!-- modal -->
+    <!-- <div id="myModal-1" class="modal fade" role="dialog">
+        <div class="modal-dialog bg_image">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-bs-dismiss="modal"><i class="fa-light fa-x"></i></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div class="inner-content">
+                        <div class="content">
+                            <span class="pre-title">Get up to 30% off on your first $150 purchase</span>
+                            <h1 class="title">Feed Your Family at the  <br>
+                                Best Price</h1>
+                            <p class="disc">
+                                We have prepared special discounts for you on grocery products. Don't <br> miss these opportunities...
+                            </p>
+                            <div class="rts-btn-banner-area">
+                                <a href="#" class="rts-btn btn-primary radious-sm with-icon">
+                                    <div class="btn-text">
+                                        Shop Now
+                                    </div>
+                                    <div class="arrow-icon">
+                                        <i class="fa-light fa-arrow-right"></i>
+                                    </div>
+                                    <div class="arrow-icon">
+                                        <i class="fa-light fa-arrow-right"></i>
+                                    </div>
+                                </a>
+                                <div class="price-area">
+                                    <span>
+                                        from
+                                    </span>
+                                    <h3 class="title animated fadeIn">$80.99</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div> -->
+
+
+
+    <!-- successfully add in wishlist -->
+    <div class="successfully-addedin-wishlist">
+        <div class="d-flex" style="align-items: center; gap: 15px;">
+            <i class="fa-regular fa-check"></i>
+            <p>Your item has already added in wishlist successfully</p>
+        </div>
+    </div>
+    <!-- successfully add in wishlist end -->
+
+
+
+
+
+    <!--================= Preloader Section Start Here =================-->
+    <!-- <div id="weiboo-load">
+    <div class="preloader-new">
+        <svg class="cart_preloader" role="img" aria-label="Shopping cart_preloader line animation"
+            viewBox="0 0 128 128" width="128px" height="128px" xmlns="http://www.w3.org/2000/svg">
+            <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8">
+                <g class="cart__track" stroke="hsla(0,10%,10%,0.1)">
+                    <polyline points="4,4 21,4 26,22 124,22 112,64 35,64 39,80 106,80" />
+                    <circle cx="43" cy="111" r="13" />
+                    <circle cx="102" cy="111" r="13" />
+                </g>
+                <g class="cart__lines" stroke="currentColor">
+                    <polyline class="cart__top" points="4,4 21,4 26,22 124,22 112,64 35,64 39,80 106,80"
+                        stroke-dasharray="338 338" stroke-dashoffset="-338" />
+                    <g class="cart__wheel1" transform="rotate(-90,43,111)">
+                        <circle class="cart__wheel-stroke" cx="43" cy="111" r="13" stroke-dasharray="81.68 81.68"
+                            stroke-dashoffset="81.68" />
+                    </g>
+                    <g class="cart__wheel2" transform="rotate(90,102,111)">
+                        <circle class="cart__wheel-stroke" cx="102" cy="111" r="13" stroke-dasharray="81.68 81.68"
+                            stroke-dashoffset="81.68" />
+                    </g>
+                </g>
+            </g>
+        </svg>
+    </div>
+</div> -->
+    <!--================= Preloader End Here =================-->
+
+
+
+
+
+    <div class="search-input-area">
+        <div class="container">
+            <div class="search-input-inner">
+                <div class="input-div">
+                    <input id="searchInput1" class="search-input" type="text" placeholder="Search by keyword or #">
+                    <button><i class="far fa-search"></i></button>
+                </div>
+            </div>
+        </div>
+        <div id="close" class="search-close-icon"><i class="far fa-times"></i></div>
+    </div>
+    <div id="anywhere-home" class="anywere"></div>
+    <!-- progress area start -->
+    <div class="progress-wrap">
+        <svg class="progress-circle svg-content" width="100%" height="100%" viewBox="-1 -1 102 102">
+            <path d="M50,1 a49,49 0 0,1 0,98 a49,49 0 0,1 0,-98" style="transition: stroke-dashoffset 10ms linear 0s; stroke-dasharray: 307.919, 307.919; stroke-dashoffset: 307.919;"></path>
+        </svg>
+    </div>
+    <!-- progress area end -->
+
+    <!-- SERVICE LOGIN MODAL -->
+<div class="modal fade" id="serviceLoginOverlay"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header">
+
+                <h5 class="modal-title">Login Into Your Account</h5>
+
+                <button type="button"
+                        class="btn-close"
+                        id="closeServiceLogin"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body p-4">
+
+                <div class="registration-wrapper-1 service-login-wrapper">
+
+                    <div class="logo-area mb--0 text-center">
+                        <img class="mb--10"
+                             src="{% static 'landing/images/fav.png' %}"
+                             alt="logo">
+                    </div>
+
+                    <h3 class="title text-center">
+                        Login Into Your Account
+                    </h3>
+
+                    <form id="serviceLoginForm"
+                          class="registration-form"
+                          method="POST"
+                          data-login-url="{% url 'login' %}">
+
+                        {% csrf_token %}
+
+                        <div class="input-wrapper mb-3">
+
+                            <label for="serviceLoginEmail">
+                                Email*
+                            </label>
+
+                            <input type="email"
+                                   id="serviceLoginEmail"
+                                   name="email"
+                                   class="form-control"
+                                   placeholder="Enter your email"
+                                   required>
+
+                        </div>
+
+                        <div class="input-wrapper mb-3">
+
+                            <label for="serviceLoginPassword">
+                                Password*
+                            </label>
+
+                            <input type="password"
+                                   id="serviceLoginPassword"
+                                   name="password"
+                                   class="form-control"
+                                   placeholder="Enter your password"
+                                   required>
+
+                        </div>
+
+                        <div class="service-login-links mb-3">
+                            <a href="">
+                                Forgot Password?
+                            </a>
+                        </div>
+
+                        <p id="serviceLoginError"
+                           class="text-danger mb-3"
+                           style="display:none;"></p>
+
+<button type="submit"
+        class="rts-btn btn-primary radious-sm with-icon d-flex align-items-center justify-content-center"
+        id="serviceLoginSubmit">
+
+    <div class="btn-text">Login Account</div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-arrow-right"></i>
+    </div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-arrow-right"></i>
+    </div>
+
+</button>
+
+                        <div class="another-way-to-registration mt-4">
+
+                            <div class="registradion-top-text">
+                                <span>New to Virtual Mall?</span>
+                            </div>
+
+                            <p>
+                                Don't Have Account?
+                                <a href="{% url 'register' %}">
+                                    Register Now
+                                </a>
+                            </p>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% include 'product_quick_view_modal.html' %}
+    <!-- plugins js -->
+    <script src="{% static 'landing/js/plugins.js' %}"></script>
+
+    <!-- custom js -->
+    <script src="{% static 'landing/js/main.js' %}"></script>
+    <!-- header style two End -->
+{% block extra_js %}{% endblock %}
+
+</body></html>

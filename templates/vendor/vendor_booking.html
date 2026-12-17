@@ -1,0 +1,679 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Bookings{% endblock %}
+
+{% block content %}
+
+<!-- ALL ORDERS BUTTON -->
+<div class="d-flex justify-content-end mb-2 me-2">
+    <a href="{% url 'vendor_all_service_bookings' %}"
+       class="btn btn-outline-primary">
+        <i class="ti ti-list me-1"></i>
+        All Bookings
+    </a>
+</div>
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-1 order-kpi-row">
+
+    <!-- Pending -->
+    <div class="col">
+        <a href="?status=pending" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">Pending</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ pending_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-warning bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:clock-circle-broken"
+                                class="fs-32 text-warning avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Confirmed -->
+    <div class="col">
+        <a href="?status=confirmed" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">Confirmed</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ confirmed_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-info bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:check-circle-broken"
+                                class="fs-32 text-info avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Rejected -->
+    <div class="col">
+        <a href="?status=rejected" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">Rejected</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ rejected_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-danger bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:close-circle-broken"
+                                class="fs-32 text-danger avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- In Progress -->
+    <div class="col">
+        <a href="?status=in_progress" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">In Progress</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ in_progress_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-warning bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:refresh-broken"
+                                class="fs-32 text-warning avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Completed -->
+    <div class="col">
+        <a href="?status=completed" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">Completed</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ completed_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-success bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:clipboard-check-broken"
+                                class="fs-32 text-success avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Cancelled -->
+    <div class="col">
+        <a href="?status=cancelled" class="text-decoration-none text-reset">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h4 class="card-title mb-2">Cancelled</h4>
+                            <p class="text-muted fw-medium fs-22 mb-0">
+                                {{ cancelled_count }}
+                            </p>
+                        </div>
+                        <div class="avatar-md bg-danger bg-opacity-10 rounded">
+                            <iconify-icon icon="solar:calendar-broken"
+                                class="fs-32 text-danger avatar-title"></iconify-icon>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+
+</div>
+<!-- <div class="row">
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Pending Bookings</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ pending_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:clock-circle-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Confirmed</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ confirmed_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:check-circle-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Rejected</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ rejected_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:close-circle-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">In Progress</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ in_progress_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:refresh-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Completed</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ completed_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:clipboard-check-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Cancelled</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ cancelled_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:calendar-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Cancellation Requests</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ cancellation_request_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:danger-circle-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Pending Payment</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">
+                            {{ unpaid_count }}
+                        </p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:wallet-broken"
+                            class="fs-32 text-primary avatar-title">
+                        </iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div> -->
+
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                    <!-- LEFT SIDE: Heading -->
+                    <div>
+                        <h4 class="card-title mb-0">Service Booking Management</h4>
+                        <p class="text-muted small mb-0 mt-1">
+                            Manage and track your service bookings
+                        </p>
+                    </div>
+
+                    <!-- RIGHT SIDE: Search + Booking Status -->
+                    <form method="GET" action="" id="bookingSearchForm">
+
+                        <!-- Preserve selected status -->
+                        <input type="hidden"
+                            name="status"
+                            value="{{ selected_status }}">
+
+                        <div class="d-flex flex-wrap gap-2">
+
+                            <!-- SEARCH -->
+                            <div class="input-group input-group-sm" style="width: 300px;">
+                                <span class="input-group-text">
+                                    <i class="ti ti-search"></i>
+                                </span>
+
+                                <input type="text"
+                                    name="search"
+                                    id="bookingSearch"
+                                    class="form-control"
+                                    placeholder="Search bookings..."
+                                    value="{{ search_query }}">
+                            </div>
+
+                            <!-- BOOKING STATUS FILTER -->
+                            <select name="status"
+                                    class="form-select form-select-sm"
+                                    style="width: 180px;"
+                                    onchange="this.form.submit()">
+
+                                <option value="all"
+                                    {% if selected_status == 'all' %}selected{% endif %}>
+                                    All Bookings
+                                </option>
+
+                                <option value="pending"
+                                    {% if selected_status == 'pending' %}selected{% endif %}>
+                                    Pending
+                                </option>
+
+                                <option value="confirmed"
+                                    {% if selected_status == 'confirmed' %}selected{% endif %}>
+                                    Confirmed
+                                </option>
+
+                                <option value="rejected"
+                                    {% if selected_status == 'rejected' %}selected{% endif %}>
+                                    Rejected
+                                </option>
+
+                                <option value="in_progress"
+                                    {% if selected_status == 'in_progress' %}selected{% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="completed"
+                                    {% if selected_status == 'completed' %}selected{% endif %}>
+                                    Completed
+                                </option>
+
+                                <option value="cancelled"
+                                    {% if selected_status == 'cancelled' %}selected{% endif %}>
+                                    Cancelled
+                                </option>
+
+                            </select>
+
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+
+                    <table class="table align-middle mb-0 table-hover table-centered">
+
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th>Booking ID</th>
+                                <th>Booking Date</th>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Service Date</th>
+                                <th>Total</th>
+                                <th>Payment Status</th>
+                                <th>Booking Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="bookingsTableBody">
+
+                            {% for booking in bookings %}
+                            <tr>
+                                <td>
+                                    <span class="fw-medium">
+                                        {{ booking.booking_id }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    {{ booking.created_at|date:"M d, Y" }}
+                                </td>
+
+                                <td>
+                                    {{ booking.customer.full_name|default:"Guest" }}
+                                </td>
+
+                                <td>
+                                    {{ booking.service_name|default:booking.service.name }}
+                                </td>
+
+                                <td>
+                                    {{ booking.service_date|date:"M d, Y" }}
+                                    {% if booking.service_time %}
+                                        <br>
+                                        <small class="text-muted">
+                                            {{ booking.service_time|time:"h:i A" }}
+                                        </small>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    ₹{{ booking.total_amount }}
+                                </td>
+
+                                <td>
+                                    <span class="badge
+                                        {% if booking.payment_status == 'paid' %}
+                                            bg-success
+                                        {% elif booking.payment_status == 'refunded' %}
+                                            bg-info
+                                        {% elif booking.payment_status == 'failed' %}
+                                            bg-danger
+                                        {% else %}
+                                            bg-light text-dark
+                                        {% endif %}
+                                        px-2 py-1 fs-13">
+
+                                        {{ booking.get_payment_status_display }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge
+                                        {% if booking.booking_status == 'pending' %}
+                                            bg-warning
+                                        {% elif booking.booking_status == 'confirmed' %}
+                                            bg-info
+                                        {% elif booking.booking_status == 'in_progress' %}
+                                            bg-primary
+                                        {% elif booking.booking_status == 'completed' %}
+                                            bg-success
+                                        {% elif booking.booking_status == 'rejected' or booking.booking_status == 'cancelled' %}
+                                            bg-danger
+                                        {% endif %}
+                                        px-2 py-1 fs-13">
+
+                                        {{ booking.get_booking_status_display }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="{% url 'vendor_booking_detail' booking.booking_id %}"
+                                        class="btn btn-light btn-sm">
+
+                                            <iconify-icon
+                                                icon="solar:eye-broken"
+                                                class="align-middle fs-18">
+                                            </iconify-icon>
+
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4">
+                                    No service bookings found.
+                                </td>
+                            </tr>
+                            {% endfor %}
+
+                        </tbody>
+                    </table>
+
+                </div>
+
+                <!-- Pagination -->
+                {% if bookings.has_other_pages %}
+                <nav aria-label="Bookings pagination" class="mt-3">
+                    <ul class="pagination justify-content-end">
+
+                        {% if bookings.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                            href="?view={{ selected_view }}&page={{ bookings.previous_page_number }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                Previous
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% for num in bookings.paginator.page_range %}
+                        <li class="page-item {% if bookings.number == num %}active{% endif %}">
+                            <a class="page-link"
+                            href="?view={{ selected_view }}&page={{ num }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                        {% endfor %}
+
+                        {% if bookings.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                            href="?view={{ selected_view }}&page={{ bookings.next_page_number }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                Next
+                            </a>
+                        </li>
+                        {% endif %}
+
+                    </ul>
+                </nav>
+                {% endif %}
+                <!-- {% if bookings.has_other_pages %}
+                <nav aria-label="Bookings pagination" class="mt-3">
+                    <ul class="pagination justify-content-end">
+
+                        {% if bookings.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?page={{ bookings.previous_page_number }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                Previous
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% for num in bookings.paginator.page_range %}
+                        <li class="page-item {% if bookings.number == num %}active{% endif %}">
+                            <a class="page-link"
+                               href="?page={{ num }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                {{ num }}
+                            </a>
+                        </li>
+                        {% endfor %}
+
+                        {% if bookings.has_next %}
+                        <li class="page-item">
+                            <a class="page-link"
+                               href="?page={{ bookings.next_page_number }}&search={{ search_query|urlencode }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                Next
+                            </a>
+                        </li>
+                        {% endif %}
+
+                    </ul>
+                </nav>
+                {% endif %} -->
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // AJAX SEARCH
+    const searchInput = document.getElementById("bookingSearch");
+    const searchForm = document.getElementById("bookingSearchForm");
+    const tableBody = document.getElementById("bookingsTableBody");
+
+    let searchTimeout;
+
+    if (searchForm) {
+        searchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+        });
+    }
+
+    if (searchInput && tableBody) {
+        searchInput.addEventListener("input", function () {
+
+            clearTimeout(searchTimeout);
+
+            searchTimeout = setTimeout(function () {
+
+                const searchValue = searchInput.value.trim();
+                const url = new URL(window.location.href);
+
+                url.searchParams.set("search", searchValue);
+                url.searchParams.delete("page");
+
+                fetch(url)
+                    .then(response => response.text())
+                    .then(html => {
+
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, "text/html");
+
+                        const newBody = doc.getElementById("bookingsTableBody");
+
+                        if (newBody) {
+                            tableBody.innerHTML = newBody.innerHTML;
+                        }
+
+                    })
+                    .catch(error => console.error("AJAX Error:", error));
+
+            }, 500);
+
+        });
+    }
+
+
+    // EXPORT FILTERED BOOKINGS
+    const exportBtn = document.getElementById("exportBookingsBtn");
+
+    if (exportBtn) {
+        exportBtn.addEventListener("click", function (e) {
+
+            e.preventDefault();
+
+            const search = searchInput
+                ? searchInput.value.trim()
+                : "";
+
+            const startDateInput = document.getElementById("start_date");
+            const endDateInput = document.getElementById("end_date");
+
+            const startDate = startDateInput
+                ? startDateInput.value
+                : "";
+
+            const endDate = endDateInput
+                ? endDateInput.value
+                : "";
+
+            const url = new URL(exportBtn.href, window.location.origin);
+
+            url.searchParams.set("search", search);
+
+            if (startDate) {
+                url.searchParams.set("start_date", startDate);
+            }
+
+            if (endDate) {
+                url.searchParams.set("end_date", endDate);
+            }
+
+            window.location.href = url.toString();
+        });
+    }
+
+});
+</script>
+{% endblock %}

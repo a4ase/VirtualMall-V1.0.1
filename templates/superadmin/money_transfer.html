@@ -1,0 +1,578 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Money Transfer - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold">Money Transfer</h4>
+            <h6>Vendor to Admin Transfer History</h6>
+        </div>
+    </div>
+    <ul class="table-top-head">
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Refresh" href="{% url 'money_transfer' %}">
+                <i class="ti ti-refresh"></i>
+            </a>
+        </li>
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Collapse" id="collapse-header">
+                <i class="ti ti-chevron-up"></i>
+            </a>
+        </li>
+    </ul>
+</div>
+
+<!-- ── Stats Cards ─────────────────────────────────────────────────────────── -->
+<div class="row mb-3">
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Total Transfers</p>
+                <h5 class="fw-bold mb-0">{{ transfers.count }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-primary-transparent" style="width:48px;height:48px;">
+                <i class="ti ti-arrows-exchange fs-20 text-primary"></i>
+            </span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Total Received</p>
+                <h5 class="fw-bold mb-0">₹{{ total_amount }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-success-transparent" style="width:48px;height:48px;">
+                <i class="ti ti-currency-rupee fs-20 text-success"></i>
+            </span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Completed</p>
+                <h5 class="fw-bold mb-0">{{ completed_count }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-success-transparent" style="width:48px;height:48px;">
+                <i class="ti ti-circle-check fs-20 text-success"></i>
+            </span>
+        </div>
+    </div>
+    <div class="col-xl-3 col-sm-6 col-12 mb-3">
+        <div class="card d-flex align-items-center justify-content-between p-3 flex-row mb-0">
+            <div>
+                <p class="mb-1 text-muted fs-13">Pending</p>
+                <h5 class="fw-bold mb-0">{{ pending_count }}</h5>
+            </div>
+            <span class="rounded-circle d-flex align-items-center justify-content-center p-2 bg-warning-transparent" style="width:48px;height:48px;">
+                <i class="ti ti-clock fs-20 text-warning"></i>
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- ── Table Card ──────────────────────────────────────────────────────────── -->
+<div class="card">
+    <div class="card-header p-3">
+        <form method="GET" action="{% url 'money_transfer' %}" id="filterForm">
+            <div class="d-flex align-items-center gap-2" style="flex-wrap:nowrap;overflow-x:auto;">
+
+                <!-- Search -->
+                <div class="search-set flex-shrink-0" style="min-width:190px;">
+                    <div class="search-input">
+                        <input type="text" name="search" value="{{ search }}"
+                               class="form-control" placeholder="Search reference or vendor...">
+                    </div>
+                </div>
+
+                <!-- Vendor -->
+                <select name="vendor" class="form-select flex-shrink-0" style="min-width:130px;max-width:155px;"
+                        onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All Vendors</option>
+                    {% for v in vendors %}
+                        <option value="{{ v.id }}"
+                            {% if selected_vendor == v.id|stringformat:"s" %}selected{% endif %}>
+                            {{ v.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <!-- Method -->
+                <select name="method" class="form-select flex-shrink-0" style="min-width:125px;max-width:145px;"
+                        onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All Methods</option>
+                    {% for val, label in payment_methods %}
+                        <option value="{{ val }}"
+                            {% if selected_method == val %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- Status -->
+                <select name="status" class="form-select flex-shrink-0" style="min-width:115px;max-width:135px;"
+                        onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All Status</option>
+                    <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="pending"   {% if selected_status == 'pending'   %}selected{% endif %}>Pending</option>
+                    <option value="failed"    {% if selected_status == 'failed'    %}selected{% endif %}>Failed</option>
+                    <option value="refund"    {% if selected_status == 'refund'    %}selected{% endif %}>Refund</option>
+                </select>
+
+                <!-- Sort -->
+                <select name="sort" class="form-select flex-shrink-0" style="min-width:140px;max-width:155px;"
+                        onchange="document.getElementById('filterForm').submit()">
+                    <option value="latest"      {% if sort == 'latest'      %}selected{% endif %}>Latest First</option>
+                    <option value="oldest"      {% if sort == 'oldest'      %}selected{% endif %}>Oldest First</option>
+                    <option value="amount_high" {% if sort == 'amount_high' %}selected{% endif %}>Amount: High → Low</option>
+                    <option value="amount_low"  {% if sort == 'amount_low'  %}selected{% endif %}>Amount: Low → High</option>
+                    <option value="last_7"      {% if sort == 'last_7'      %}selected{% endif %}>Last 7 Days</option>
+                    <option value="last_month"  {% if sort == 'last_month'  %}selected{% endif %}>Last 30 Days</option>
+                </select>
+
+                <!-- Search Button -->
+                <button type="submit" class="btn btn-primary flex-shrink-0">
+                    <i class="ti ti-search me-1"></i>Search
+                </button>
+
+                <!-- Clear Button -->
+                {% if search or selected_status or selected_vendor or selected_method %}
+                <a href="{% url 'money_transfer' %}" class="btn btn-secondary flex-shrink-0">
+                    <i class="ti ti-x me-1"></i>Clear
+                </a>
+                {% endif %}
+
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable">
+                <thead class="thead-light">
+                    <tr>
+                       
+                        <th>Date</th>
+                        <th>Reference No.</th>
+                        <th>Vendor</th>
+                        <th>To Account</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        
+                        <th>Status</th>
+                        <th class="no-sort">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transfer in transfers %}
+                    <tr>
+                        <!-- Checkbox -->
+                        
+
+                        <!-- Date -->
+                        <td>{{ transfer.date|date:"d M Y" }}</td>
+
+                        <!-- Reference No. -->
+                        <td>
+                            <span class="fw-medium" style="color:var(--bs-primary);">
+                                #{{ transfer.reference_number }}
+                            </span>
+                        </td>
+
+                        <!-- Vendor -->
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                
+                                    <span class="rounded-circle bg-primary-transparent d-flex align-items-center justify-content-center fw-bold"
+                                          style="width:32px;height:32px;font-size:13px;color:var(--bs-primary);">
+                                        {{ transfer.vendor.name|first|upper }}
+                                    </span>
+                               
+                                <div>
+                                    <span class="fw-medium d-block lh-1">{{ transfer.vendor.name }}</span>
+                                    <small class="text-muted">{{ transfer.vendor.email }}</small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- To Account -->
+                        <td>
+                            {% if transfer.to_bank_account %}
+                                <span class="fw-medium d-block">
+                                    {{ transfer.to_bank_account.account_holder_name|default:"—" }}
+                                </span>
+                                <small class="text-muted">
+                                    {{ transfer.to_bank_account.account_number }}
+                                </small>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        
+                        <!-- Amount -->
+                        <td>
+                            <span class="fw-bold">₹{{ transfer.amount }}</span>
+                        </td>
+
+
+
+						<td>
+                            {% if transfer.payment_method %}
+                                <span class="badge bg-primary-transparent text-primary">
+                                    {{ transfer.get_payment_method_display|default:transfer.payment_method }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+						<td>
+                            {% if transfer.status %}
+                                {% if transfer.status|lower == 'completed' %}
+                                    <span class="badge bg-success-transparent text-success">Completed</span>
+                                {% elif transfer.status|lower == 'pending' %}
+                                    <span class="badge bg-warning-transparent text-warning">Pending</span>
+                                {% elif transfer.status|lower == 'failed' %}
+                                    <span class="badge bg-danger-transparent text-danger">Failed</span>
+                                {% elif transfer.status|lower == 'refund' %}
+                                    <span class="badge bg-info-transparent text-info">Refund</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-transparent text-secondary">{{ transfer.status }}</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Action -->
+                        <td class="action-table-data">
+                            <div class="edit-delete-action">
+                                <a class="me-2 p-2 mb-0" href="javascript:void(0);"
+                                   title="View Details"
+                                   onclick="openViewModal({{ transfer.pk }})">
+                                    <i data-feather="eye" class="feather-eye"></i>
+                                </a>
+                                <!-- <a class="me-2 p-2 mb-0" href="javascript:void(0);"
+                                   title="Update Status"
+                                   onclick="openStatusModal({{ transfer.pk }}, '{{ transfer.reference_number }}', '{{ transfer.vendor.name|escapejs }}', '{{ transfer.amount }}', '{{ transfer.status }}')">
+                                    <i data-feather="edit" class="feather-edit"></i>
+                                </a>
+                                <a class="me-0 p-2 mb-0" href="javascript:void(0);"
+                                   title="Delete"
+                                   onclick="openDeleteModal({{ transfer.pk }}, '{{ transfer.reference_number }}', '{{ transfer.vendor.name|escapejs }}')">
+                                    <i data-feather="trash-2" class="feather-trash-2"></i>
+                                </a> -->
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+                            <div class="d-flex flex-column align-items-center gap-2">
+                                <i class="ti ti-arrows-exchange fs-48 text-muted"></i>
+                                <h6 class="text-muted mb-0">No Transfers Found</h6>
+                                <p class="text-muted fs-13 mb-0">
+                                    {% if search or selected_status or selected_vendor or selected_method %}
+                                        No transfers match your filters.
+                                        <a href="{% url 'money_transfer' %}">Clear filters</a>
+                                    {% else %}
+                                        Vendor-to-admin transfers will appear here once recorded.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ALL MODALS OUTSIDE THE TABLE                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- ── View Transfer Detail Modal ─────────────────────────────────────────── -->
+<div class="modal fade" id="view-transfer-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="page-wrapper-new p-0">
+                <div class="content">
+                    <div class="modal-header">
+                        <div class="page-title"><h4>Transfer Details</h4></div>
+                        <button type="button" class="close" data-bs-dismiss="modal">
+                            <span>&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body" id="view-modal-body">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status"></div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Status Update Modal (single shared) ────────────────────────────────── -->
+<div class="modal fade" id="status-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="page-wrapper-new p-0">
+                <div class="content">
+                    <div class="modal-header">
+                        <div class="page-title"><h4>Update Status</h4></div>
+                        <button type="button" class="close" data-bs-dismiss="modal">
+                            <span>&times;</span>
+                        </button>
+                    </div>
+                    <form method="POST" id="status-form" action="">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                            <p class="text-muted mb-3 fs-13">
+                                Transfer <strong id="status-ref"></strong><br>
+                                From <strong id="status-vendor"></strong>
+                            </p>
+                            <label class="form-label">
+                                New Status <span class="text-danger">*</span>
+                            </label>
+                            <select name="status" id="status-select" class="form-select" required>
+                                <option value="pending">Pending</option>
+                                <option value="completed">Completed</option>
+                                <option value="failed">Failed</option>
+                                <option value="refund">Refund</option>
+                            </select>
+                            <p class="text-muted fs-12 mt-2 mb-0">
+                                <i class="ti ti-info-circle me-1"></i>
+                                Marking as <em>Completed</em> will credit the amount to the linked bank account.
+                            </p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary me-2"
+                                    data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Delete Confirm Modal (single shared) ───────────────────────────────── -->
+<div class="modal fade" id="delete-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="page-wrapper-new p-0">
+                <div class="content p-5 px-3 text-center">
+                    <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                        <i class="ti ti-trash fs-24 text-danger"></i>
+                    </span>
+                    <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Transfer</h4>
+                    <p class="mb-0 fs-16">
+                        Delete <strong id="delete-ref"></strong>
+                        from <strong id="delete-vendor"></strong>?
+                    </p>
+                    <div class="modal-footer-btn mt-3 d-flex justify-content-center">
+                        <button type="button"
+                                class="btn me-2 btn-secondary fs-13 fw-medium p-2 px-3 shadow-none"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <form method="POST" id="delete-form" action="" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger fs-13 fw-medium p-2 px-3">
+                                Yes, Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+/**
+ * ── URL CONFIGURATION ──
+ * Build proper base URL paths for AJAX calls
+ */
+const BASE_URL = "{% url 'money_transfer' %}";
+
+// Build URL helpers
+function getTransferDataUrl(pk) {
+    return "{% url 'get_transfer_data' pk=99999 %}".replace('99999', pk);
+}
+
+function getStatusUpdateUrl(pk) {
+    return "{% url 'update_transfer_status' pk=99999 %}".replace('99999', pk);
+}
+
+function getDeleteUrl(pk) {
+    return "{% url 'delete_transfer' pk=99999 %}".replace('99999', pk);
+}
+
+/**
+ * ── HELPER: RE-INITIALIZE ICONS ──
+ */
+function refreshIcons() {
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+}
+
+// ── Select-all checkbox logic ──
+const selectAll = document.getElementById('select-all');
+if (selectAll) {
+    selectAll.addEventListener('change', function () {
+        document.querySelectorAll('tbody input[type="checkbox"]').forEach(cb => {
+            cb.checked = this.checked;
+        });
+    });
+}
+
+/**
+ * ── AJAX: View transfer detail ──
+ */
+function openViewModal(pk) {
+    const modalElement = document.getElementById('view-transfer-modal');
+    const modal = new bootstrap.Modal(modalElement);
+    const body = document.getElementById('view-modal-body');
+
+    // Show loading spinner
+    body.innerHTML = `
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status"></div>
+            <p class="text-muted mt-2">Loading details...</p>
+        </div>`;
+    modal.show();
+
+    const url = getTransferDataUrl(pk);
+    console.log('Fetching from URL:', url); // Debug log
+
+    fetch(url)
+        .then(response => {
+            console.log('Response status:', response.status); // Debug log
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Received data:', data); // Debug log
+            
+            const statusClasses = {
+                completed: 'badge-linesuccess',
+                pending:   'badge-linewarning',
+                failed:    'badge-linedanger',
+                refund:    'badge-lineinfo',
+            };
+            const cls = statusClasses[data.status] || 'badge-linesecondary';
+
+            body.innerHTML = `
+                <div class="d-flex align-items-center justify-content-between mb-4 p-3 rounded bg-light">
+                    <div>
+                        <p class="mb-0 text-muted fs-12">Reference Number</p>
+                        <h5 class="fw-bold mb-0 text-primary">#${data.reference_number}</h5>
+                    </div>
+                    <span class="badge ${cls} fs-13 px-3 py-2 text-capitalize">${data.status}</span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">Vendor</p>
+                        <p class="fw-medium mb-0">${data.vendor_name || '—'}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">Store</p>
+                        <p class="fw-medium mb-0">${data.vendor_store || '—'}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">Vendor Email</p>
+                        <p class="fw-medium mb-0">${data.vendor_email || '—'}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">To Bank Account</p>
+                        <p class="fw-medium mb-0">${data.to_bank || '—'}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">Payment Method</p>
+                        <p class="fw-medium mb-0">${data.payment_method || '—'}</p>
+                    </div>
+                    <div class="col-6">
+                        <p class="text-muted fs-12 mb-1">Date</p>
+                        <p class="fw-medium mb-0">${data.date || '—'}</p>
+                    </div>
+                    <div class="col-12"><hr class="my-1"></div>
+                    <div class="col-12 d-flex align-items-center justify-content-between p-3 rounded bg-light">
+                        <span class="fs-15 text-muted">Transfer Amount</span>
+                        <span class="fs-20 fw-bold text-dark">₹${data.amount}</span>
+                    </div>
+                    ${data.note ? `
+                    <div class="col-12">
+                        <p class="text-muted fs-12 mb-1">Note</p>
+                        <p class="mb-0 small">${data.note}</p>
+                    </div>` : ''}
+                    ${data.proof_url ? `
+                    <div class="col-12">
+                        <p class="text-muted fs-12 mb-1">Payment Proof</p>
+                        <a href="${data.proof_url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="ti ti-file me-1"></i>View Proof
+                        </a>
+                    </div>` : ''}
+                </div>
+            `;
+            refreshIcons();
+        })
+        .catch(err => {
+            console.error('Fetch error:', err);
+            body.innerHTML = `
+                <div class="text-center py-4">
+                    <i class="ti ti-alert-circle fs-32 text-danger"></i>
+                    <p class="text-danger mt-2">Failed to load transfer details.</p>
+                    <p class="text-muted small">Error: ${err.message}</p>
+                    <button class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>`;
+        });
+}
+
+/**
+ * ── Status Update Modal ──
+ */
+function openStatusModal(pk, ref, vendor, amount, currentStatus) {
+    document.getElementById('status-ref').textContent = '#' + ref;
+    document.getElementById('status-vendor').textContent = vendor;
+    
+    const form = document.getElementById('status-form');
+    form.action = getStatusUpdateUrl(pk);
+    
+    document.getElementById('status-select').value = currentStatus;
+    new bootstrap.Modal(document.getElementById('status-modal')).show();
+}
+
+/**
+ * ── Delete Confirmation Modal ──
+ */
+function openDeleteModal(pk, ref, vendor) {
+    document.getElementById('delete-ref').textContent = '#' + ref;
+    document.getElementById('delete-vendor').textContent = vendor;
+    
+    const form = document.getElementById('delete-form');
+    form.action = getDeleteUrl(pk);
+    
+    new bootstrap.Modal(document.getElementById('delete-modal')).show();
+}
+
+// Initial icon load
+document.addEventListener('DOMContentLoaded', refreshIcons);
+</script>
+{% endblock %}

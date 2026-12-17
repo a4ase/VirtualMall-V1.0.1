@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- rts navigation bar area start -->
+<div class="rts-navigation-area-breadcrumb">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+                    <a href="{% url 'index' %}">Home</a>
+                    <i class="fa-regular fa-chevron-right"></i>
+                    <span class="current">Categories</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    <div class="section-seperator">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+<!-- CATEGORIES PAGE START -->
+
+<div class="container mt-5 mb-5">
+
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="section-title-area">
+                    <h2 class="title">All Categories</h2>
+                    <p>Explore our product and service categories</p>
+                </div>
+            </div>
+        </div>
+
+
+<!-- PRODUCT MAIN CATEGORIES START -->
+<div class="row mb-5">
+    <div class="col-lg-12">
+        <div class="section-title-area">
+            <h3 class="title">Product Categories</h3>
+        </div>
+        <div class="row g-3 mt--20">
+
+            {% for category in product_main_categories %}
+            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+
+                <div class="single-shopping-card-one">
+
+                    <a href="{% url 'shop' %}?category={{ category.id }}"
+                    class="thumbnail-preview">
+
+                        {% if category.image %}
+                            <img src="{{ category.image.url }}"
+                                alt="{{ category.name }}"
+                                loading="lazy">
+                        {% endif %}
+
+                    </a>
+
+                    <div class="body-content text-center">
+
+                        <h5 class="title">
+                            <a href="{% url 'shop' %}?category={{ category.id }}">
+                                {{ category.name }}
+                            </a>
+                        </h5>
+
+                        <div class="d-flex justify-content-center">
+
+                            <a href="{% url 'shop' %}?category={{ category.id }}"
+                            class="rts-btn btn-primary radious-sm with-icon">
+
+                                <div class="btn-text">View Products</div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-arrow-right"></i>
+                                </div>
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+            {% endfor %}
+
+        </div>
+    </div>
+</div>
+
+<!-- PRODUCT MAIN CATEGORIES END -->
+    <div class="section-seperator">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+<!-- SERVICE CATEGORIES SECTION START -->
+<div class="row mt--30">
+    <div class="col-lg-12">
+        <div class="section-title-area">
+            <h3 class="title">Service Categories</h3>
+        </div>
+
+        <div class="row g-3 mt--20">
+
+            {% for category in service_categories %}
+            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+                <div class="single-shopping-card-one">
+
+                    <a href="{% url 'services' %}?category={{ category.id }}"
+                    class="thumbnail-preview">
+
+                        {% if category.icon %}
+                            <img src="{{ category.icon.url }}"
+                                alt="{{ category.name }}"
+                                loading="lazy">
+                        {% endif %}
+
+                    </a>
+
+                    <div class="body-content text-center">
+
+                        <h5 class="title">
+                            <a href="{% url 'services' %}?category={{ category.id }}">
+                                {{ category.name }}
+                            </a>
+                        </h5>
+
+                        <div class="d-flex justify-content-center">
+                            <a href="{% url 'services' %}?category={{ category.id }}"
+                            class="rts-btn btn-primary radious-sm with-icon">
+
+                                <div class="btn-text">View Services</div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-arrow-right"></i>
+                                </div>
+
+                            </a>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+            {% empty %}
+                <div class="col-12">
+                    <p>No service categories available.</p>
+                </div>
+            {% endfor %}
+
+        </div>
+    </div>
+</div>
+<!-- SERVICE CATEGORIES SECTION END -->
+</div>
+<!-- CATEGORIES PAGE END -->
+
+{% endblock %}

@@ -1,0 +1,1257 @@
+
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Refund #{{ refund.id }} — VIRTUAL MALL{% endblock %}
+
+{% block content %}
+<style>
+:root {
+  --od-radius: 14px;
+  --od-radius-sm: 8px;
+  --od-border: 1px solid #f0eee8;
+  --od-shadow: 0 1px 3px rgba(0,0,0,.06);
+  --od-orange: #ff7a2f;
+  --od-orange-light: #fff4ef;
+  --od-green: #16a34a;
+  --od-green-light: #f0fdf4;
+  --od-red: #dc2626;
+  --od-red-light: #fef2f2;
+  --od-blue: #2563eb;
+  --od-blue-light: #eff6ff;
+  --od-yellow: #d97706;
+  --od-yellow-light: #fffbeb;
+  --od-purple: #7c3aed;
+  --od-purple-light: #f5f3ff;
+  --od-muted: #6b7280;
+  --od-text: #111827;
+  --od-surface: #fff;
+  --od-page: #f9f8f5;
+}
+
+.od-wrap { background: var(--od-page); min-height: 100vh; }
+
+/* Page header */
+.od-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.od-header-left h4 { font-size: 20px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-header-left p { font-size: 13px; color: var(--od-muted); margin: 0; }
+.od-header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.od-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--od-radius-sm);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: 1px solid transparent; text-decoration: none; transition: all .15s;
+}
+.od-btn-ghost { background: var(--od-surface); border-color: #e5e3dc; color: var(--od-text); }
+.od-btn-ghost:hover { border-color: #ccc; color: var(--od-text); }
+.od-btn-primary { background: var(--od-orange); color: #fff; }
+.od-btn-primary:hover { background: #e8671e; color: #fff; }
+.od-btn-danger { background: var(--od-red-light); border-color: #fecaca; color: var(--od-red); }
+.od-btn-danger:hover { background: #fee2e2; color: var(--od-red); }
+.od-btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* Banner */
+.od-banner {
+  border-radius: var(--od-radius);
+  border: var(--od-border);
+  background: var(--od-surface);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  box-shadow: var(--od-shadow);
+}
+.od-banner-left { display: flex; align-items: center; gap: 16px; }
+.od-banner-icon {
+  width: 52px; height: 52px; border-radius: 12px;
+  background: var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.od-banner-icon i { font-size: 22px; color: var(--od-orange); }
+.od-banner-title { font-size: 17px; font-weight: 700; color: var(--od-text); margin: 0 0 3px; }
+.od-banner-sub { font-size: 13px; color: var(--od-muted); margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.od-banner-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Status badges */
+.od-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  letter-spacing: .3px; border: 1px solid transparent;
+}
+.od-badge-pending    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-confirmed  { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.od-badge-processing { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.od-badge-shipped    { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+.od-badge-delivered  { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-cancelled  { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-returned   { background: #f9fafb; color: #374151; border-color: #e5e7eb; }
+.od-badge-refunded   { background: #fdf4ff; color: #581c87; border-color: #e9d5ff; }
+.od-badge-paid       { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-unpaid     { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-partial    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-info       { background: var(--od-blue-light); color: #1e40af; border-color: #bfdbfe; }
+.od-badge-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* Cards */
+.od-card {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  overflow: hidden; margin-bottom: 16px;
+}
+.od-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: var(--od-border);
+  background: #fdfcfa;
+}
+.od-card-title {
+  font-size: 14px; font-weight: 600; color: var(--od-text);
+  display: flex; align-items: center; gap: 8px; margin: 0;
+}
+.od-card-title i { font-size: 16px; color: var(--od-orange); }
+.od-card-body { padding: 20px; }
+
+/* Items table */
+.od-table { width: 100%; border-collapse: collapse; }
+.od-table th {
+  text-align: left; font-size: 11px; font-weight: 600; color: var(--od-muted);
+  text-transform: uppercase; letter-spacing: .5px;
+  padding: 10px 16px; border-bottom: var(--od-border); background: #fdfcfa;
+}
+.od-table th:not(:first-child) { text-align: center; }
+.od-table th:last-child { text-align: right; }
+.od-table td { padding: 14px 16px; border-bottom: var(--od-border); vertical-align: middle; }
+.od-table tr:last-child td { border-bottom: none; }
+.od-table td:not(:first-child) { text-align: center; }
+.od-table td:last-child { text-align: right; }
+
+.od-product-cell { display: flex; align-items: center; gap: 12px; text-align: left !important; }
+.od-product-img {
+  width: 56px; height: 56px; border-radius: 10px;
+  object-fit: cover; border: var(--od-border); flex-shrink: 0;
+}
+.od-product-img-placeholder {
+  width: 56px; height: 56px; border-radius: 10px;
+  background: #f5f4f0; border: var(--od-border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #ccc;
+}
+.od-product-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 2px; }
+.od-product-sku { font-size: 11px; color: var(--od-muted); display: block; }
+.od-product-variant {
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  background: #f3f4f6; color: #374151; display: inline-block; margin-top: 3px;
+}
+.od-product-seller {
+  font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 4px;
+}
+.od-seller-admin { color: var(--od-purple); }
+.od-seller-vendor { color: var(--od-muted); }
+
+.od-qty-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--od-orange-light); color: var(--od-orange);
+  font-size: 13px; font-weight: 700;
+}
+.od-price { font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-price-discount { color: var(--od-green); }
+.od-price-muted { color: var(--od-muted); font-weight: 400; }
+
+/* Timeline */
+.od-timeline { position: relative; padding-left: 36px; }
+.od-timeline-item { position: relative; margin-bottom: 24px; }
+.od-timeline-item:last-child { margin-bottom: 0; }
+.od-timeline-item::before {
+  content: ''; position: absolute;
+  left: -27px; top: 34px;
+  width: 2px; height: calc(100% + 8px);
+  background: #f0eee8;
+}
+.od-timeline-item:last-child::before { display: none; }
+.od-timeline-dot {
+  position: absolute; left: -36px; top: 0;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--od-orange); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+}
+.od-timeline-dot i { font-size: 9px; color: #fff; }
+.od-timeline-dot.muted { background: #d1d5db; box-shadow: 0 0 0 2px #f3f4f6; }
+.od-timeline-label { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.od-timeline-meta { font-size: 12px; color: var(--od-muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.od-timeline-note { margin-top: 8px; padding: 8px 12px; background: #f9f8f5; border-radius: 6px; font-size: 12px; color: var(--od-muted); border-left: 3px solid var(--od-orange); }
+
+/* Summary table */
+.od-summary { width: 100%; }
+.od-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; }
+.od-summary-row .label { color: var(--od-muted); }
+.od-summary-row .value { font-weight: 500; color: var(--od-text); }
+.od-summary-row.discount .value { color: var(--od-green); }
+.od-summary-divider { border: none; border-top: var(--od-border); margin: 8px 0; }
+.od-summary-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; }
+.od-summary-total .label { font-size: 14px; font-weight: 700; color: var(--od-text); }
+.od-summary-total .value { font-size: 22px; font-weight: 800; color: var(--od-orange); }
+
+/* Info rows */
+.od-info-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: var(--od-border); font-size: 13px; gap: 12px; }
+.od-info-row:last-child { border-bottom: none; padding-bottom: 0; }
+.od-info-label { color: var(--od-muted); white-space: nowrap; }
+.od-info-value { font-weight: 500; color: var(--od-text); text-align: right; }
+
+/* Address block */
+.od-address-block { background: #fdfcfa; border-radius: 10px; padding: 14px 16px; border: var(--od-border); }
+.od-address-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 4px; }
+.od-address-line { font-size: 13px; color: var(--od-muted); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
+.od-address-line i { font-size: 13px; color: var(--od-orange); flex-shrink: 0; }
+
+/* Tracking */
+.od-tracking-box {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; background: #f9f8f5; border-radius: 8px;
+  padding: 10px 14px; border: var(--od-border); margin-top: 12px;
+}
+.od-tracking-number { font-family: monospace; font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-tracking-carrier { font-size: 11px; color: var(--od-muted); }
+
+/* Customer card */
+.od-customer-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--od-orange-light); color: var(--od-orange);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; flex-shrink: 0;
+}
+.od-customer-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-customer-sub { font-size: 12px; color: var(--od-muted); }
+
+/* Vendor avatar */
+.od-vendor-avatar {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: #f3f4f6; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: var(--od-text); flex-shrink: 0;
+}
+.od-vendor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Order type indicator */
+.od-order-type {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.od-type-admin { background: var(--od-purple-light); color: var(--od-purple); border: 1px solid #ddd6fe; }
+.od-type-vendor { background: #f0fdf4; color: #14532d; border: 1px solid #bbf7d0; }
+.od-type-mixed { background: var(--od-orange-light); color: var(--od-orange); border: 1px solid #fcd9c0; }
+
+/* Notes */
+.od-note-box { border-radius: 8px; padding: 12px 16px; border-left: 3px solid; }
+.od-note-customer { background: #eff6ff; border-color: #3b82f6; }
+.od-note-admin { background: #fef2f2; border-color: #ef4444; }
+.od-note-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 6px; display: flex; align-items: center; gap: 5px; }
+.od-note-text { font-size: 13px; color: var(--od-text); margin: 0; line-height: 1.6; }
+
+/* Stat row */
+.od-stat-mini {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--od-muted); padding: 6px 0;
+  border-bottom: var(--od-border);
+}
+.od-stat-mini:last-child { border-bottom: none; }
+.od-stat-mini i { font-size: 14px; color: var(--od-orange); }
+
+/* Payment method icon */
+.od-pay-method {
+  display: flex; align-items: center; gap: 10px;
+  background: #fdfcfa; border: var(--od-border);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 12px;
+}
+.od-pay-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--od-orange-light); display: flex; align-items: center; justify-content: center; }
+.od-pay-icon i { font-size: 16px; color: var(--od-orange); }
+.od-pay-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0; }
+.od-pay-sub { font-size: 11px; color: var(--od-muted); }
+
+/* Section label */
+.od-section-label { font-size: 11px; font-weight: 700; color: var(--od-muted); text-transform: uppercase; letter-spacing: .5px; margin: 0 0 8px; }
+
+/* Action panel */
+.od-action-panel {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  padding: 16px; margin-bottom: 16px;
+}
+.od-action-panel-title { font-size: 13px; font-weight: 700; color: var(--od-text); margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.od-action-panel-title i { color: var(--od-orange); }
+
+/* Divider */
+.od-divider { border: none; border-top: var(--od-border); margin: 12px 0; }
+
+/* Shipping progress */
+.od-shipping-steps { display: flex; justify-content: space-between; gap: 4px; margin: 12px 0; }
+.od-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.od-step-dot {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e5e3dc;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--od-muted); position: relative; z-index: 1;
+}
+.od-step-dot.active { border-color: var(--od-orange); background: var(--od-orange); color: #fff; }
+.od-step-dot.done { border-color: var(--od-green); background: var(--od-green-light); color: var(--od-green); }
+.od-step-label { font-size: 9px; color: var(--od-muted); text-align: center; }
+.od-step.active .od-step-label { color: var(--od-orange); font-weight: 600; }
+.od-step.done .od-step-label { color: var(--od-green); }
+
+/* Mixed order breakdown */
+.od-mixed-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.od-split-box { border-radius: 8px; padding: 12px 14px; border: var(--od-border); }
+.od-split-box.admin { background: var(--od-purple-light); border-color: #ddd6fe; }
+.od-split-box.vendor { background: #f0fdf4; border-color: #bbf7d0; }
+.od-split-label { font-size: 11px; font-weight: 600; margin: 0 0 4px; }
+.admin .od-split-label { color: var(--od-purple); }
+.vendor .od-split-label { color: var(--od-green); }
+.od-split-amount { font-size: 18px; font-weight: 800; margin: 0; }
+.admin .od-split-amount { color: var(--od-purple); }
+.vendor .od-split-amount { color: var(--od-green); }
+
+/* Empty state */
+.od-empty { text-align: center; padding: 32px 20px; color: var(--od-muted); }
+.od-empty i { font-size: 36px; display: block; margin-bottom: 8px; opacity: .4; }
+.od-empty p { font-size: 13px; margin: 0; }
+
+/* Link reset */
+a.od-btn, a.od-link { text-decoration: none; }
+.od-link { color: var(--od-orange); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+.od-link:hover { text-decoration: underline; color: var(--od-orange); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .od-banner { flex-direction: column; }
+  .od-mixed-split { grid-template-columns: 1fr; }
+  .od-table th:nth-child(3), .od-table th:nth-child(4), .od-table th:nth-child(5),
+  .od-table td:nth-child(3), .od-table td:nth-child(4), .od-table td:nth-child(5) {
+    display: none;
+  }
+}
+
+@media print {
+  .od-header-actions, .od-action-panel, #updateStatusModal, #updateShippingModal,
+  .table-top-head, .sidebar, .header, nav { display: none !important; }
+  .od-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+  body { background: white !important; }
+}
+</style>
+<!-- Refund Banner -->
+
+<div class="od-banner">
+
+    <div class="od-banner-left">
+
+        <div class="od-banner-icon">
+            <i class="ti ti-wallet"></i>
+        </div>
+
+        <div>
+<h5 class="od-banner-title">
+    {% if is_sales_return_refund %}
+        Product Return Refund #{{ refund.id }}
+    {% else %}
+        Refund Request #{{ refund.id }}
+    {% endif %}
+</h5>
+
+            <p class="od-banner-sub">
+
+                <span>
+                    <i class="ti ti-shopping-bag" style="font-size:12px;"></i>
+                    {{ order.order_number|default:order.order_id }}
+                </span>
+{% if is_sales_return_refund %}
+    <span>
+        <i class="ti ti-package" style="font-size:12px;"></i>
+        Return: {{ sales_return.return_number }}
+    </span>
+{% endif %}
+                <span>
+                    <i class="ti ti-user" style="font-size:12px;"></i>
+                    {{ customer }}
+                </span>
+
+                <span>
+                    <i class="ti ti-calendar" style="font-size:12px;"></i>
+                    {{ refund.requested_at|date:"d M Y, h:i A"|default:"-" }}
+                </span>
+
+            </p>
+        </div>
+
+    </div>
+
+<div class="od-banner-right">
+
+    <span class="od-badge
+        {% if refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+            od-badge-returned
+        {% elif refund.refund_status == 'completed' %}
+            od-badge-paid
+        {% elif refund.refund_status == 'processing' %}
+            od-badge-confirmed
+        {% elif refund.refund_status == 'failed' %}
+            od-badge-returned
+        {% else %}
+            od-badge-info
+        {% endif %}">
+
+        <i class="ti ti-point-filled" style="font-size:10px;"></i>
+
+{% if refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+    Not Issued
+{% elif is_sales_return_refund and refund.request_status == 'pending' %}
+    Awaiting Admin Approval
+{% elif is_sales_return_refund and refund.request_status == 'accepted' and refund.refund_status == 'pending' %}
+    Approved - Refund Pending
+{% else %}
+    {{ refund.get_refund_status_display|default:refund.refund_status|title }}
+{% endif %}
+
+    </span>
+
+</div>
+
+</div>
+
+
+
+<!-- Back Button -->
+<div class="d-flex justify-content-end mb-3">
+
+    <a href="{% url 'refund_orders' %}"
+       class="od-btn od-btn-ghost od-btn-sm">
+
+        <i class="ti ti-arrow-left"></i>
+        Back to Refund Requests
+
+    </a>
+
+</div>
+
+
+<div class="row g-0" style="gap:0;">
+
+    <!-- LEFT SIDE -->
+    <div class="col-lg-7 pe-lg-3">
+
+        <!-- Product Information -->
+
+<div class="od-card">
+
+    <div class="od-card-header">
+
+        <h5 class="od-card-title">
+            <i class="ti ti-package"></i>
+
+            {% if is_sales_return_refund %}
+                Returned Product Information
+            {% else %}
+                Product Information
+            {% endif %}
+        </h5>
+
+        <span class="od-badge od-badge-info">
+            {{ items|length }}
+            {% if is_sales_return_refund %}
+                Returned Products
+            {% else %}
+                Products
+            {% endif %}
+        </span>
+
+    </div>
+
+    <div class="od-card-body p-0">
+
+        <div class="table-responsive">
+            <table class="table mb-0">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Quantity</th>
+                        <th class="text-end">Item Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>
+                            <strong>
+                                {{ item.product_name|default:item.product.name }}
+                            </strong>
+                        </td>
+
+                        <td>{{ item.product_sku|default:"—" }}</td>
+
+                        <td>{{ item.quantity }}</td>
+
+                        <td class="text-end">
+                            ₹{{ item.line_total }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted">
+                            No products found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </div>
+
+</div>
+
+        <!-- Cancellation Information -->
+
+
+<div class="od-card mt-3">
+
+    <div class="od-card-header">
+
+        <h5 class="od-card-title">
+            <i class="ti ti-file-description"></i>
+
+            {% if source == 'cancellation' %}
+                Cancellation Information
+            {% elif is_sales_return_refund %}
+                Product Return Information
+            {% else %}
+                Refund Request Information
+            {% endif %}
+        </h5>
+
+        <span class="od-badge
+            {% if refund.request_status == 'accepted' %}od-badge-confirmed
+            {% elif refund.request_status == 'rejected' %}od-badge-returned
+            {% else %}od-badge-info{% endif %}">
+
+            {{ refund.get_request_status_display }}
+
+        </span>
+
+    </div>
+
+    <div class="od-card-body">
+
+        {% if source == 'cancellation' %}
+
+            <!-- CUSTOMER CANCELLATION REASON -->
+            <div class="od-note-box od-note-customer">
+
+                <p class="od-note-label" style="color:#1d4ed8;">
+                    <i class="ti ti-user" style="font-size:12px;"></i>
+                    Customer Cancellation Reason
+                </p>
+
+                <p class="od-note-text">
+                    {{ refund.reason|default:"No reason provided." }}
+                </p>
+
+            </div>
+
+            <!-- ADMIN REVIEW NOTE -->
+            <div class="od-note-box od-note-admin mt-3">
+
+                <p class="od-note-label" style="color:#b91c1c;">
+                    <i class="ti ti-building-store" style="font-size:12px;"></i>
+                    Review Note
+                </p>
+
+                <p class="od-note-text">
+                    {{ refund.review_note|default:"No review note added." }}
+                </p>
+
+            </div>
+
+            <div class="od-info-row mt-3">
+
+                <span class="od-info-label">Reviewed Date</span>
+
+                <span class="od-info-value">
+                    {{ refund.reviewed_at|date:"d M Y, h:i A"|default:"—" }}
+                </span>
+
+            </div>
+
+            <div class="od-info-row">
+
+                <span class="od-info-label">Reviewed By</span>
+
+                <span class="od-info-value">
+                    {{ refund.reviewed_by|default:"—" }}
+                </span>
+
+            </div>
+
+        {% elif is_sales_return_refund %}
+
+            <!-- RETURN DETAILS -->
+
+            <div class="od-info-row">
+
+                <span class="od-info-label">Return Number</span>
+
+                <span class="od-info-value">
+                    {{ sales_return.return_number|default:"—" }}
+                </span>
+
+            </div>
+
+            <div class="od-info-row">
+
+                <span class="od-info-label">Return Date</span>
+
+                <span class="od-info-value">
+                    {{ sales_return.date|date:"d M Y"|default:"—" }}
+                </span>
+
+            </div>
+
+            <div class="od-info-row">
+
+                <span class="od-info-label">Return Status</span>
+
+                <span class="od-info-value">
+                    {{ sales_return.get_return_status_display|default:sales_return.return_status|title }}
+                </span>
+
+            </div>
+
+            <!-- VENDOR -->
+            <div class="od-info-row">
+
+                <span class="od-info-label">Vendor</span>
+
+                <span class="od-info-value">
+                    {{ refund.vendor.shop_name|default:"—" }}
+                </span>
+
+            </div>
+
+            <!-- RETURN REASON -->
+            <div class="od-note-box od-note-customer mt-3">
+
+                <p class="od-note-label" style="color:#1d4ed8;">
+                    <i class="ti ti-file-text" style="font-size:12px;"></i>
+                    Return Reason
+                </p>
+
+                <p class="od-note-text">
+                    {{ sales_return.return_reason|default:"No reason provided." }}
+                </p>
+
+            </div>
+
+            <!-- VENDOR REFUND REQUEST NOTE -->
+            <div class="od-note-box od-note-customer mt-3">
+
+                <p class="od-note-label" style="color:#1d4ed8;">
+                    <i class="ti ti-message"></i>
+                    Vendor Refund Request Note
+                </p>
+
+                <p class="od-note-text">
+                    {{ refund.request_note|default:"No request note provided." }}
+                </p>
+
+            </div>
+
+            <!-- ADMIN REVIEW NOTE -->
+            <div class="od-note-box od-note-admin mt-3">
+
+                <p class="od-note-label" style="color:#b91c1c;">
+                    <i class="ti ti-building-store" style="font-size:12px;"></i>
+                    Admin Review Note
+                </p>
+
+                <p class="od-note-text">
+                    {{ refund.review_note|default:"No review note added." }}
+                </p>
+
+            </div>
+
+            <div class="od-info-row mt-3">
+
+                <span class="od-info-label">Reviewed Date</span>
+
+                <span class="od-info-value">
+                    {{ refund.reviewed_at|date:"d M Y, h:i A"|default:"—" }}
+                </span>
+
+            </div>
+
+        {% else %}
+
+            <!-- REFUND REQUEST NOTE -->
+            <div class="od-note-box od-note-customer">
+
+                <p class="od-note-label" style="color:#1d4ed8;">
+                    <i class="ti ti-file-text" style="font-size:12px;"></i>
+                    Refund Request Note
+                </p>
+
+                <p class="od-note-text">
+                    {{ refund.request_note|default:"No request note provided." }}
+                </p>
+
+            </div>
+
+            <!-- CUSTOMER CANCELLATION REASON -->
+            {% if order.cancellation_reason %}
+
+                <div class="od-note-box od-note-admin mt-3">
+
+                    <p class="od-note-label" style="color:#b91c1c;">
+                        <i class="ti ti-user" style="font-size:12px;"></i>
+                        Customer Cancellation Reason
+                    </p>
+
+                    <p class="od-note-text">
+                        {{ order.cancellation_reason }}
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+            <!-- VENDOR / REQUEST TYPE -->
+            {% if refund.vendor %}
+
+                <div class="od-info-row mt-3">
+
+                    <span class="od-info-label">Vendor</span>
+
+                    <span class="od-info-value">
+                        {{ refund.vendor.shop_name }}
+                    </span>
+
+                </div>
+
+            {% else %}
+
+                <div class="od-info-row mt-3">
+
+                    <span class="od-info-label">Request Type</span>
+
+                    <span class="od-info-value">
+                        Admin Product Refund
+                    </span>
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+
+
+        <!-- Refund Information -->
+
+<div class="od-card mt-3">
+
+    <div class="od-card-header">
+
+        <h5 class="od-card-title">
+            <i class="ti ti-wallet"></i>
+            Refund Information
+        </h5>
+
+        {% if refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+            <span class="od-badge od-badge-returned">
+                Not Issued
+            </span>
+        {% endif %}
+
+    </div>
+
+    <div class="od-card-body">
+
+        <!-- REFUND AMOUNT -->
+        <div class="od-info-row">
+
+            <span class="od-info-label">Refund Amount</span>
+
+            <span class="od-info-value" style="font-weight:700;color:var(--od-text);">
+                ₹{{ refund.refund_amount|default_if_none:"0.00" }}
+            </span>
+
+        </div>
+
+        <!-- REFUND STATUS -->
+        <div class="od-info-row">
+
+            <span class="od-info-label">Refund Status</span>
+
+            <span class="od-info-value">
+
+                {% if refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+                    <span class="badge bg-danger">Not Issued</span>
+
+                {% else %}
+                    {{ refund.get_refund_status_display|default:refund.refund_status|title }}
+                {% endif %}
+
+            </span>
+
+        </div>
+
+        <!-- TRANSACTION ID -->
+        <div class="od-info-row">
+
+            <span class="od-info-label">Transaction ID</span>
+
+            <span class="od-info-value">
+                {{ refund.refund_transaction_id|default:"—" }}
+            </span>
+
+        </div>
+
+        <!-- REFUND DATE -->
+        <div class="od-info-row">
+
+            <span class="od-info-label">Refund Date</span>
+
+            <span class="od-info-value">
+                {% if refund.refund_date %}
+                    {{ refund.refund_date|date:"d M Y, h:i A" }}
+                {% else %}
+                    —
+                {% endif %}
+            </span>
+
+        </div>
+
+        <!-- ADMIN REFUND NOTE -->
+        <div class="od-note-box od-note-admin mt-3">
+
+            <p class="od-note-label" style="color:#b91c1c;">
+                <i class="ti ti-notes" style="font-size:12px;"></i>
+
+                {% if refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+                    Reason for Not Issuing Refund
+                {% else %}
+                    Admin Refund Note
+                {% endif %}
+
+            </p>
+
+            <p class="od-note-text">
+
+                {% if source == 'cancellation' %}
+                    {{ refund.refund_note|default:"No refund note added." }}
+                {% else %}
+                    {{ refund.review_note|default:"No refund note added." }}
+                {% endif %}
+
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+    </div>
+
+
+    <!-- RIGHT SIDE -->
+    <div class="col-lg-5">
+
+        <!-- Customer -->
+
+<div class="od-card">
+
+    <div class="od-card-header">
+
+        <h5 class="od-card-title">
+            <i class="ti ti-user"></i>
+            Customer Information
+        </h5>
+
+    </div>
+
+    <div class="od-card-body">
+
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+
+            <div class="od-customer-avatar">
+                {{ customer.name|default:customer.full_name|first|upper }}
+            </div>
+
+            <div>
+                <p class="od-customer-name">
+                    {{ customer }}
+                </p>
+
+                <p class="od-customer-sub">
+                    Order #{{ order.order_number|default:order.order_id }}
+                </p>
+            </div>
+
+        </div>
+
+        <div class="od-info-row">
+            <span class="od-info-label">Email</span>
+            <span class="od-info-value">
+                {{ customer.email|default:"—" }}
+            </span>
+        </div>
+
+        <div class="od-info-row">
+            <span class="od-info-label">Phone</span>
+            <span class="od-info-value">
+                {{ customer.phone|default:"—" }}
+            </span>
+        </div>
+
+        <div class="od-info-row">
+            <span class="od-info-label">Order Status</span>
+            <span class="od-info-value">
+                {{ order.get_order_status_display }}
+            </span>
+        </div>
+
+        <div class="od-info-row">
+            <span class="od-info-label">Payment Status</span>
+            <span class="od-info-value">
+                {{ order.get_payment_status_display }}
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- Refund Management -->
+
+<div class="od-card mt-3">
+
+    <div class="od-card-header">
+        <h5 class="od-card-title">
+            <i class="ti ti-settings"></i>
+            Manage Refund
+        </h5>
+    </div>
+
+    <div class="od-card-body">
+
+        {% if refund.refund_status == 'completed' %}
+
+            <!-- REFUND COMPLETED -->
+
+            <div class="od-note-box od-note-customer">
+                <p class="od-note-label" style="color:#15803d;">
+                    <i class="ti ti-circle-check"></i>
+                    Refund Completed
+                </p>
+                <p class="od-note-text">
+                    This refund has already been completed.
+                </p>
+            </div>
+
+        {% elif refund.request_status == 'rejected' or refund.refund_status == 'not_required' %}
+
+            <!-- REFUND REJECTED / NOT ISSUED -->
+
+            <div class="od-note-box od-note-admin">
+                <p class="od-note-label" style="color:#b91c1c;">
+                    <i class="ti ti-ban"></i>
+                    Refund Not Issued
+                </p>
+                <p class="od-note-text">
+                    This refund request has been rejected. No further refund action is available.
+                </p>
+
+                {% if source == 'cancellation' %}
+                    {% if refund.refund_note %}
+                        <p class="od-note-text mt-2">
+                            <strong>Reason:</strong> {{ refund.refund_note }}
+                        </p>
+                    {% endif %}
+                {% else %}
+                    {% if refund.review_note %}
+                        <p class="od-note-text mt-2">
+                            <strong>Reason:</strong> {{ refund.review_note }}
+                        </p>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+        {% elif is_sales_return_refund and refund.request_status == 'pending' %}
+
+            <!-- SALES RETURN - PENDING ADMIN APPROVAL -->
+
+            <div class="od-note-box od-note-customer mb-3">
+
+                <p class="od-note-label" style="color:#1d4ed8;">
+                    <i class="ti ti-info-circle"></i>
+                    Pending Admin Approval
+                </p>
+
+                <p class="od-note-text">
+                    Review the product return refund request. Accept or reject this request before processing the refund.
+                </p>
+
+            </div>
+
+            <!-- ACCEPT REFUND REQUEST -->
+
+            <form method="POST"
+                  action="{% url 'update_order_refund_status' refund.id %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="source" value="{{ source }}">
+                <input type="hidden" name="action" value="accept_request">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Admin Review Note
+                    </label>
+
+                    <textarea name="refund_note"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Enter approval note..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100">
+                    <i class="ti ti-check"></i>
+                    Accept Refund Request
+                </button>
+
+            </form>
+
+            <hr>
+
+            <!-- REJECT REFUND REQUEST -->
+
+            <form method="POST"
+                  action="{% url 'update_order_refund_status' refund.id %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="source" value="{{ source }}">
+                <input type="hidden" name="action" value="do_not_refund">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Reason for Rejection
+                    </label>
+
+                    <textarea name="refund_note"
+                              class="form-control"
+                              rows="2"
+                              placeholder="Enter reason for rejecting this request..."
+                              required></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-outline-danger w-100">
+                    <i class="ti ti-ban"></i>
+                    Reject Refund Request
+                </button>
+
+            </form>
+
+        {% else %}
+
+            <!-- REFUND PROCESSING FORM -->
+
+            <form method="POST"
+                  action="{% url 'update_order_refund_status' refund.id %}">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="source" value="{{ source }}">
+                <input type="hidden" name="action" value="update_refund">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Refund Method
+                    </label>
+
+                    <select name="refund_method" class="form-select" required>
+                        <option value="">Select Refund Method</option>
+
+                        <option value="original" {% if order.refund_method == 'original' %}selected{% endif %}>
+                            Original Payment Method
+                        </option>
+
+                        <option value="upi" {% if order.refund_method == 'upi' %}selected{% endif %}>
+                            UPI
+                        </option>
+
+                        <option value="bank_transfer" {% if order.refund_method == 'bank_transfer' %}selected{% endif %}>
+                            Bank Transfer
+                        </option>
+
+                        <option value="other" {% if order.refund_method == 'other' %}selected{% endif %}>
+                            Other
+                        </option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Refund Status
+                    </label>
+
+                    <select name="refund_status" class="form-select" required>
+                        <option value="pending" {% if refund.refund_status == 'pending' %}selected{% endif %}>
+                            Pending
+                        </option>
+
+                        <option value="processing" {% if refund.refund_status == 'processing' %}selected{% endif %}>
+                            Processing
+                        </option>
+
+                        <option value="completed" {% if refund.refund_status == 'completed' %}selected{% endif %}>
+                            Completed
+                        </option>
+
+                        <option value="failed" {% if refund.refund_status == 'failed' %}selected{% endif %}>
+                            Failed
+                        </option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Refund Amount (₹)
+                    </label>
+
+                    <div class="form-control bg-light">
+                        ₹{{ refund.refund_amount|default_if_none:"0.00" }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Refund Transaction ID
+                    </label>
+
+                    <input type="text"
+                           name="refund_transaction_id"
+                           class="form-control"
+                           value="{{ refund.refund_transaction_id|default:'' }}"
+                           placeholder="Enter refund transaction ID">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Refund Note
+                    </label>
+
+                    <textarea name="refund_note"
+                              class="form-control"
+                              rows="3"
+                              placeholder="Enter refund details or remarks...">{% if source == 'cancellation' %}{{ refund.refund_note }}{% else %}{{ refund.review_note }}{% endif %}</textarea>
+                </div>
+
+                <button type="submit"
+                        class="od-btn od-btn-primary w-100 justify-content-center">
+                    <i class="ti ti-device-floppy"></i>
+                    Update Refund
+                </button>
+
+            </form>
+
+            {% if not is_sales_return_refund %}
+
+                <hr>
+
+                <!-- CANCELLATION - DO NOT ISSUE REFUND -->
+
+                <form method="POST"
+                      action="{% url 'update_order_refund_status' refund.id %}">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" name="source" value="{{ source }}">
+                    <input type="hidden" name="action" value="do_not_refund">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Reason for Not Issuing Refund
+                        </label>
+
+                        <textarea name="refund_note"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Enter reason for not issuing refund..."
+                                  required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="ti ti-ban"></i>
+                        Do Not Issue Refund
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+</div>
+
+
+
+        <!-- Quick Actions -->
+        <div class="od-action-panel mt-3">
+
+            <p class="od-action-panel-title">
+                <i class="ti ti-bolt"></i>
+                Quick Actions
+            </p>
+
+            <div style="display:flex;flex-direction:column;gap:8px;">
+
+                <a href="{% url 'refund_orders' %}"
+                   class="od-btn od-btn-ghost"
+                   style="width:100%;justify-content:center;">
+
+                    <i class="ti ti-arrow-left"></i>
+                    Refund Requests
+
+                </a>
+
+                <a href="javascript:window.print();"
+                   class="od-btn od-btn-ghost"
+                   style="width:100%;justify-content:center;">
+
+                    <i class="ti ti-printer"></i>
+                    Print
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

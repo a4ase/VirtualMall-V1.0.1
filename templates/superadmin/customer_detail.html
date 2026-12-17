@@ -1,0 +1,1065 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{{ customer.full_name }} - Customer Detail{% endblock %}
+
+{% block content %}
+<style>
+:root {
+  --od-radius: 14px;
+  --od-radius-sm: 8px;
+  --od-border: 1px solid #f0eee8;
+  --od-shadow: 0 1px 3px rgba(0,0,0,.06);
+  --od-orange: #ff7a2f;
+  --od-orange-light: #fff4ef;
+  --od-green: #16a34a;
+  --od-green-light: #f0fdf4;
+  --od-red: #dc2626;
+  --od-red-light: #fef2f2;
+  --od-blue: #2563eb;
+  --od-blue-light: #eff6ff;
+  --od-yellow: #d97706;
+  --od-yellow-light: #fffbeb;
+  --od-purple: #7c3aed;
+  --od-purple-light: #f5f3ff;
+  --od-muted: #6b7280;
+  --od-text: #111827;
+  --od-surface: #fff;
+  --od-page: #f9f8f5;
+}
+
+.od-wrap { background: var(--od-page); min-height: 100vh; }
+
+/* Page header */
+.od-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.od-header-left h4 { font-size: 20px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-header-left p { font-size: 13px; color: var(--od-muted); margin: 0; }
+.od-header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.od-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--od-radius-sm);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: 1px solid transparent; text-decoration: none; transition: all .15s;
+}
+.od-btn-ghost { background: var(--od-surface); border-color: #e5e3dc; color: var(--od-text); }
+.od-btn-ghost:hover { border-color: #ccc; color: var(--od-text); }
+.od-btn-primary { background: var(--od-orange); color: #fff; }
+.od-btn-primary:hover { background: #e8671e; color: #fff; }
+.od-btn-danger { background: var(--od-red-light); border-color: #fecaca; color: var(--od-red); }
+.od-btn-danger:hover { background: #fee2e2; color: var(--od-red); }
+.od-btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* Banner */
+.od-banner {
+  border-radius: var(--od-radius);
+  border: var(--od-border);
+  background: var(--od-surface);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  box-shadow: var(--od-shadow);
+}
+.od-banner-left { display: flex; align-items: center; gap: 16px; }
+.od-banner-icon {
+  width: 52px; height: 52px; border-radius: 12px;
+  background: var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.od-banner-icon i { font-size: 22px; color: var(--od-orange); }
+.od-banner-title { font-size: 17px; font-weight: 700; color: var(--od-text); margin: 0 0 3px; }
+.od-banner-sub { font-size: 13px; color: var(--od-muted); margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.od-banner-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Status badges */
+.od-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  letter-spacing: .3px; border: 1px solid transparent;
+}
+.od-badge-pending    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-confirmed  { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.od-badge-processing { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.od-badge-shipped    { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+.od-badge-delivered  { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-cancelled  { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-returned   { background: #f9fafb; color: #374151; border-color: #e5e7eb; }
+.od-badge-refunded   { background: #fdf4ff; color: #581c87; border-color: #e9d5ff; }
+.od-badge-paid       { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-unpaid     { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-partial    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-info       { background: var(--od-blue-light); color: #1e40af; border-color: #bfdbfe; }
+.od-badge-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* Cards */
+.od-card {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  overflow: hidden; margin-bottom: 16px;
+}
+.od-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: var(--od-border);
+  background: #fdfcfa;
+}
+.od-card-title {
+  font-size: 14px; font-weight: 600; color: var(--od-text);
+  display: flex; align-items: center; gap: 8px; margin: 0;
+}
+.od-card-title i { font-size: 16px; color: var(--od-orange); }
+.od-card-body { padding: 20px; }
+
+/* Items table */
+.od-table { width: 100%; border-collapse: collapse; }
+.od-table th {
+  text-align: left; font-size: 11px; font-weight: 600; color: var(--od-muted);
+  text-transform: uppercase; letter-spacing: .5px;
+  padding: 10px 16px; border-bottom: var(--od-border); background: #fdfcfa;
+}
+.od-table th:not(:first-child) { text-align: center; }
+.od-table th:last-child { text-align: right; }
+.od-table td { padding: 14px 16px; border-bottom: var(--od-border); vertical-align: middle; }
+.od-table tr:last-child td { border-bottom: none; }
+.od-table td:not(:first-child) { text-align: center; }
+.od-table td:last-child { text-align: right; }
+
+.od-product-cell { display: flex; align-items: center; gap: 12px; text-align: left !important; }
+.od-product-img {
+  width: 56px; height: 56px; border-radius: 10px;
+  object-fit: cover; border: var(--od-border); flex-shrink: 0;
+}
+.od-product-img-placeholder {
+  width: 56px; height: 56px; border-radius: 10px;
+  background: #f5f4f0; border: var(--od-border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #ccc;
+}
+.od-product-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 2px; }
+.od-product-sku { font-size: 11px; color: var(--od-muted); display: block; }
+.od-product-variant {
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  background: #f3f4f6; color: #374151; display: inline-block; margin-top: 3px;
+}
+.od-product-seller {
+  font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 4px;
+}
+.od-seller-admin { color: var(--od-purple); }
+.od-seller-vendor { color: var(--od-muted); }
+
+.od-qty-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--od-orange-light); color: var(--od-orange);
+  font-size: 13px; font-weight: 700;
+}
+.od-price { font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-price-discount { color: var(--od-green); }
+.od-price-muted { color: var(--od-muted); font-weight: 400; }
+
+/* Timeline */
+.od-timeline { position: relative; padding-left: 36px; }
+.od-timeline-item { position: relative; margin-bottom: 24px; }
+.od-timeline-item:last-child { margin-bottom: 0; }
+.od-timeline-item::before {
+  content: ''; position: absolute;
+  left: -27px; top: 34px;
+  width: 2px; height: calc(100% + 8px);
+  background: #f0eee8;
+}
+.od-timeline-item:last-child::before { display: none; }
+.od-timeline-dot {
+  position: absolute; left: -36px; top: 0;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--od-orange); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+}
+.od-timeline-dot i { font-size: 9px; color: #fff; }
+.od-timeline-dot.muted { background: #d1d5db; box-shadow: 0 0 0 2px #f3f4f6; }
+.od-timeline-label { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.od-timeline-meta { font-size: 12px; color: var(--od-muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.od-timeline-note { margin-top: 8px; padding: 8px 12px; background: #f9f8f5; border-radius: 6px; font-size: 12px; color: var(--od-muted); border-left: 3px solid var(--od-orange); }
+
+/* Summary table */
+.od-summary { width: 100%; }
+.od-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; }
+.od-summary-row .label { color: var(--od-muted); }
+.od-summary-row .value { font-weight: 500; color: var(--od-text); }
+.od-summary-row.discount .value { color: var(--od-green); }
+.od-summary-divider { border: none; border-top: var(--od-border); margin: 8px 0; }
+.od-summary-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; }
+.od-summary-total .label { font-size: 14px; font-weight: 700; color: var(--od-text); }
+.od-summary-total .value { font-size: 22px; font-weight: 800; color: var(--od-orange); }
+
+/* Info rows */
+.od-info-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: var(--od-border); font-size: 13px; gap: 12px; }
+.od-info-row:last-child { border-bottom: none; padding-bottom: 0; }
+.od-info-label { color: var(--od-muted); white-space: nowrap; }
+.od-info-value { font-weight: 500; color: var(--od-text); text-align: right; }
+
+/* Address block */
+.od-address-block { background: #fdfcfa; border-radius: 10px; padding: 14px 16px; border: var(--od-border); }
+.od-address-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 4px; }
+.od-address-line { font-size: 13px; color: var(--od-muted); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
+.od-address-line i { font-size: 13px; color: var(--od-orange); flex-shrink: 0; }
+
+/* Tracking */
+.od-tracking-box {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; background: #f9f8f5; border-radius: 8px;
+  padding: 10px 14px; border: var(--od-border); margin-top: 12px;
+}
+.od-tracking-number { font-family: monospace; font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-tracking-carrier { font-size: 11px; color: var(--od-muted); }
+
+/* Customer card */
+.od-customer-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--od-orange-light); color: var(--od-orange);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; flex-shrink: 0;
+}
+.od-customer-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-customer-sub { font-size: 12px; color: var(--od-muted); }
+
+/* Vendor avatar */
+.od-vendor-avatar {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: #f3f4f6; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: var(--od-text); flex-shrink: 0;
+}
+.od-vendor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Order type indicator */
+.od-order-type {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.od-type-admin { background: var(--od-purple-light); color: var(--od-purple); border: 1px solid #ddd6fe; }
+.od-type-vendor { background: #f0fdf4; color: #14532d; border: 1px solid #bbf7d0; }
+.od-type-mixed { background: var(--od-orange-light); color: var(--od-orange); border: 1px solid #fcd9c0; }
+
+/* Notes */
+.od-note-box { border-radius: 8px; padding: 12px 16px; border-left: 3px solid; }
+.od-note-customer { background: #eff6ff; border-color: #3b82f6; }
+.od-note-admin { background: #fef2f2; border-color: #ef4444; }
+.od-note-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 6px; display: flex; align-items: center; gap: 5px; }
+.od-note-text { font-size: 13px; color: var(--od-text); margin: 0; line-height: 1.6; }
+
+/* Stat row */
+.od-stat-mini {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--od-muted); padding: 6px 0;
+  border-bottom: var(--od-border);
+}
+.od-stat-mini:last-child { border-bottom: none; }
+.od-stat-mini i { font-size: 14px; color: var(--od-orange); }
+
+/* Payment method icon */
+.od-pay-method {
+  display: flex; align-items: center; gap: 10px;
+  background: #fdfcfa; border: var(--od-border);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 12px;
+}
+.od-pay-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--od-orange-light); display: flex; align-items: center; justify-content: center; }
+.od-pay-icon i { font-size: 16px; color: var(--od-orange); }
+.od-pay-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0; }
+.od-pay-sub { font-size: 11px; color: var(--od-muted); }
+
+/* Section label */
+.od-section-label { font-size: 11px; font-weight: 700; color: var(--od-muted); text-transform: uppercase; letter-spacing: .5px; margin: 0 0 8px; }
+
+/* Action panel */
+.od-action-panel {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  padding: 16px; margin-bottom: 16px;
+}
+.od-action-panel-title { font-size: 13px; font-weight: 700; color: var(--od-text); margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.od-action-panel-title i { color: var(--od-orange); }
+
+/* Divider */
+.od-divider { border: none; border-top: var(--od-border); margin: 12px 0; }
+
+/* Shipping progress */
+.od-shipping-steps { display: flex; justify-content: space-between; gap: 4px; margin: 12px 0; }
+.od-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.od-step-dot {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e5e3dc;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--od-muted); position: relative; z-index: 1;
+}
+.od-step-dot.active { border-color: var(--od-orange); background: var(--od-orange); color: #fff; }
+.od-step-dot.done { border-color: var(--od-green); background: var(--od-green-light); color: var(--od-green); }
+.od-step-label { font-size: 9px; color: var(--od-muted); text-align: center; }
+.od-step.active .od-step-label { color: var(--od-orange); font-weight: 600; }
+.od-step.done .od-step-label { color: var(--od-green); }
+
+/* Mixed order breakdown */
+.od-mixed-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.od-split-box { border-radius: 8px; padding: 12px 14px; border: var(--od-border); }
+.od-split-box.admin { background: var(--od-purple-light); border-color: #ddd6fe; }
+.od-split-box.vendor { background: #f0fdf4; border-color: #bbf7d0; }
+.od-split-label { font-size: 11px; font-weight: 600; margin: 0 0 4px; }
+.admin .od-split-label { color: var(--od-purple); }
+.vendor .od-split-label { color: var(--od-green); }
+.od-split-amount { font-size: 18px; font-weight: 800; margin: 0; }
+.admin .od-split-amount { color: var(--od-purple); }
+.vendor .od-split-amount { color: var(--od-green); }
+
+/* Empty state */
+.od-empty { text-align: center; padding: 32px 20px; color: var(--od-muted); }
+.od-empty i { font-size: 36px; display: block; margin-bottom: 8px; opacity: .4; }
+.od-empty p { font-size: 13px; margin: 0; }
+
+/* Link reset */
+a.od-btn, a.od-link { text-decoration: none; }
+.od-link { color: var(--od-orange); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+.od-link:hover { text-decoration: underline; color: var(--od-orange); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .od-banner { flex-direction: column; }
+  .od-mixed-split { grid-template-columns: 1fr; }
+  .od-table th:nth-child(3), .od-table th:nth-child(4), .od-table th:nth-child(5),
+  .od-table td:nth-child(3), .od-table td:nth-child(4), .od-table td:nth-child(5) {
+    display: none;
+  }
+}
+
+@media print {
+  .od-header-actions, .od-action-panel, #updateStatusModal, #updateShippingModal,
+  .table-top-head, .sidebar, .header, nav { display: none !important; }
+  .od-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+  body { background: white !important; }
+}
+</style>
+
+<div class="od-header">
+    <div class="od-header-left">
+        <h4>Customer Details</h4>
+        <p>
+            <i class="ti ti-user me-1"></i>
+            {{ customer.full_name }}
+            &nbsp;&middot;&nbsp;
+            <i class="ti ti-mail me-1"></i>
+            {{ customer.email }}
+        </p>
+    </div>
+
+    <div class="od-header-actions">
+        <a href="{% url 'customers_list' %}"
+           class="od-btn od-btn-ghost od-btn-sm">
+            <i class="ti ti-arrow-left"></i> Back
+        </a>
+    </div>
+</div>
+{% comment %}
+<div class="row g-4">
+
+    <!-- Left: Profile Card -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center py-4">
+                <span class="d-flex align-items-center justify-content-center rounded-circle fw-bold
+                             text-white mx-auto mb-3"
+                      style="width:80px; height:80px; font-size:2rem; flex-shrink:0;
+                             background: hsl({{ customer.id|add:40 }}deg 55% 52%);">
+                    {{ customer.full_name|slice:":1"|upper }}
+                </span>
+                <h5 class="fw-bold mb-0">{{ customer.full_name }}</h5>
+                <p class="text-muted mb-3">@{{ customer.username }}</p>
+            </div>
+        </div>
+
+        <!-- Account Meta -->
+        <div class="card mt-3">
+            <div class="card-header fw-semibold">Account Info</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Customer ID</span>
+                        <span class="fw-semibold">CU{{ customer.id|stringformat:"03d" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Currency</span>
+                        <span class="fw-semibold">{{ customer.preferred_currency }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Joined</span>
+                        <span class="fw-semibold">{{ customer.created_at|date:"d M Y" }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Last Updated</span>
+                        <span class="fw-semibold">{{ customer.updated_at|date:"d M Y" }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Order Summary Stats -->
+        <!-- <div class="card mt-3">
+            <div class="card-header fw-semibold">
+                <i class="ti ti-chart-bar me-2 text-primary"></i>Order Summary
+            </div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Total Orders</span>
+                        <span class="badge bg-primary rounded-pill">{{ orders.count }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Delivered</span>
+                        <span class="badge bg-success rounded-pill">{{ completed_orders }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Pending</span>
+                        <span class="badge bg-warning text-dark rounded-pill">{{ pending_orders }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Cancelled</span>
+                        <span class="badge bg-danger rounded-pill">{{ cancelled_orders }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span class="text-muted fw-semibold">Total Spent</span>
+                        <span class="fw-bold text-success">Rs.{{ total_spent }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div> -->
+    </div>
+
+    <!-- Right: Contact & Address -->
+    <div class="col-md-8">
+
+        <!-- Contact -->
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">
+                <i class="ti ti-id me-2 text-primary"></i>Contact Details
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <p class="text-muted fs-11 mb-0">Email</p>
+                        <p class="fw-semibold mb-0">{{ customer.email }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p class="text-muted fs-11 mb-0">Phone</p>
+                        <p class="fw-semibold mb-0">{{ customer.phone }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Address -->
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">
+                <i class="ti ti-map-pin me-2 text-primary"></i>Address
+            </div>
+            <div class="card-body">
+                {% if customer.address or customer.city or customer.state %}
+                    <div class="row g-3">
+                        {% if customer.address %}
+                        <div class="col-12">
+                            <p class="text-muted fs-11 mb-0">Street Address</p>
+                            <p class="fw-semibold mb-0">{{ customer.address }}</p>
+                        </div>
+                        {% endif %}
+                        {% if customer.landmark %}
+                        <div class="col-md-6">
+                            <p class="text-muted fs-11 mb-0">Landmark</p>
+                            <p class="fw-semibold mb-0">{{ customer.landmark }}</p>
+                        </div>
+                        {% endif %}
+                        {% if customer.city %}
+                        <div class="col-md-4">
+                            <p class="text-muted fs-11 mb-0">City</p>
+                            <p class="fw-semibold mb-0">{{ customer.city }}</p>
+                        </div>
+                        {% endif %}
+                        {% if customer.state %}
+                        <div class="col-md-4">
+                            <p class="text-muted fs-11 mb-0">State</p>
+                            <p class="fw-semibold mb-0">{{ customer.state }}</p>
+                        </div>
+                        {% endif %}
+                        {% if customer.pincode %}
+                        <div class="col-md-4">
+                            <p class="text-muted fs-11 mb-0">Pincode</p>
+                            <p class="fw-semibold mb-0">{{ customer.pincode }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No address information provided.</p>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endcomment %}
+<!-- Customer Banner -->
+<div class="od-banner">
+    <!-- Customer Details - Left Side -->
+    <div class="od-banner-left">
+
+        <div class="od-banner-icon">
+            <span class="fw-bold">
+                {{ customer.full_name|slice:":1"|upper }}
+            </span>
+        </div>
+        <div>
+            <h5 class="od-banner-title">{{ customer.full_name }}</h5>
+
+            <p class="od-banner-sub">
+                <span>
+                    <i class="ti ti-at" style="font-size:12px;"></i>
+                    {{ customer.username }}
+                </span>
+
+                <span>
+                    <i class="ti ti-id" style="font-size:12px;"></i>
+                    CU{{ customer.id|stringformat:"03d" }}
+                </span>
+            </p>
+
+            <p class="od-banner-sub mb-0">
+                <span>
+                    <i class="ti ti-mail" style="font-size:12px;"></i>
+                    {{ customer.email|default:"-" }}
+                </span>
+
+                <span>
+                    <i class="ti ti-phone" style="font-size:12px;"></i>
+                    {{ customer.phone|default:"-" }}
+                </span>
+            </p>
+        </div>
+
+    </div>
+    <!-- Customer Statistics - Right Side -->
+<div class="od-banner-right" style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+
+        <span class="od-badge">
+            <i class="ti ti-shopping-bag" style="font-size:10px;"></i>
+            {{ orders.count }} Orders
+        </span>
+
+        <span class="od-badge od-badge-paid">
+            <i class="ti ti-circle-check" style="font-size:10px;"></i>
+            {{ completed_orders }} Delivered
+        </span>
+
+        <span class="od-badge od-badge-pending">
+            <i class="ti ti-clock" style="font-size:10px;"></i>
+            {{ pending_orders }} Pending
+        </span>
+
+        <span class="od-badge od-badge-unpaid">
+            <i class="ti ti-x-circle" style="font-size:10px;"></i>
+            {{ cancelled_orders }} Cancelled
+        </span>
+
+    </div>
+
+    <div>
+        <span class="od-badge">
+            <i class="ti ti-wallet" style="font-size:10px;"></i>
+            Total Spent: Rs.{{ total_spent }}
+        </span>
+    </div>
+
+</div>
+</div>
+
+<div class="row g-3">
+
+    <!-- Account Information -->
+    <div class="col-lg-6 col-12">
+
+        <div class="card h-100">
+
+            <div class="card-header fw-semibold">
+                <i class="ti ti-user-circle me-2 text-primary"></i>
+                Account Information
+            </div>
+
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Customer ID</small>
+                        <span class="fw-semibold">CU{{ customer.id|stringformat:"03d" }}</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Currency</small>
+                        <span class="fw-semibold">{{ customer.preferred_currency }}</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Joined</small>
+                        <span class="fw-semibold">{{ customer.created_at|date:"d M Y" }}</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block">Last Updated</small>
+                        <span class="fw-semibold">{{ customer.updated_at|date:"d M Y" }}</span>
+                    </div>
+
+                </div>
+
+                <hr>
+
+                <h6 class="fw-semibold mb-3">
+                    <i class="ti ti-map-pin me-2 text-primary"></i>
+                    Registered Address
+                </h6>
+
+                {% if customer.address or customer.city or customer.state %}
+                    <div class="row g-3">
+
+                        <div class="col-12">
+                            <small class="text-muted d-block">Street Address</small>
+                            <span class="fw-semibold">{{ customer.address|default:"-" }}</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Landmark</small>
+                            <span class="fw-semibold">{{ customer.landmark|default:"-" }}</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">City</small>
+                            <span class="fw-semibold">{{ customer.city|default:"-" }}</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">State</small>
+                            <span class="fw-semibold">{{ customer.state|default:"-" }}</span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Pincode</small>
+                            <span class="fw-semibold">{{ customer.pincode|default:"-" }}</span>
+                        </div>
+
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0">No registered address available.</p>
+                {% endif %}
+
+            </div>
+        </div>
+
+    </div>
+
+<!-- Saved Addresses -->
+<div class="col-lg-6 col-12">
+    <div class="card h-100">
+
+        <div class="card-header fw-semibold">
+            <i class="ti ti-map-pins me-2 text-primary"></i>
+            Saved Addresses
+        </div>
+
+        <div class="card-body">
+
+            {% if saved_addresses %}
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Select Saved Address</label>
+
+                    <select id="adminSavedAddress" class="form-select">
+
+                        {% for address in saved_addresses %}
+                            <option
+                                value="{{ address.id }}"
+                                data-full-name="{{ address.full_name }}"
+                                data-phone="{{ address.phone }}"
+                                data-address="{{ address.address }}"
+                                data-landmark="{{ address.landmark }}"
+                                data-city="{{ address.city }}"
+                                data-state="{{ address.state }}"
+                                data-pincode="{{ address.pincode }}"
+                                data-address-type="{{ address.get_address_type_display }}"
+                                data-default="{{ address.is_default|yesno:'Yes,No' }}"
+                                {% if address.is_default %}selected{% endif %}>
+
+                                {{ address.full_name }} - {{ address.get_address_type_display }}
+                                {% if address.is_default %}(Default){% endif %}
+
+                            </option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="border rounded p-3" id="adminSavedAddressDetails">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Full Name</small>
+                            <span class="fw-semibold" id="savedAddressName"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Phone</small>
+                            <span class="fw-semibold" id="savedAddressPhone"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <small class="text-muted d-block">Street Address</small>
+                            <span class="fw-semibold" id="savedAddressStreet"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Landmark</small>
+                            <span class="fw-semibold" id="savedAddressLandmark"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">City</small>
+                            <span class="fw-semibold" id="savedAddressCity"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">State</small>
+                            <span class="fw-semibold" id="savedAddressState"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Pincode</small>
+                            <span class="fw-semibold" id="savedAddressPincode"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Address Type</small>
+                            <span class="fw-semibold" id="savedAddressType"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Default Address</small>
+                            <span class="fw-semibold" id="savedAddressDefault"></span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <p class="text-muted mb-0">No saved addresses found.</p>
+
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+</div>
+<!-- ── Orders Table ─────────────────────────────────────────────────────────── -->
+<div class="card mt-2">
+    <div class="card-header d-flex align-items-center justify-content-between">
+        <h5 class="fw-semibold mb-0">
+            <i class="ti ti-shopping-cart me-2 text-primary"></i>
+            Orders & Bookings by {{ customer.full_name }}
+        </h5>
+
+        <span class="badge bg-primary fs-13">
+            {{ customer_orders|length }} transaction{{ customer_orders|length|pluralize }}
+        </span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>#</th>
+                        <th>ID</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Items / Service</th>
+                        <th>Seller</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Payment Status</th>
+                        <th class="no-sort">Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in customer_orders %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+
+                        <td>
+                            <span class="fw-medium" style="color:var(--bs-primary);">
+                                {{ item.reference }}
+                            </span>
+                        </td>
+
+<td>
+    {% if item.type == 'Product Order' %}
+        <span class="badge bg-primary">Order</span>
+    {% elif item.type == 'Service Booking' %}
+        <span class="badge bg-info">Booking</span>
+    {% endif %}
+</td>
+
+                        <td>{{ item.date|date:"d M Y" }}</td>
+
+                        <td>
+                            <span class="fw-medium">{{ item.items }}</span>
+                        </td>
+
+                        <td>
+                            {% if item.vendor %}
+                                <span class="fw-medium">{{ item.vendor.name }}</span>
+                            {% else %}
+                                <span class="fw-medium">Admin</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="fw-bold">
+                                Rs.{{ item.amount|floatformat:2 }}
+                            </span>
+                        </td>
+
+                        <!-- Order / Booking Status -->
+<td>
+    {% if item.status == 'delivered' or item.status == 'completed' %}
+        <span class="od-badge od-badge-paid">
+            <i class="ti ti-circle-check" style="font-size:10px;"></i>
+            {{ item.status|title|cut:"_" }}
+        </span>
+
+    {% elif item.status == 'pending' or item.status == 'cancel_requested' %}
+        <span class="od-badge od-badge-pending">
+            <i class="ti ti-clock" style="font-size:10px;"></i>
+            {{ item.status|title|cut:"_" }}
+        </span>
+
+    {% elif item.status == 'confirmed' %}
+        <span class="od-badge" style="background:#e0f2fe;color:#0369a1;">
+            <i class="ti ti-check" style="font-size:10px;"></i>
+            {{ item.status|title }}
+        </span>
+
+    {% elif item.status == 'processing' or item.status == 'in_progress' %}
+        <span class="od-badge" style="background:#ede9fe;color:#6d28d9;">
+            <i class="ti ti-loader" style="font-size:10px;"></i>
+            {{ item.status|title|cut:"_" }}
+        </span>
+
+    {% elif item.status == 'shipped' %}
+        <span class="od-badge" style="background:#cffafe;color:#0e7490;">
+            <i class="ti ti-truck" style="font-size:10px;"></i>
+            Shipped
+        </span>
+
+    {% elif item.status == 'returned' %}
+        <span class="od-badge" style="background:#fef3c7;color:#92400e;">
+            <i class="ti ti-arrow-back" style="font-size:10px;"></i>
+            Returned
+        </span>
+
+    {% elif item.status == 'cancelled' or item.status == 'rejected' %}
+        <span class="od-badge od-badge-unpaid">
+            <i class="ti ti-x-circle" style="font-size:10px;"></i>
+            {{ item.status|title }}
+        </span>
+
+    {% elif item.status == 'refunded' %}
+        <span class="od-badge" style="background:#f3e8ff;color:#7e22ce;">
+            <i class="ti ti-refresh" style="font-size:10px;"></i>
+            Refunded
+        </span>
+
+    {% else %}
+        <span class="od-badge">
+            {{ item.status|title|cut:"_" }}
+        </span>
+    {% endif %}
+</td>
+
+                        <!-- Payment Status -->
+<td>
+    {% if item.payment_status == 'paid' %}
+        <span class="od-badge od-badge-paid">
+            <i class="ti ti-circle-check" style="font-size:10px;"></i>
+            Paid
+        </span>
+
+    {% elif item.payment_status == 'unpaid' or item.payment_status == 'failed' %}
+        <span class="od-badge od-badge-unpaid">
+            <i class="ti ti-x-circle" style="font-size:10px;"></i>
+            {{ item.payment_status|title }}
+        </span>
+
+    {% elif item.payment_status == 'partial' %}
+        <span class="od-badge od-badge-pending">
+            <i class="ti ti-clock" style="font-size:10px;"></i>
+            Partial
+        </span>
+
+    {% elif item.payment_status == 'refunded' %}
+        <span class="od-badge">
+            <i class="ti ti-refresh" style="font-size:10px;"></i>
+            Refunded
+        </span>
+
+    {% else %}
+        <span class="od-badge">-</span>
+    {% endif %}
+</td>
+
+                        <!-- Action -->
+                        <td class="action-table-data">
+<div class="edit-delete-action">
+    {% if item.type == 'Product Order' %}
+        <a class="p-2 mb-0"
+           href="{% url 'order_detail' item.object.pk %}"
+           title="View Order">
+            <i data-feather="eye" class="feather-eye"></i>
+        </a>
+
+    {% elif item.type == 'Service Booking' %}
+        <a class="p-2 mb-0"
+           href="{% url 'service_booking_detail' item.object.pk %}"
+           title="View Booking">
+            <i data-feather="eye" class="feather-eye"></i>
+        </a>
+    {% endif %}
+</div>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="text-center py-5">
+                            <div class="d-flex flex-column align-items-center gap-2">
+                                <i class="ti ti-shopping-cart-off fs-48 text-muted"></i>
+                                <h6 class="text-muted mb-0">No Orders or Bookings Yet</h6>
+                                <p class="text-muted fs-13 mb-0">
+                                    This customer hasn't placed any orders or bookings.
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+{% if page_obj.has_other_pages %}
+<div class="d-flex justify-content-between align-items-center mt-3">
+
+    <div>
+        <small class="text-muted">
+            Showing {{ page_obj.start_index }} to {{ page_obj.end_index }}
+            of {{ page_obj.paginator.count }} entries
+        </small>
+    </div>
+
+    <nav>
+        <ul class="pagination mb-0">
+
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.previous_page_number }}">
+                        Previous
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">Previous</span>
+                </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}">
+                        {{ num }}
+                    </a>
+                </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ page_obj.next_page_number }}">
+                        Next
+                    </a>
+                </li>
+            {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">Next</span>
+                </li>
+            {% endif %}
+
+        </ul>
+    </nav>
+
+</div>
+{% endif %}
+        </div>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const addressSelect = document.getElementById('adminSavedAddress');
+
+    if (!addressSelect) return;
+
+    function displaySavedAddress() {
+
+        const option = addressSelect.options[addressSelect.selectedIndex];
+
+        if (!option) return;
+
+        document.getElementById('savedAddressName').textContent =
+            option.dataset.fullName || '-';
+
+        document.getElementById('savedAddressPhone').textContent =
+            option.dataset.phone || '-';
+
+        document.getElementById('savedAddressStreet').textContent =
+            option.dataset.address || '-';
+
+        document.getElementById('savedAddressLandmark').textContent =
+            option.dataset.landmark || '-';
+
+        document.getElementById('savedAddressCity').textContent =
+            option.dataset.city || '-';
+
+        document.getElementById('savedAddressState').textContent =
+            option.dataset.state || '-';
+
+        document.getElementById('savedAddressPincode').textContent =
+            option.dataset.pincode || '-';
+
+        document.getElementById('savedAddressType').textContent =
+            option.dataset.addressType || '-';
+
+        document.getElementById('savedAddressDefault').textContent =
+            option.dataset.default || 'No';
+    }
+
+    addressSelect.addEventListener('change', displaySavedAddress);
+
+    // Initial selected address
+    displaySavedAddress();
+
+});
+</script>
+{% endblock %}

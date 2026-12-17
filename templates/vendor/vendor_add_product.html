@@ -1,0 +1,849 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Add Product{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col-12">
+        <div class="page-title-box d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h4 class="mb-1">Add New Product</h4>
+                <p class="text-muted mb-0">Fill in the details to create a new product</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{% url 'vendor_products' %}" class="btn btn-light btn-sm">
+                    <i class="bx bx-arrow-back me-1"></i> Back to Products
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="product-form" action="{% url 'vendor_product_add' %}">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-xl-8 col-lg-8">
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><i class="bx bx-info-circle me-2 text-primary"></i>Basic Information</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Product Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" placeholder="Enter product name" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Brand</label>
+                            <input type="text" name="brand" class="form-control" placeholder="e.g. Nike" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold ">Category</label>
+                            <select name="category_id" class="form-select" id="category-select" onchange="loadSubcategories(this.value) " required>
+                                <option value="">Select Category</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Sub Category</label>
+                            <select name="subcategory_id" class="form-select" id="subcategory-select">
+                                <option value="">Select Sub Category</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Full Description</label>
+                            <textarea name="description" class="form-control" rows="5" placeholder="Describe your product..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h4 class="card-title mb-0"><i class="bx bx-image me-2 text-primary"></i>Product Photos</h4></div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Cover Photo</label>
+                            <div class="upload-box" onclick="document.getElementById('cover-input').click()">
+                                <div id="cover-placeholder" class="upload-inner">
+                                    <i class="bx bx-camera-plus fs-2 text-muted"></i>
+                                </div>
+                                <img id="cover-preview" class="upload-preview d-none">
+                            </div>
+                            <input type="file" name="cover_image" id="cover-input" class="d-none" accept="image/*">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Gallery (Max 6)</label>
+                            <div class="upload-box mb-2" style="min-height: 60px;" onclick="document.getElementById('photos-input').click()">
+                                <div class="upload-inner"><i class="bx bx-images me-1"></i> Click to upload gallery</div>
+                            </div>
+                            <input type="file" name="product_images" id="photos-input" class="d-none" multiple accept="image/*">
+                            <div id="photos-preview" class="d-flex flex-wrap gap-3 mt-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selling Type -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-shopping-cart me-2 text-primary"></i>
+                        Selling Type
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Selling Type Options -->
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="checkbox"
+                                name="selling_type"
+                                id="selling_b2c"
+                                value="b2c"
+                                checked>
+
+                            <label class="form-check-label fw-semibold"
+                                for="selling_b2c">
+                                B2C
+                                <small class="text-muted d-block">
+                                    Business to Customer
+                                </small>
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="checkbox"
+                                name="selling_type"
+                                id="selling_b2b"
+                                value="b2b">
+
+                            <label class="form-check-label fw-semibold"
+                                for="selling_b2b">
+                                B2B
+                                <small class="text-muted d-block">
+                                    Business to Business
+                                </small>
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- Minimum Order Quantity -->
+                    <div id="min-quantity-section" style="display: none;">
+
+                        <label class="form-label fw-semibold">
+                            Minimum Order Quantity
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <input type="number"
+                            name="min_order_quantity"
+                            id="min_order_quantity"
+                            class="form-control"
+                            min="1"
+                            placeholder="Enter minimum order quantity">
+
+                        <small class="text-muted">
+                            Minimum quantity a customer must order for B2B purchases.
+                        </small>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="card-title mb-0"><i class="bx bx-rupee me-2 text-primary"></i>Pricing & Units</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Price (₹) *</label>
+                            <input type="number" name="price" class="form-control" placeholder="0.00" step="0.01" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Compare Price (₹)</label>
+                            <input type="number" name="compare_price" class="form-control" placeholder="0.00" step="0.01">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Unit</label>
+                            <select name="unit_id" class="form-select">
+                                <option value="">Select Unit</option>
+                                {% for unit in units %}
+                                <option value="{{ unit.id }}">{{ unit.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════════════════════════════ -->
+            <!-- PRODUCT VARIANTS - WITH DYNAMIC COLOR PICKER -->
+            <!-- ═══════════════════════════════════════════════════════════════ -->
+            <div class="card mb-4">
+                <div class="card-header d-flex align-items-center justify-content-between">
+                    <h4 class="card-title mb-0"><i class="bx bx-collection me-2 text-primary"></i>Product Variants</h4>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="addVariantRow()">+ Add Row</button>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="variants-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Variant Type</th>
+                                    <th>Name</th>
+                                    <th>Value</th>
+                                    <th style="width: 50px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="variants-body">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-variants-msg" class="text-center py-4 text-muted">
+                        No variants added. Click "+ Add Row" to start.
+                    </div>
+                </div>
+            </div>
+
+            <template id="variant-row-template">
+                <tr class="variant-row">
+                    <td>
+                        <select name="variant_id[]" class="form-select form-select-sm" onchange="handleVariantTypeChange(this)" required>
+                            <option value="">Select Variant</option>
+                            {% for v in available_variants %}
+                            <option value="{{ v.id }}" data-name="{{ v.name|lower }}">{{ v.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" name="variant_name[]" class="form-control form-control-sm" placeholder="e.g. Small, Red" required>
+                    </td>
+                    <td class="variant-value-cell">
+                        <input type="text" name="variant_value[]" class="form-control form-control-sm" placeholder="e.g. 10 units or #000" required>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeRow(this)">
+                            <i class="bx bx-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            </template>
+
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+        <!-- RIGHT SIDEBAR -->
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+        <div class="col-xl-4 col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-toggle-right me-2 text-primary"></i>Status
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <select name="status" class="form-select">
+                        <option value="active" selected>Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="out_of_stock">Out of Stock</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Inventory -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-box me-2 text-primary"></i>Inventory
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-0">
+                        <label class="form-label">Stock Quantity</label>
+                        <input type="number" name="stock" class="form-control"
+                               placeholder="0" min="0" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Type -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-category me-2 text-primary"></i>Product Type
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <select name="product_type" class="form-select">
+                        <option value="">Select Type</option>
+                        <option value="physical">Physical</option>
+                        <option value="digital">Digital</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tags -->
+            <div class="card mb-4">
+                <div class="card-header"><h4 class="card-title mb-0">Tags</h4></div>
+                <div class="card-body">
+                    <input type="text" id="tag-input" class="form-control mb-2" placeholder="Press Enter to add...">
+                    <div id="tags-display" class="d-flex flex-wrap gap-1"></div>
+                    <input type="hidden" name="tags" id="tags-hidden">
+                </div>
+            </div>
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary btn-lg">Publish Product</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+    /* ═════════════════════════════════════════════════════════════ */
+    /* EXISTING STYLES */
+    /* ═════════════════════════════════════════════════════════════ */
+    .upload-box { 
+        border: 2px dashed #dee2e6; 
+        border-radius: 10px; 
+        cursor: pointer; 
+        min-height: 120px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        background: #f8f9fa; 
+        overflow: hidden; 
+        position: relative; 
+    }
+
+    .upload-preview { 
+        width: 100%; 
+        height: 100%; 
+        object-fit: cover; 
+    }
+
+    .form-control-color { 
+        width: 50px; 
+        height: 38px; 
+        padding: 2px; 
+    }
+
+    .tag-pill { 
+        background: #e8f4fd; 
+        color: #0984e3; 
+        border-radius: 20px; 
+        padding: 3px 10px; 
+        font-size: 12px; 
+    }
+
+    .variant-group { 
+        border: 1px solid #e9ecef; 
+        border-radius: 10px; 
+        padding: 14px; 
+        margin-bottom: 14px; 
+        background: #fafafa; 
+    }
+
+    .option-tag { 
+        background: #fff; 
+        border: 1px solid #dee2e6; 
+        border-radius: 20px; 
+        padding: 3px 10px; 
+        font-size: 12px; 
+        margin-right: 5px; 
+    }
+
+    .option-add-input { 
+        border: 1px dashed #ced4da; 
+        border-radius: 20px; 
+        padding: 3px 10px; 
+        font-size: 12px; 
+        outline: none; 
+        width: 100px; 
+    }
+
+    .color-item-row { 
+        display: flex; 
+        align-items: center; 
+        gap: 10px; 
+        background: #f8f9fa; 
+        padding: 8px; 
+        border-radius: 6px; 
+        border: 1px solid #eee; 
+    }
+
+    .color-preview-circle { 
+        width: 25px; 
+        height: 25px; 
+        border-radius: 50%; 
+        border: 1px solid #ddd; 
+        flex-shrink: 0; 
+    }
+
+    .color-name-input { 
+        border: 1px solid #ced4da; 
+        border-radius: 4px; 
+        padding: 2px 8px; 
+        font-size: 13px; 
+        flex-grow: 1; 
+    }
+
+    /* Gallery Preview Styles */
+    .preview-wrapper { 
+        position: relative; 
+        width: 80px; 
+        height: 80px; 
+    }
+
+    .preview-item { 
+        width: 100%; 
+        height: 100%; 
+        border-radius: 8px; 
+        border: 1px solid #dee2e6; 
+        object-fit: cover; 
+    }
+
+    .remove-img-btn { 
+        position: absolute; 
+        top: -5px; 
+        right: -5px; 
+        background: #ff4d4f; 
+        color: white; 
+        border-radius: 50%; 
+        width: 20px; 
+        height: 20px; 
+        font-size: 12px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        cursor: pointer; 
+        border: 2px solid white; 
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2); 
+    }
+
+    /* ═════════════════════════════════════════════════════════════ */
+    /* NEW: COLOR PICKER & VARIANT STYLES */
+    /* ═════════════════════════════════════════════════════════════ */
+    
+    .variant-row {
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .variant-row:last-child {
+        border-bottom: none;
+    }
+
+    .color-picker-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .color-picker-input {
+        width: 50px;
+        height: 38px;
+        border: 2px solid #dee2e6;
+        border-radius: 6px;
+        cursor: pointer;
+        padding: 2px;
+        transition: all 0.2s ease;
+    }
+
+    .color-picker-input:hover {
+        border-color: #4c8bf5;
+        box-shadow: 0 2px 8px rgba(76, 139, 245, 0.2);
+    }
+
+    .color-value-display {
+        padding: 6px 10px;
+        background: #f8f9fa;
+        border-radius: 6px;
+        border: 1px solid #dee2e6;
+        font-family: monospace;
+        font-size: 12px;
+        font-weight: 600;
+        color: #495057;
+        min-width: 100px;
+        text-align: center;
+        transition: all 0.2s ease;
+    }
+
+    .size-selector-wrapper {
+        display: flex;
+        align-items: center;
+    }
+
+    .size-select {
+        min-width: 150px;
+    }
+
+    .variant-value-cell {
+        width: 250px;
+    }
+
+    .form-select-sm {
+        font-size: 0.875rem;
+        padding: 0.375rem 0.75rem;
+    }
+
+    .form-control-sm {
+        font-size: 0.875rem;
+        padding: 0.375rem 0.75rem;
+    }
+</style>
+
+<script>
+    // ═════════════════════════════════════════════════════════════
+    // 1. SUBCATEGORIES
+    // ═════════════════════════════════════════════════════════════
+    const ALL_SUBCATEGORIES = {
+        {% for cat in categories %}"{{ cat.id }}": [{% for sub in cat.subcategories.all %}{id:"{{sub.id}}", name:"{{sub.name|escapejs}}"},{% endfor %}],{% endfor %}
+    };
+
+    function loadSubcategories(catId) {
+        const sel = document.getElementById('subcategory-select');
+        sel.innerHTML = '<option value="">Select Sub Category</option>';
+        if (!catId) return;
+        (ALL_SUBCATEGORIES[catId] || []).forEach(s => {
+            let o = document.createElement('option');
+            o.value = s.id;
+            o.textContent = s.name;
+            sel.appendChild(o);
+        });
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // 2. TAGS
+    // ═════════════════════════════════════════════════════════════
+    let tags = [];
+
+    function renderTags() {
+        const disp = document.getElementById('tags-display');
+        disp.innerHTML = '';
+        tags.forEach((tag, i) => {
+            let s = document.createElement('span');
+            s.className = 'tag-pill';
+            s.innerHTML = `${tag} <span class="ms-1" style="cursor:pointer" onclick="removeTag(${i})">✕</span>`;
+            disp.appendChild(s);
+        });
+        document.getElementById('tags-hidden').value = tags.join(',');
+    }
+
+    function removeTag(i) {
+        tags.splice(i, 1);
+        renderTags();
+    }
+
+    document.getElementById('tag-input').onkeydown = e => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            let v = e.target.value.trim();
+            if (v && !tags.includes(v)) {
+                tags.push(v);
+                renderTags();
+                e.target.value = '';
+            }
+        }
+    };
+
+    // ═════════════════════════════════════════════════════════════
+    // 3. VARIANTS WITH DYNAMIC COLOR PICKER
+    // ═════════════════════════════════════════════════════════════
+
+    function addVariantRow() {
+        const container = document.getElementById('variants-body');
+        const template = document.getElementById('variant-row-template');
+        const noMsg = document.getElementById('no-variants-msg');
+
+        if (noMsg) noMsg.style.display = 'none';
+
+        const clone = template.content.cloneNode(true);
+        container.appendChild(clone);
+    }
+
+    function removeRow(btn) {
+        const row = btn.closest('tr');
+        row.remove();
+
+        const container = document.getElementById('variants-body');
+        const noMsg = document.getElementById('no-variants-msg');
+        if (container.children.length === 0) {
+            noMsg.style.display = 'block';
+        }
+    }
+
+    function handleVariantTypeChange(selectElement) {
+        const row = selectElement.closest('tr');
+        const variantValueCell = row.querySelector('.variant-value-cell');
+        const variantNameInput = row.querySelector('input[name="variant_name[]"]');
+        
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        const variantName = selectedOption.getAttribute('data-name') || '';
+        const variantId = selectElement.value;
+
+        // Clear the value cell
+        variantValueCell.innerHTML = '';
+
+        if (!variantId) {
+            variantValueCell.innerHTML = '<span class="text-muted fs-12">Select a variant type</span>';
+            return;
+        }
+
+        // ─────────────────────────────────────────────────────────
+        // COLOR VARIANT - Show Color Picker
+        // ─────────────────────────────────────────────────────────
+        if (variantName.includes('color') || variantName.includes('colour')) {
+            const colorPickerId = `color-picker-${Date.now()}`;
+            const colorValueId = `color-value-${Date.now()}`;
+            const colorDisplayId = `color-display-${Date.now()}`;
+
+            variantValueCell.innerHTML = `
+                <div class="color-picker-wrapper">
+                    <input type="color" 
+                           id="${colorPickerId}" 
+                           class="color-picker-input" 
+                           value="#6c5ce7"
+                           onchange="updateColorValue(this, '${colorValueId}', '${colorDisplayId}')"
+                           onload="updateColorValue(this, '${colorValueId}', '${colorDisplayId}')">
+                    <input type="hidden" name="variant_value[]" id="${colorValueId}" value="#6c5ce7">
+                    <div class="color-value-display" id="${colorDisplayId}">#6C5CE7</div>
+                </div>
+            `;
+
+            if (!variantNameInput.value) {
+                variantNameInput.value = 'Color';
+            }
+
+            // Trigger initial color update
+            setTimeout(() => {
+                const colorInput = document.getElementById(colorPickerId);
+                updateColorValue(colorInput, colorValueId, colorDisplayId);
+            }, 50);
+        }
+
+        // ─────────────────────────────────────────────────────────
+        // SIZE VARIANT - Text Input (User Enters Size)
+        // ─────────────────────────────────────────────────────────
+        else if (variantName === 'size') {
+            const sizeValueId = `size-value-${Date.now()}`;
+
+            variantValueCell.innerHTML = `
+                <input type="text" 
+                       name="variant_value[]" 
+                       id="${sizeValueId}" 
+                       class="form-control form-control-sm" 
+                       placeholder="e.g., XS, S, M, L, XL, XXL"
+                       required>
+            `;
+
+            if (!variantNameInput.value) {
+                variantNameInput.value = 'Size';
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────
+        // MATERIAL VARIANT
+        // ─────────────────────────────────────────────────────────
+        else if (variantName === 'material') {
+            const materialValueId = `material-value-${Date.now()}`;
+
+            variantValueCell.innerHTML = `
+                <input type="text" 
+                       name="variant_value[]" 
+                       id="${materialValueId}" 
+                       class="form-control form-control-sm" 
+                       placeholder="e.g., Cotton, Wool, Polyester"
+                       required>
+            `;
+
+            if (!variantNameInput.value) {
+                variantNameInput.value = 'Material';
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────
+        // WEIGHT VARIANT
+        // ─────────────────────────────────────────────────────────
+        else if (variantName === 'weight') {
+            const weightValueId = `weight-value-${Date.now()}`;
+
+            variantValueCell.innerHTML = `
+                <input type="text" 
+                       name="variant_value[]" 
+                       id="${weightValueId}" 
+                       class="form-control form-control-sm" 
+                       placeholder="e.g., 500g, 1kg"
+                       required>
+            `;
+
+            if (!variantNameInput.value) {
+                variantNameInput.value = 'Weight';
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────
+        // DEFAULT - Text Input
+        // ─────────────────────────────────────────────────────────
+        else {
+            const textValueId = `text-value-${Date.now()}`;
+
+            variantValueCell.innerHTML = `
+                <input type="text" 
+                       name="variant_value[]" 
+                       id="${textValueId}" 
+                       class="form-control form-control-sm" 
+                       placeholder="Enter variant value"
+                       required>
+            `;
+        }
+    }
+
+    function updateColorValue(colorInput, valueInputId, displayId) {
+        const hexColor = colorInput.value.toUpperCase();
+        const valueInput = document.getElementById(valueInputId);
+        const displayElement = document.getElementById(displayId);
+
+        if (valueInput) {
+            valueInput.value = hexColor;
+        }
+
+        if (displayElement) {
+            displayElement.textContent = hexColor;
+            displayElement.style.backgroundColor = hexColor;
+
+            // Auto-contrast text color based on brightness
+            const rgb = hexToRgb(hexColor);
+            const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+            displayElement.style.color = brightness > 128 ? '#000' : '#fff';
+        }
+    }
+
+    function hexToRgb(hex) {
+        const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+        return result ? {
+            r: parseInt(result[1], 16),
+            g: parseInt(result[2], 16),
+            b: parseInt(result[3], 16)
+        } : { r: 0, g: 0, b: 0 };
+    }
+
+    // ═════════════════════════════════════════════════════════════
+    // 4. IMAGE PREVIEWS & MANAGEMENT
+    // ═════════════════════════════════════════════════════════════
+
+    let galleryFiles = new DataTransfer();
+
+    document.getElementById('cover-input').onchange = e => {
+        let r = new FileReader();
+        r.onload = ex => {
+            const img = document.getElementById('cover-preview');
+            img.src = ex.target.result;
+            img.classList.remove('d-none');
+            document.getElementById('cover-placeholder').classList.add('d-none');
+        };
+        r.readAsDataURL(e.target.files[0]);
+    };
+
+    document.getElementById('photos-input').onchange = e => {
+        const input = e.target;
+        Array.from(input.files).forEach(file => {
+            galleryFiles.items.add(file);
+        });
+        renderGallery();
+    };
+
+    function renderGallery() {
+        const con = document.getElementById('photos-preview');
+        const input = document.getElementById('photos-input');
+        con.innerHTML = '';
+
+        input.files = galleryFiles.files;
+
+        Array.from(galleryFiles.files).forEach((file, index) => {
+            let r = new FileReader();
+            r.onload = ex => {
+                let wrapper = document.createElement('div');
+                wrapper.className = 'preview-wrapper';
+                wrapper.innerHTML = `
+                    <img src="${ex.target.result}" class="preview-item">
+                    <div class="remove-img-btn" onclick="removeGalleryImage(${index})">✕</div>
+                `;
+                con.appendChild(wrapper);
+            };
+            r.readAsDataURL(file);
+        });
+    }
+
+    function removeGalleryImage(index) {
+        const newFiles = new DataTransfer();
+        const currentFiles = galleryFiles.files;
+
+        for (let i = 0; i < currentFiles.length; i++) {
+            if (i !== index) {
+                newFiles.items.add(currentFiles[i]);
+            }
+        }
+
+        galleryFiles = newFiles;
+        renderGallery();
+    }
+
+
+    // Checkbox
+const b2cCheckbox = document.getElementById('selling_b2c');
+const b2bCheckbox = document.getElementById('selling_b2b');
+const minQuantitySection = document.getElementById('min-quantity-section');
+const minQuantityInput = document.getElementById('min_order_quantity');
+
+b2cCheckbox.addEventListener('change', function () {
+    if (this.checked) {
+        b2bCheckbox.checked = false;
+    } else {
+        this.checked = true;
+    }
+
+    toggleMinQuantity();
+});
+
+b2bCheckbox.addEventListener('change', function () {
+    if (this.checked) {
+        b2cCheckbox.checked = false;
+    } else {
+        this.checked = true;
+    }
+
+    toggleMinQuantity();
+});
+
+// Show / Hide Minimum Order Quantity
+function toggleMinQuantity() {
+    if (b2bCheckbox.checked) {
+        minQuantitySection.style.display = 'block';
+        minQuantityInput.required = true;
+    } else {
+        minQuantitySection.style.display = 'none';
+        minQuantityInput.required = false;
+        minQuantityInput.value = '';
+    }
+}
+
+toggleMinQuantity();
+</script>
+
+{% endblock %}

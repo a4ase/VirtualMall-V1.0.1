@@ -1,0 +1,689 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+
+<!-- checkout area start -->
+<div class="checkout-area rts-section-gap">
+    <div class="container">
+        <form id="checkoutForm" method="POST" action="{% url 'place_order' %}">
+    {% csrf_token %}
+        <div class="row">
+
+            <!-- LEFT SIDE -->
+            <div class="col-lg-7 pr--40 pr_md--5 pr_sm--5 order-2 order-xl-1 order-lg-2 order-md-2 order-sm-2 mt_md--30 mt_sm--30">
+
+                <!-- Login section -->
+                <div class="coupon-input-area-1 login-form">
+                    <div class="coupon-area">
+                        <div class="coupon-ask">
+                            <span>Returning customers?</span>
+                            <button class="coupon-click">Click here to login</button>
+                        </div>
+
+                        <div class="coupon-input-area">
+                            <div class="inner">
+                                <p>If you have shopped with us before, please enter your details below. If you are a new customer, please proceed to the Billing section.</p>
+
+<div>
+    <input type="email" placeholder="User Name...">
+    <input type="password" placeholder="Enter password...">
+
+    <button type="button" class="btn-primary rts-btn">
+        Log In
+    </button>
+</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coupon section -->
+                <div class="coupon-input-area-1">
+                    <div class="coupon-area">
+                        <div class="coupon-ask cupon-wrapper-1">
+                            <button class="coupon-click">
+                                Have a coupon? Click here to enter your code
+                            </button>
+                        </div>
+
+                        <div class="coupon-input-area cupon1">
+                            <div class="inner">
+                                <p class="mt--0 mb--20">
+                                    If you have a coupon code, please apply it below.
+                                </p>
+
+                                <div class="form-area">
+                                    <input type="text" placeholder="Enter Coupon Code...">
+
+                                    <button type="button" class="btn-primary rts-btn">
+                                        Apply Coupon
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+<!-- Billing Details -->
+<div class="rts-billing-details-area">
+
+    <h3 class="title">Billing Details</h3>
+
+<!-- SAVED ADDRESS SECTION -->
+<div class="saved-address-section">
+
+    <div class="saved-address-heading">
+
+        <label for="saved_address">
+            Select Delivery Address
+        </label>
+
+        <button type="button"
+                class="add-address-btn"
+                id="addNewAddress">
+            + ADD NEW ADDRESS
+        </button>
+
+    </div>
+
+    <select id="saved_address" class="form-control">
+
+        <option value="">Select a saved address</option>
+
+        {% for addr in saved_addresses %}
+
+        <option
+            value="{{ addr.id }}"
+            data-full-name="{{ addr.full_name }}"
+            data-phone="{{ addr.phone }}"
+            data-address="{{ addr.address }}"
+            data-landmark="{{ addr.landmark }}"
+            data-city="{{ addr.city }}"
+            data-state="{{ addr.state }}"
+            data-pincode="{{ addr.pincode }}"
+            data-type="{{ addr.address_type }}"
+        >
+            {{ addr.get_address_type_display }} - {{ addr.full_name }} | {{ addr.city }}
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    {% if not saved_addresses %}
+        <p class="no-saved-address">
+            No saved addresses found. Please add a delivery address.
+        </p>
+    {% endif %}
+
+    <!-- EDIT ADDRESS BUTTON -->
+    <div class="edit-address-row">
+
+        <button type="button"
+                class="edit-address-btn"
+                id="editSelectedAddress">
+            EDIT ADDRESS
+        </button>
+
+    </div>
+
+</div>
+
+    <!-- CONTACT INFORMATION -->
+    <h5 class="billing-subtitle">Contact Information</h5>
+
+    <div class="single-input">
+        <label for="email">Email Address*</label>
+        <input id="email" name="email" type="email"
+               value="{{ customer.email }}" required>
+    </div>
+
+    <div class="half-input-wrapper">
+
+        <div class="single-input">
+            <label for="f-name">First Name*</label>
+            <input id="f-name" name="first_name" readonly type="text"
+                   value="{{ first_name }}" required>
+        </div>
+
+        <div class="single-input">
+            <label for="l-name">Last Name*</label>
+            <input id="l-name" name="last_name" type="text"
+                   value="{{ last_name }}" readonly >
+        </div>
+
+    </div>
+
+    <div class="single-input">
+        <label for="phone">Phone Number*</label>
+        <input id="phone" name="phone" type="text"
+               value="{{ customer.phone }}" readonly required>
+    </div>
+
+
+    <!-- DELIVERY ADDRESS -->
+    <h5 class="billing-subtitle">Delivery Address</h5>
+
+    <div class="single-input">
+        <label for="country">Country / Region*</label>
+        <input id="country" name="country" type="text"
+               value="India" readonly required>
+    </div>
+
+    <div class="single-input">
+        <label for="street">Street Address*</label>
+        <input id="street" name="address" type="text"
+               value="{{ customer.address }}" readonly required>
+    </div>
+
+    <div class="single-input">
+        <label for="landmark">Apartment / Landmark</label>
+        <input id="landmark" name="landmark" type="text"
+               value="{{ customer.landmark }}" readonly >
+    </div>
+
+    <div class="half-input-wrapper">
+
+        <div class="single-input">
+            <label for="city">Town / City*</label>
+            <input id="city" name="city" type="text"
+                   value="{{ customer.city }}" readonly required>
+        </div>
+
+        <div class="single-input">
+            <label for="state">State*</label>
+            <input id="state" name="state" type="text"
+                   value="{{ customer.state }}" readonly required>
+        </div>
+
+    </div>
+
+    <div class="single-input">
+        <label for="zip">Zip Code*</label>
+        <input id="zip" name="pincode" type="text"
+               value="{{ customer.pincode }}" readonly  required>
+    </div>
+
+    <div class="single-input">
+        <label for="ordernotes">Order Notes (Optional)</label>
+        <textarea id="ordernotes" name="order_notes"
+                  placeholder="Notes about your order, e.g. delivery instructions."></textarea>
+    </div>
+
+</div>
+
+
+            </div>
+
+            <!-- RIGHT SIDE -->
+            <div class="col-lg-5 order-1 order-xl-2 order-lg-1 order-md-1 order-sm-1">
+
+                <h3 class="title-checkout">Your Order</h3>
+
+                <div class="right-card-sidebar-checkout">
+
+                    <div class="top-wrapper">
+                        <div class="product">Products</div>
+                        <div class="price">Price</div>
+                    </div>
+
+                    <!-- DYNAMIC CART PRODUCTS -->
+                    {% for item in cart_products %}
+                    <div class="single-shop-list">
+
+                        <div class="left-area">
+
+                            <a href="{% url 'product_detail' item.product.slug %}"
+                            class="thumbnail">
+
+                                {% if item.product.cover_image %}
+                                    <img src="{{ item.product.cover_image.url }}"
+                                        alt="{{ item.product.name }}">
+                                {% endif %}
+
+                            </a>
+
+                            <a href="{% url 'product_detail' item.product.slug %}"
+                            class="title">
+
+                                {{ item.product.name }}
+
+                                <small>
+                                    (Qty: {{ item.quantity }})
+                                </small>
+
+                            </a>
+
+                        </div>
+
+<div class="price text-end">
+
+    {% if item.discount_applied %}
+        <del class="text-muted">
+            ₹{{ item.original_subtotal|floatformat:2 }}
+        </del>
+
+        <div>
+            ₹{{ item.subtotal|floatformat:2 }}
+        </div>
+
+        <small class="text-success">
+            You Save ₹{{ item.discount_amount|floatformat:2 }}
+        </small>
+    {% else %}
+        ₹{{ item.subtotal|floatformat:2 }}
+    {% endif %}
+
+</div>
+
+                    </div>
+                    {% empty %}
+
+                    <div class="single-shop-list">
+                        <div class="left-area">
+                            <span>Your cart is empty.</span>
+                        </div>
+                    </div>
+
+                    {% endfor %}
+
+                    <!-- SUBTOTAL -->
+<!-- ORIGINAL SUBTOTAL -->
+<div class="single-shop-list">
+    <div class="left-area">
+        <span>Subtotal</span>
+    </div>
+
+    <span class="price">
+        ₹{{ original_cart_total|floatformat:2 }}
+    </span>
+</div>
+
+<!-- DISCOUNT -->
+{% if total_discount > 0 %}
+<div class="single-shop-list">
+    <div class="left-area">
+        <span>Discount</span>
+    </div>
+
+    <span class="price text-success">
+        - ₹{{ total_discount|floatformat:2 }}
+    </span>
+</div>
+{% endif %}
+
+                    <!-- SHIPPING -->
+                    <div class="single-shop-list">
+                        <div class="left-area">
+                            <span>Shipping</span>
+                        </div>
+
+                        <span class="price">
+                            {% if shipping_charge == 0 %}
+                                Free
+                            {% else %}
+                                ₹{{ shipping_charge|floatformat:2 }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <!-- TOTAL -->
+                    <div class="single-shop-list">
+                        <div class="left-area">
+                            <span style="font-weight: 600; color: #2C3C28;">
+                                Total Price:
+                            </span>
+                        </div>
+
+                        <span class="price" style="color: #629D23;">
+                            ₹{{ grand_total|floatformat:2 }}
+                        </span>
+                    </div>
+
+                    <!-- PAYMENT METHODS -->
+                    <div class="cottom-cart-right-area">
+
+                        <ul>
+                            <li>
+                                <input type="radio" id="f-options" name="payment_method" value="bank_transfer">
+                                <label for="f-options">Direct Bank Transfer</label>
+                                <div class="check"></div>
+                            </li>
+                        </ul>
+
+                        <p class="disc mb--25">
+                            Make your payment directly into our bank account.
+                            Please use your Order ID as the payment reference.
+                            Your order will not be shipped until the funds have
+                            cleared in our account.
+                        </p>
+
+                        <ul>
+                            <li>
+                                <input type="radio" id="f-option" name="payment_method" value="check">
+                                <label for="f-option">Check Payments</label>
+                                <div class="check"></div>
+                            </li>
+
+                            <li>
+                                <input type="radio" id="s-option" name="payment_method" value="cod">
+                                <label for="s-option">Cash On Delivery</label>
+
+                                <div class="check">
+                                    <div class="inside"></div>
+                                </div>
+                            </li>
+
+                            <li>
+                                <input type="radio" id="t-option" name="payment_method" value="paypal">
+                                <label for="t-option">Paypal</label>
+
+                                <div class="check">
+                                    <div class="inside"></div>
+                                </div>
+                            </li>
+                        </ul>
+
+                        <p class="mb--20">
+                            Your personal data will be used to process your order,
+                            support your experience throughout this website, and
+                            for other purposes described in our privacy policy.
+                        </p>
+
+                        <div class="single-category mb--30">
+                            <input id="cat14" type="checkbox" name="terms" required>
+                            <label for="cat14">
+                                I have read and agree terms and conditions *
+                            </label>
+                        </div>
+    <div id="checkoutErrorMessage"
+         class="alert alert-danger"
+         style="display:none;">
+    </div>
+                        <button type="submit" class="rts-btn btn-primary" id="placeOrderBtn">
+                            Place Order
+                        </button>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+        </form>
+    </div>
+</div>
+<!-- checkout area end -->
+
+<!-- ADD / EDIT ADDRESS POPUP -->
+<div class="product-details-popup-wrapper address-popup-wrapper">
+
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+        <div class="product-details-popup">
+
+            <!-- CLOSE BUTTON -->
+            <button type="button"
+                    class="product-details-close-btn"
+                    id="closeAddressPopup">
+                <i class="fal fa-times"></i>
+            </button>
+
+            <div class="rts-billing-details-area" data-save-address-url="{% url 'save_customer_address' %}">
+
+                <h4 class="title" id="addressModalTitle">Add New Address</h4>
+
+                <form id="customerAddressForm">
+
+                    {% csrf_token %}
+
+                    <input type="hidden" id="address_id" name="address_id">
+
+                    <!-- NAME AND PHONE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_full_name">Full Name</label>
+                            <input type="text"
+                                   id="address_full_name"
+                                   name="full_name"
+                                   placeholder="Enter full name"
+                                   required>
+                        </div>
+
+                        <div class="single-input">
+                            <label for="address_phone">Phone Number</label>
+                            <input type="text"
+                                   id="address_phone"
+                                   name="phone"
+                                   placeholder="Enter phone number"
+                                   required>
+                        </div>
+
+                    </div>
+
+                    <!-- ADDRESS -->
+                    <div class="single-input">
+                        <label for="address_street">Address</label>
+                        <input type="text"
+                               id="address_street"
+                               name="address"
+                               placeholder="House name, street"
+                               required>
+                    </div>
+
+                    <!-- LANDMARK -->
+                    <div class="single-input">
+                        <label for="address_landmark">Landmark</label>
+                        <input type="text"
+                               id="address_landmark"
+                               name="landmark"
+                               placeholder="Nearby landmark">
+                    </div>
+
+                    <!-- CITY AND STATE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_city">City</label>
+                            <input type="text"
+                                   id="address_city"
+                                   name="city"
+                                   placeholder="Enter city"
+                                   required>
+                        </div>
+
+                        <div class="single-input">
+                            <label for="address_state">State</label>
+                            <input type="text"
+                                   id="address_state"
+                                   name="state"
+                                   placeholder="Enter state"
+                                   required>
+                        </div>
+
+                    </div>
+
+                    <!-- PINCODE AND ADDRESS TYPE -->
+                    <div class="half-input-wrapper">
+
+                        <div class="single-input">
+                            <label for="address_pincode">Pincode</label>
+                            <input type="text"
+                                id="address_pincode"
+                                name="pincode"
+                                placeholder="Enter pincode"
+                                required>
+                        </div>
+
+                        <div class="single-input address-type-field">
+                            <label for="address_type">Address Type</label>
+                            <select id="address_type"
+                                    name="address_type"
+                                    required>
+                                <option value="home">Home</option>
+                                <option value="work">Work</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <!-- SAVE BUTTON -->
+                    <button type="submit"
+                            class="rts-btn btn-primary radious-sm with-icon">
+
+                        <span class="btn-text">Save Address</span>
+
+                        <div class="arrow-icon">
+                            <i class="fa-regular fa-arrow-right"></i>
+                        </div>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div id="anywhere-home" class="anywhere-home"></div>
+
+
+<!-- ORDER SUCCESS MODAL -->
+<div class="modal fade" id="orderSuccessModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable w-75">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Order Successful!</h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center p-4">
+
+                <i class="fa-regular fa-circle-check fa-4x text-success mb-3"></i>
+
+                <h4 class="mb-2">
+                    Your Order Placed Successfully!
+                </h4>
+
+                <p class="text-muted mt-2">
+                    Your orders have been created successfully.
+                </p>
+
+                <div class="mt-3">
+
+                    <h6 class="mb-3">Your Order Numbers</h6>
+
+                    <div id="successOrderNumber"></div>
+
+                </div>
+
+                <p class="text-muted mt-3 mb-0">
+                    Thank you for your purchase.
+                </p>
+
+            </div>
+
+            <div class="modal-footer justify-content-center">
+
+                <a href="{% url 'index' %}"
+                   class="rts-btn btn-primary radious-sm with-icon">
+
+                    <div class="btn-text">Continue Shopping</div>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{% block extra_js %}
+
+<script>
+$(document).ready(function () {
+
+    $('#checkoutForm').on('submit', function (e) {
+
+        e.preventDefault();
+
+        let form = this;
+        let button = $('#placeOrderBtn');
+
+        button.prop('disabled', true);
+        button.text('Processing...');
+
+        $.ajax({
+
+            url: $(form).attr('action'),
+            type: 'POST',
+            data: $(form).serialize(),
+
+            success: function (response) {
+
+                if (response.success) {
+
+                    let orderNumbers = '';
+
+                    response.orders.forEach(function (order) {
+                        orderNumbers += order.order_number + '<br>';
+                    });
+
+                    $('#successOrderNumber').html(orderNumbers);
+
+                    let successModal = new bootstrap.Modal(
+                        document.getElementById('orderSuccessModal')
+                    );
+
+                    successModal.show();
+
+                } else {
+
+                    button.prop('disabled', false);
+                    button.text('Place Order');
+
+                    alert(response.message);
+                }
+            },
+
+            error: function (xhr) {
+
+                button.prop('disabled', false);
+                button.text('Place Order');
+
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    alert(xhr.responseJSON.message);
+                } else {
+                    alert('Something went wrong. Please try again.');
+                }
+            }
+
+        });
+
+    });
+
+});
+</script>
+
+{% endblock %}
+
+{% endblock %}

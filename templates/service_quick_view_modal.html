@@ -1,0 +1,187 @@
+
+<div class="product-details-popup-wrapper service-quick-view-wrapper">
+
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+        <div class="product-details-popup service-quick-view-popup">
+
+            <button class="product-details-close-btn">
+                <i class="fal fa-times"></i>
+            </button>
+
+            <!-- TOP SECTION -->
+            <div class="service-quick-top">
+
+                <!-- SERVICE IMAGE -->
+                <div class="service-quick-image-area">
+                    <div class="product-thumb zoom"
+                         id="quick-service-image-wrapper"
+                         onmousemove="zoom(event)"
+                         onmouseleave="resetZoom()">
+
+                        <img id="quick-service-image"
+                             src=""
+                             alt="service-image">
+                    </div>
+
+                </div>
+
+                <!-- SERVICE DETAILS -->
+                <div class="service-quick-content">
+
+                    <div class="product-status">
+                        <span class="product-catagory"
+                              id="quick-service-category"></span>
+                    </div>
+
+                    <h2 class="product-title"
+                        id="quick-service-name"></h2>
+
+                    <div class="product-price">
+                        <span class="old-price"
+                              id="quick-service-old-price"></span>
+                        <span id="quick-service-price"></span>
+                    </div>
+
+                    <p id="quick-service-description"></p>
+
+                    <!-- ACTIONS -->
+                    <div class="product-bottom-action">
+
+                        <a href="#"
+                           id="quick-service-view-details"
+                           class="rts-btn btn-primary radious-sm with-icon">
+
+                            <div class="btn-text">Book</div>
+
+                            <div class="arrow-icon">
+                                <i class="fa-regular fa-arrow-right"></i>
+                            </div>
+
+                        </a>
+
+                        <a href="javascript:void(0);"
+                           class="rts-btn btn-primary service-quick-wishlist"
+                           title="Add to Wishlist">
+
+                            <i class="fa-light fa-heart"></i>
+
+                        </a>
+
+                    </div>
+
+                    <!-- SERVICE INFORMATION -->
+                    <div class="service-quick-information">
+
+                        <div>
+                            <strong>Duration:</strong>
+                            <span id="quick-service-duration"></span>
+                        </div>
+
+                        <div>
+                            <strong>Location:</strong>
+                            <span id="quick-service-location"></span>
+                        </div>
+
+                        <div>
+                            <strong>Service Mode:</strong>
+                            <span id="quick-service-mode"></span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- BOTTOM SECTION: PACKAGES -->
+            <div class="service-quick-bottom">
+
+                <div class="service-packages-section"
+                     id="service-packages-section"
+                     style="display: none;">
+
+                    <div class="service-packages-heading">
+                        <h5>Available Packages</h5>
+                        <p>Choose the package that suits your needs.</p>
+                    </div>
+
+                    <div id="quick-service-packages"
+                         class="service-packages-grid">
+                    </div>
+
+                </div>
+
+                <!-- SHARE -->
+                <div class="share-social">
+                    <span>Share:</span>
+
+                    <a class="platform"
+                       href="https://www.facebook.com/"
+                       target="_blank" rel="noopener">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+
+                    <a class="platform"
+                       href="https://twitter.com/"
+                       target="_blank" rel="noopener">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+
+                    <a class="platform"
+                       href="https://www.linkedin.com/"
+                       target="_blank" rel="noopener">
+                        <i class="fab fa-linkedin"></i>
+                    </a>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- SERVICE COMPARISON MODAL -->
+<div class="modal modal-compare-area-start fade"
+     id="serviceComparisonModal"
+     tabindex="-1"
+     aria-labelledby="serviceComparisonModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-xl">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h1 class="modal-title fs-5"
+                    id="serviceComparisonModalLabel">
+                    Services Compare
+                </h1>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Dynamic Comparison Content -->
+                <div id="service-comparison-content">
+
+                    <p class="text-center">
+                        No services selected for comparison.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

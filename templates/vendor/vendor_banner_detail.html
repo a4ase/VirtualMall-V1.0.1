@@ -1,0 +1,586 @@
+
+{% extends 'vendor/vendor_navbar.html' %}
+
+{% block page_title %}Banner{% endblock %}
+
+{% block content %}
+
+
+    <!-- HEADER -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="mb-1">Banner Details</h4>
+            <p class="text-muted mb-0">Complete banner information</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            {% if banner.display_status != 'Expired' %}
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editBannerModal">
+                    <i class="bx bx-edit me-1"></i>
+                    Edit Content
+                </button>
+            {% endif %}
+            {% if banner.display_status == 'Expired' %}
+                <button href="{% url 'vendor_banner_resubmit' banner.id %}"
+                    class="btn btn-sm btn-outline-primary">
+                    <i class="bx bx-refresh me-1"></i>
+                    Resubmit
+                </button>
+            {% endif %}
+            <button type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    data-bs-toggle="modal"
+                    data-bs-target="#deleteBannerModal">
+                <i class="bx bx-trash me-1"></i>
+                Delete
+            </button>
+
+            <a href="{% url 'vendor_banner_list' %}"
+            class="btn btn-light">
+                <i class="bx bx-arrow-back me-1"></i>
+                Back
+            </a>
+
+        </div>
+    </div>
+
+    <!-- BANNER PREVIEW + INFORMATION -->
+    <div class="row g-3 mb-3 align-items-stretch">
+
+        <!-- BANNER PREVIEW -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Banner Preview</h5>
+                        <span class="badge bg-light text-dark">Preview</span>
+                    </div>
+
+                    {% if banner.image %}
+                        <div class="rounded overflow-hidden mb-3"
+                            style="aspect-ratio: 16 / 9;">
+                            <img src="{{ banner.image.url }}"
+                                class="w-100 h-100"
+                                style="object-fit: cover;"
+                                alt="{{ banner.title }}">
+                        </div>
+                    {% endif %}
+
+                    <h5 class="mb-2">{{ banner.title }}</h5>
+                    <p class="text-muted mb-0">{{ banner.description }}</p>
+
+                </div>
+            </div>
+        </div>
+        <!-- BANNER INFORMATION -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+
+                    <!-- HEADER -->
+                    <h5 class="mb-3">Banner Information</h5>
+
+                    <div class="row g-3">
+
+                        <div class="col-sm-4">
+                            <small class="text-muted d-block mb-1">Banner Type</small>
+                            <h6 class="mb-0">{{ banner.get_banner_type_display }}</h6>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <small class="text-muted d-block mb-1">Offer Type</small>
+                            <h6 class="mb-0">{{ banner.get_offer_type_display }}</h6>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <small class="text-muted d-block mb-1">Offer Amount</small>
+                            <h6 class="text-success mb-0">
+                                {% if banner.offer_type == 'percentage' %}
+                                    {{ banner.offer_amount }}% OFF
+                                {% else %}
+                                    ₹{{ banner.offer_amount }} OFF
+                                {% endif %}
+                            </h6>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <small class="text-muted d-block mb-1">Request Status</small>
+                            {% if banner.status == 'approved' %}
+                                <span class="badge bg-success-subtle text-success">Approved</span>
+                            {% elif banner.status == 'rejected' %}
+                                <span class="badge bg-danger-subtle text-danger">Rejected</span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-warning">Pending</span>
+                            {% endif %}
+                        </div>
+
+                        {% if banner.banner_type == 'priority' %}
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block mb-1">Priority Level</small>
+                                <h6 class="mb-0">{{ banner.get_priority_display }}</h6>
+                            </div>
+
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block mb-1">Requested Position</small>
+                                <h6 class="mb-0">{{ banner.order_id }}</h6>
+                            </div>
+                        {% else %}
+                            <div class="col-sm-4">
+                                <small class="text-muted d-block mb-1">Banner Category</small>
+                                <h6 class="mb-0">Normal Banner</h6>
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- SCHEDULE & TIMELINE -->
+                    <h6 class="mb-3">
+                        <i class="ti ti-calendar text-primary me-1"></i>
+                        Schedule & Timeline
+                    </h6>
+
+                    <div class="row g-3">
+
+                        <div class="col-sm-3 col-6">
+                            <small class="text-muted d-block mb-1">Start Date</small>
+                            <h6 class="mb-0">{{ banner.start_date|date:"d M Y"|default:"-" }}</h6>
+                        </div>
+
+                        <div class="col-sm-3 col-6">
+                            <small class="text-muted d-block mb-1">End Date</small>
+                            <h6 class="mb-0">{{ banner.end_date|date:"d M Y"|default:"-" }}</h6>
+                        </div>
+
+                        <div class="col-sm-3 col-6">
+                            <small class="text-muted d-block mb-1">Created At</small>
+                            <h6 class="mb-0">{{ banner.created_at|date:"d M Y, h:i A"|default:"-" }}</h6>
+                        </div>
+
+                        <div class="col-sm-3 col-6">
+                            <small class="text-muted d-block mb-1">Last Updated</small>
+                            <h6 class="mb-0">{{ banner.updated_at|date:"d M Y, h:i A"|default:"-" }}</h6>
+                        </div>
+
+                    </div>
+
+                    {% if banner.banner_type == 'priority' %}
+                        <hr class="my-3">
+
+                        <!-- PAYMENT INFORMATION -->
+                        <h6 class="mb-3">
+                            <i class="ti ti-credit-card text-primary me-1"></i>
+                            Payment Information
+                        </h6>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+                            <div>
+                                <small class="text-muted d-block mb-1">Payment Amount</small>
+                                <h5 class="text-primary mb-0">
+                                    {% if banner.admin_payment_amount %}
+                                        ₹{{ banner.admin_payment_amount|floatformat:2 }}
+                                    {% else %}
+                                        Not Set
+                                    {% endif %}
+                                </h5>
+                            </div>
+
+                            <div>
+                                <small class="text-muted d-block mb-1">Payment Status</small>
+
+                                {% if banner.payment_status == 'paid' %}
+                                    <span class="badge bg-success-subtle text-success">Paid</span>
+                                {% elif banner.payment_status == 'pending' %}
+                                    <span class="badge bg-warning-subtle text-warning">Payment Pending</span>
+                                {% elif banner.payment_status == 'failed' %}
+                                    <span class="badge bg-danger-subtle text-danger">Failed</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">Not Required</span>
+                                {% endif %}
+                            </div>
+
+                            <!-- {% if banner.status == 'approved' and banner.payment_status != 'paid' and banner.admin_payment_amount %}
+                                <a href=""
+                                class="btn btn-primary btn-sm px-3">
+                                    <i class="ti ti-credit-card me-1"></i>
+                                    Pay Now
+                                </a>
+                            {% endif %} -->
+
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SELECTED PRODUCTS -->
+    {% if banner.products.exists %}
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bx bx-package text-primary me-1"></i>
+                            Selected Products
+                        </h5>
+                        <small class="text-muted">
+                            Products included in this banner
+                        </small>
+                    </div>
+
+                    <span class="badge bg-primary-subtle text-primary">
+                        {{ banner.products.count }} Products
+                    </span>
+                </div>
+
+                <div class="row g-3">
+
+                    {% for product in banner.products.all %}
+
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+
+                            <div class="border rounded p-3 h-100">
+
+                                {% if product.cover_image %}
+                                    <img src="{{ product.cover_image.url }}"
+                                         class="w-100 rounded mb-3"
+                                         style="height:150px; object-fit:cover;"
+                                         alt="{{ product.name }}">
+                                {% else %}
+                                    <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3"
+                                         style="height:150px;">
+                                        <i class="bx bx-image fs-1 text-muted"></i>
+                                    </div>
+                                {% endif %}
+
+                                <h6 class="mb-1">{{ product.name }}</h6>
+
+                                <small class="text-muted">
+                                    Product
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+        </div>
+
+    {% endif %}
+
+
+    <!-- SELECTED SERVICES -->
+    {% if banner.services.exists %}
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bx bx-briefcase text-primary me-1"></i>
+                            Selected Services
+                        </h5>
+                        <small class="text-muted">
+                            Services included in this banner
+                        </small>
+                    </div>
+
+                    <span class="badge bg-primary-subtle text-primary">
+                        {{ banner.services.count }} Services
+                    </span>
+                </div>
+
+                <div class="row g-3">
+
+                    {% for service in banner.services.all %}
+
+                        <div class="col-xl-3 col-md-4 col-sm-6">
+
+                            <div class="border rounded p-3 h-100">
+
+                                {% if service.cover_image %}
+                                    <img src="{{ service.cover_image.url }}"
+                                         class="w-100 rounded mb-3"
+                                         style="height:150px; object-fit:cover;"
+                                         alt="{{ service.name }}">
+                                {% else %}
+                                    <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3"
+                                         style="height:150px;">
+                                        <i class="bx bx-image fs-1 text-muted"></i>
+                                    </div>
+                                {% endif %}
+
+                                <h6 class="mb-1">{{ service.name }}</h6>
+
+                                <small class="text-muted">
+                                    Service
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+        </div>
+
+    {% endif %}
+
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div class="modal fade" id="deleteBannerModal" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    Delete Banner
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body text-center">
+
+                <div class="avatar-lg mx-auto mb-3 d-flex align-items-center justify-content-center bg-danger-subtle rounded-circle"
+                     style="width:70px;height:70px;">
+
+                    <i class="bx bx-trash fs-1 text-danger"></i>
+
+                </div>
+
+                <h5>Are you sure?</h5>
+
+                <p class="text-muted mb-0">
+                    Do you really want to delete
+                    <strong>{{ banner.title }}</strong>?
+                    This action cannot be undone.
+                </p>
+
+            </div>
+
+            <div class="modal-footer justify-content-center">
+
+                <button type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form method="POST"
+                      action="{% url 'vendor_banner_delete' banner.id %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bx bx-trash me-1"></i>
+                        Yes, Delete
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- EDIT BANNER CONTENT MODAL -->
+<div class="modal fade" id="editBannerModal" tabindex="-1"
+     aria-labelledby="editBannerModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  action="{% url 'vendor_banner_edit' banner.id %}">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="editBannerModalLabel">
+                            <i class="bx bx-edit text-primary me-1"></i>
+                            Edit Banner Content
+                        </h5>
+                        <small class="text-muted">
+                            Update your banner image and content.
+                        </small>
+                    </div>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <!-- BANNER IMAGE -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">
+                            Banner Image
+                        </label>
+
+                        <div class="text-center mb-3">
+                            <img src="{{ banner.image.url }}"
+                                 id="edit-banner-preview"
+                                 class="img-fluid rounded"
+                                 style="max-height: 180px;"
+                                 alt="Banner Preview">
+                        </div>
+
+                        <input type="file"
+                               name="image"
+                               id="edit-banner-image"
+                               class="form-control"
+                               accept="image/jpeg,image/png,image/webp">
+
+                        <small class="text-muted">
+                            JPG, PNG, WEBP | 1950 × 750 px | Maximum 5 MB.
+                            Leave blank to keep the current image.
+                        </small>
+
+                        <div id="edit-banner-image-error"
+                             class="text-danger small mt-2"></div>
+                    </div>
+
+                    <!-- TITLE -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Banner Title *
+                        </label>
+
+                        <input type="text"
+                               name="title"
+                               class="form-control"
+                               value="{{ banner.title }}"
+                               maxlength="200"
+                               required>
+                    </div>
+
+                    <!-- DESCRIPTION -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">
+                            Description *
+                        </label>
+
+                        <textarea name="description"
+                                  class="form-control"
+                                  rows="4"
+                                  required>{{ banner.description }}</textarea>
+                    </div>
+
+                    <div class="alert alert-warning mb-0">
+                        <i class="bx bx-info-circle me-1"></i>
+                        After saving, your banner will be submitted for
+                        admin approval again.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bx bx-save me-1"></i>
+                        Save Changes
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const imageInput = document.getElementById('edit-banner-image');
+    const imagePreview = document.getElementById('edit-banner-preview');
+    const imageError = document.getElementById('edit-banner-image-error');
+
+    imageInput.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        imageError.textContent = '';
+
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            imageError.textContent = 'Image size must not exceed 5 MB.';
+            this.value = '';
+            return;
+        }
+
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/webp'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            imageError.textContent = 'Only JPG, PNG and WEBP images are allowed.';
+            this.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+
+            const img = new Image();
+
+            img.onload = function () {
+
+                if (img.width !== 1950 || img.height !== 750) {
+                    imageError.textContent =
+                        'Image dimensions must be exactly 1950 × 750 pixels.';
+                    imageInput.value = '';
+                    return;
+                }
+
+                imagePreview.src = e.target.result;
+            };
+
+            img.src = e.target.result;
+        };
+
+        reader.readAsDataURL(file);
+
+    });
+
+});
+
+</script>
+{% endblock %}

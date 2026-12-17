@@ -1,0 +1,584 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Reviews{% endblock %}
+
+{% block content %}
+<style>
+  ── Base cards ───────────────────────────────────
+  .detail-card {
+    border: 1px solid #e9ecef; border-radius: 12px;
+    background: #fff; margin-bottom: 1rem; overflow: hidden;
+  }
+  .detail-card-header {
+    padding: 12px 16px; border-bottom: 1px solid #f0f0f0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .detail-card-header .icon-wrap {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .detail-card-header h5 { font-size: 13px; font-weight: 600; margin: 0; color: #1a1a2e; }
+  .detail-card-header p  { font-size: 11px; color: #8a8fa3; margin: 0; }
+  .detail-card-body { padding: 14px 16px; }
+
+  /* ── Topbar ─────────────────────────────────────── */
+  .page-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+  }
+  .page-topbar .title-group h4 { font-size: 17px; font-weight: 700; margin: 0; color: #1a1a2e; }
+  .page-topbar .title-group p  { font-size: 12px; color: #8a8fa3; margin: 0; }
+
+  /* ── Stat cells ─────────────────────────────────── */
+  .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 1rem; }
+  .stat-cell {
+    background: #fff; border: 1px solid #e9ecef; border-radius: 12px;
+    padding: 14px 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .stat-cell .sc-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .stat-cell .sc-label { font-size: 11px; color: #8a8fa3; font-weight: 500; margin-bottom: 2px; }
+  .stat-cell .sc-value { font-size: 20px; font-weight: 700; color: #1a1a2e; line-height: 1.1; }
+
+  /* ── Filter bar ─────────────────────────────────── */
+  .filter-bar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    padding: 12px 16px; background: #fff;
+    border: 1px solid #e9ecef; border-radius: 12px; margin-bottom: 1rem;
+  }
+  .filter-bar input, .filter-bar select {
+    font-size: 12px; border-radius: 8px; border: 1px solid #e9ecef;
+    padding: 6px 12px; outline: none; color: #1a1a2e;
+  }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: #667eea; }
+  .filter-bar .search-wrap { position: relative; flex: 1; min-width: 180px; }
+  .filter-bar .search-wrap iconify-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: #8a8fa3; font-size: 15px;
+  }
+  .filter-bar .search-wrap input { padding-left: 32px; width: 100%; }
+
+  /* ── Review card ────────────────────────────────── */
+  .review-card {
+    border: 1px solid #e9ecef; border-radius: 12px;
+    background: #fff; margin-bottom: 10px; overflow: hidden;
+    transition: box-shadow .15s;
+  }
+  .review-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+  .review-card-body { padding: 14px 16px; }
+
+  .reviewer-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+
+  .stars { display: flex; gap: 2px; }
+  .star-filled  { color: #f59e0b; font-size: 13px; }
+  .star-empty   { color: #e9ecef; font-size: 13px; }
+
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .pill-published { background: #eafaf3; color: #16a34a; }
+  .pill-pending   { background: #fff8e7; color: #d97706; }
+  .pill-rejected  { background: #fff0f0; color: #ef4444; }
+
+  .review-body-text {
+    font-size: 13px; color: #4b5563; line-height: 1.6;
+    margin: 8px 0 0; border-left: 3px solid #e9ecef;
+    padding-left: 10px;
+  }
+  .reply-box {
+    background: #f8f9fc; border-radius: 8px;
+    padding: 10px 12px; margin-top: 10px;
+    border-left: 3px solid #667eea;
+  }
+  .reply-box .reply-label { font-size: 10px; font-weight: 700; color: #667eea; text-transform: uppercase; letter-spacing:.5px; margin-bottom: 4px; }
+  .reply-box .reply-text  { font-size: 12px; color: #4b5563; }
+
+  /* ── Action buttons row ─────────────────────────── */
+  .action-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f2f3f7; }
+  .btn-action {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 12px; border-radius: 8px; font-size: 11px;
+    font-weight: 600; border: none; cursor: pointer; transition: opacity .15s;
+  }
+  .btn-action:hover { opacity: .85; }
+  .btn-approve { background: #eafaf3; color: #16a34a; }
+  .btn-reject  { background: #fff8e7; color: #d97706; }
+  .btn-delete  { background: #fff0f0; color: #ef4444; }
+  .btn-reply   { background: #eef2ff; color: #4f46e5; }
+
+  /* ── Rating bar ─────────────────────────────────── */
+  .rating-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .rating-row .rr-label { font-size: 11px; color: #8a8fa3; width: 12px; text-align: right; flex-shrink: 0; }
+  .rating-row .rr-bar   { flex: 1; height: 6px; background: #f0f0f0; border-radius: 4px; overflow: hidden; }
+  .rating-row .rr-fill  { height: 100%; background: #f59e0b; border-radius: 4px; }
+  .rating-row .rr-count { font-size: 11px; color: #8a8fa3; width: 24px; flex-shrink: 0; }
+
+  /* ── Empty state ─────────────────────────────────── */
+  .empty-state { text-align: center; padding: 48px 20px; }
+  .empty-state iconify-icon { font-size: 56px; color: #e9ecef; display: block; margin-bottom: 12px; }
+  .empty-state p { font-size: 13px; color: #8a8fa3; margin: 0; }
+
+  /* ── Pagination ──────────────────────────────────── */
+  .pag-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; border: 1px solid #e9ecef;
+    background: #fff; color: #1a1a2e; text-decoration: none; transition: all .15s;
+  }
+  .pag-btn:hover, .pag-btn.active { background: #667eea; color: #fff; border-color: #667eea; }
+
+  /* ── Reply modal textarea ───────────────────────── */
+  #replyTextarea { font-size: 13px; resize: none; border-radius: 8px; }
+
+  @media (max-width: 768px) {
+    .stat-grid { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+  }
+  /* Base cards */
+.detail-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    background: var(--bs-card-bg);
+    color: var(--bs-body-color);
+    margin-bottom: 1rem;
+    overflow: hidden;
+}
+
+.detail-card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--bs-border-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.detail-card-header h5 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--bs-heading-color);
+}
+
+.detail-card-header p {
+    font-size: 11px;
+    color: var(--bs-secondary-color);
+    margin: 0;
+}
+
+/* Topbar */
+.page-topbar .title-group h4 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--bs-heading-color);
+}
+
+.page-topbar .title-group p {
+    font-size: 12px;
+    color: var(--bs-secondary-color);
+    margin: 0;
+}
+
+/* Stat cells */
+.stat-cell {
+    background: var(--bs-card-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.stat-cell .sc-label {
+    color: var(--bs-secondary-color);
+}
+
+.stat-cell .sc-value {
+    color: var(--bs-heading-color);
+}
+
+/* Filter bar */
+.filter-bar {
+    background: var(--bs-card-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+.filter-bar input,
+.filter-bar select {
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+}
+
+/* Review card */
+.review-card {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+    background: var(--bs-card-bg);
+    color: var(--bs-body-color);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: box-shadow .15s;
+}
+
+.review-body-text {
+    color: var(--bs-body-color);
+    border-left-color: var(--bs-border-color);
+}
+
+.reply-box {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.reply-box .reply-text {
+    color: var(--bs-body-color);
+}
+
+/* Action buttons row */
+.action-row {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Rating bar */
+.rating-row .rr-bar {
+    background: var(--bs-tertiary-bg);
+}
+
+/* Pagination */
+.pag-btn {
+    border: 1px solid var(--bs-border-color);
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+/* Reply modal */
+#replyTextarea {
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg);
+    border-color: var(--bs-border-color);
+}
+</style>
+
+<!-- ── Top Bar ──────────────────────────────────────── -->
+<div class="page-topbar">
+  <div class="title-group">
+    <h4>Reviews & Ratings</h4>
+    <p>Manage customer feedback on your products</p>
+  </div>
+</div>
+
+<!-- ── Alerts ────────────────────────────────────────── -->
+{% for message in messages %}
+<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mb-3 auto-dismiss" style="font-size:13px;">
+  {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+
+<!-- ── Stats ─────────────────────────────────────────── -->
+<div class="stat-grid">
+  <div class="stat-cell">
+    <div class="sc-icon" style="background:#eef2ff;">
+      <iconify-icon icon="solar:star-bold" style="font-size:20px;color:#4f46e5;"></iconify-icon>
+    </div>
+    <div>
+      <div class="sc-label">Total Reviews</div>
+      <div class="sc-value">{{ total_count }}</div>
+    </div>
+  </div>
+  <div class="stat-cell">
+    <div class="sc-icon" style="background:#eafaf3;">
+      <iconify-icon icon="solar:check-circle-bold" style="font-size:20px;color:#16a34a;"></iconify-icon>
+    </div>
+    <div>
+      <div class="sc-label">Published</div>
+      <div class="sc-value">{{ published_count }}</div>
+    </div>
+  </div>
+  <div class="stat-cell">
+    <div class="sc-icon" style="background:#fff8e7;">
+      <iconify-icon icon="solar:clock-circle-bold" style="font-size:20px;color:#d97706;"></iconify-icon>
+    </div>
+    <div>
+      <div class="sc-label">Pending</div>
+      <div class="sc-value">{{ pending_count }}</div>
+    </div>
+  </div>
+  <div class="stat-cell">
+    <div class="sc-icon" style="background:#fffbeb;">
+      <iconify-icon icon="solar:star-half-broken" style="font-size:20px;color:#f59e0b;"></iconify-icon>
+    </div>
+    <div>
+      <div class="sc-label">Avg Rating</div>
+      <div class="sc-value">{{ avg_rating|floatformat:1 }} <span style="font-size:13px;color:#f59e0b;">★</span></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="row g-3">
+  <div class="col-12">
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <form method="GET" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;">
+        <div class="search-wrap">
+          <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
+          <input type="text" name="search" value="{{ search }}" placeholder="Search reviewer, product…">
+        </div>
+
+        <select name="status" onchange="this.form.submit()">
+          <option value="">All Status</option>
+          <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+          <option value="pending"   {% if status_filter == 'pending'   %}selected{% endif %}>Pending</option>
+          <option value="rejected"  {% if status_filter == 'rejected'  %}selected{% endif %}>Rejected</option>
+        </select>
+
+        <select name="rating" onchange="this.form.submit()">
+          <option value="">All Ratings</option>
+          {% for i in "54321" %}
+          <option value="{{ i }}" {% if rating_filter == i %}selected{% endif %}>{{ i }} ★</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-sm px-3" style="font-size:12px;">
+          <iconify-icon icon="solar:magnifer-broken" style="font-size:13px;"></iconify-icon>
+        </button>
+        {% if status_filter or rating_filter or search %}
+        <a href="{% url 'vendor_reviews' %}" class="btn btn-sm btn-outline-secondary px-3" style="font-size:12px;">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Review cards -->
+    {% if page_obj %}
+      {% for review in page_obj %}
+      <div class="review-card">
+        <div class="review-card-body">
+
+          <!-- Header row -->
+          <div style="display:flex;align-items:flex-start;gap:12px;">
+            <div class="reviewer-avatar">{{ review.reviewer_name|default:"A"|first|upper }}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span style="font-size:13px;font-weight:700;color:#1a1a2e;">
+                  {{ review.reviewer_name|default:"Anonymous" }}
+                </span>
+                <span class="status-pill pill-{{ review.status }}">
+                  {% if review.status == 'published' %}
+                    <iconify-icon icon="solar:check-circle-broken" style="font-size:11px;"></iconify-icon> Published
+                  {% elif review.status == 'pending' %}
+                    <iconify-icon icon="solar:clock-circle-broken" style="font-size:11px;"></iconify-icon> Pending
+                  {% else %}
+                    <iconify-icon icon="solar:close-circle-broken" style="font-size:11px;"></iconify-icon> Rejected
+                  {% endif %}
+                </span>
+              </div>
+
+              <!-- Stars -->
+              <div class="stars mt-1">
+                {% for i in "12345" %}
+                  {% if forloop.counter <= review.rating %}
+                    <iconify-icon icon="solar:star-bold" class="star-filled"></iconify-icon>
+                  {% else %}
+                    <iconify-icon icon="solar:star-bold" class="star-empty"></iconify-icon>
+                  {% endif %}
+                {% endfor %}
+                <span style="font-size:11px;color:#8a8fa3;margin-left:4px;">{{ review.rating }}/5</span>
+              </div>
+
+              <!-- Product & date -->
+              <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;">
+                <span style="font-size:11px;color:#4f46e5;font-weight:500;">
+                  <iconify-icon icon="solar:box-broken" style="font-size:12px;"></iconify-icon>
+                  {{ review.product.name }}
+                </span>
+                <span style="font-size:11px;color:#8a8fa3;">
+                  <iconify-icon icon="solar:calendar-broken" style="font-size:12px;"></iconify-icon>
+                  {{ review.created_at|date:"d M Y" }}
+                </span>
+                {% if review.reviewer_email %}
+                <span style="font-size:11px;color:#8a8fa3;">
+                  <iconify-icon icon="solar:letter-broken" style="font-size:12px;"></iconify-icon>
+                  {{ review.reviewer_email }}
+                </span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
+          <!-- Title -->
+          {% if review.title %}
+          <div style="font-size:13px;font-weight:600;color:#1a1a2e;margin-top:10px;">{{ review.title }}</div>
+          {% endif %}
+
+          <!-- Body -->
+          {% if review.body %}
+          <div class="review-body-text">{{ review.body }}</div>
+          {% endif %}
+
+          <!-- Admin reply -->
+          {% if review.admin_reply %}
+          <div class="reply-box">
+            <div class="reply-label">
+              <iconify-icon icon="solar:reply-broken" style="font-size:11px;"></iconify-icon>
+              Your Reply
+            </div>
+            <div class="reply-text">{{ review.admin_reply }}</div>
+          </div>
+          {% endif %}
+
+          <!-- Action row -->
+          <div class="action-row">
+            {% if review.status != 'published' %}
+            <form method="POST" action="{% url 'vendor_review_action' review.id %}" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="approve">
+              <button type="submit" class="btn-action btn-approve">
+                <iconify-icon icon="solar:check-circle-broken" style="font-size:13px;"></iconify-icon> Approve
+              </button>
+            </form>
+            {% endif %}
+
+            {% if review.status != 'rejected' %}
+            <form method="POST" action="{% url 'vendor_review_action' review.id %}" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="reject">
+              <button type="submit" class="btn-action btn-reject">
+                <iconify-icon icon="solar:close-circle-broken" style="font-size:13px;"></iconify-icon> Reject
+              </button>
+            </form>
+            {% endif %}
+
+            <button type="button" class="btn-action btn-reply"
+                    onclick="openReply({{ review.id }}, '{{ review.admin_reply|escapejs }}')">
+              <iconify-icon icon="solar:reply-broken" style="font-size:13px;"></iconify-icon>
+              {% if review.admin_reply %}Edit Reply{% else %}Reply{% endif %}
+            </button>
+
+            <form method="POST" action="{% url 'vendor_review_action' review.id %}"
+                  style="display:inline;"
+                  onsubmit="return confirm('Delete this review permanently?')">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <button type="submit" class="btn-action btn-delete">
+                <iconify-icon icon="solar:trash-bin-broken" style="font-size:13px;"></iconify-icon> Delete
+              </button>
+            </form>
+
+            <span style="margin-left:auto;font-size:11px;color:#8a8fa3;">
+              #{{ review.id }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+      <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:16px;">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
+             class="pag-btn">
+            <iconify-icon icon="solar:alt-arrow-left-broken"></iconify-icon>
+          </a>
+        {% endif %}
+        {% for num in page_obj.paginator.page_range %}
+          {% if page_obj.number == num %}
+            <span class="pag-btn active">{{ num }}</span>
+          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
+               class="pag-btn">{{ num }}</a>
+          {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
+             class="pag-btn">
+            <iconify-icon icon="solar:alt-arrow-right-broken"></iconify-icon>
+          </a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    {% else %}
+      <div class="detail-card">
+        <div class="empty-state">
+          <iconify-icon icon="solar:star-broken"></iconify-icon>
+          <p>No reviews found{% if status_filter or rating_filter or search %} matching your filters{% endif %}</p>
+          {% if status_filter or rating_filter or search %}
+          <a href="{% url 'vendor_reviews' %}" class="btn btn-sm btn-outline-secondary mt-3" style="font-size:12px;">Clear filters</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+  </div>
+
+ 
+
+   
+   
+
+<!-- ══════ REPLY MODAL ══════════════════════════════════ -->
+<div class="modal fade" id="replyModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:none;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
+      <div class="modal-header border-0 pb-0 pt-4 px-4">
+        <div>
+          <h5 class="modal-title" style="font-size:15px;font-weight:700;margin-bottom:4px;">Reply to Review</h5>
+          <p style="font-size:12px;color:#8a8fa3;margin:0;">Your reply will be visible to customers</p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" id="replyForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reply">
+        <div class="modal-body px-4 py-3">
+          <label class="form-label" style="font-size:12px;font-weight:600;">
+            Your Reply <span class="text-danger">*</span>
+          </label>
+          <textarea id="replyTextarea" name="admin_reply" class="form-control"
+                    rows="5" placeholder="Write a helpful, professional reply…" required></textarea>
+          <div style="font-size:11px;color:#8a8fa3;margin-top:6px;">
+            <iconify-icon icon="solar:info-circle-broken" style="font-size:12px;"></iconify-icon>
+            Keep replies professional and focused on resolving the customer's concern.
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0 pb-4 px-4">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-primary px-4">Save Reply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script>
+  function openReply(reviewId, existingReply) {
+    const form     = document.getElementById('replyForm');
+    const textarea = document.getElementById('replyTextarea');
+    form.action    = `/vendor/reviews/${reviewId}/action/`;
+    textarea.value = existingReply || '';
+    new bootstrap.Modal(document.getElementById('replyModal')).show();
+  }
+</script>
+{% endblock %}

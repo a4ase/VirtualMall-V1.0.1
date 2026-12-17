@@ -1,0 +1,264 @@
+
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Refund Orders | VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="page-title">
+        <h4>Refund Orders</h4>
+        <h6>Manage customer refund requests</h6>
+    </div>
+    <ul class="table-top-head">
+        <li>
+            <a href="{% url 'refund_orders' %}" data-bs-toggle="tooltip"
+               title="Refresh">
+                <i data-feather="refresh-cw"></i>
+            </a>
+        </li>
+    </ul>
+</div>
+
+<!-- Stats Row -->
+<div class="row mb-3">
+
+    <!-- Total Refund Requests -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(59,93,231,0.1);flex-shrink:0;">
+                    <i class="ti ti-alert-circle text-secondary fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Total Refund Requests</p>
+                    <h5 class="mb-0 fw-bold">{{ total_refunds }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Orders -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(40,167,69,0.1);flex-shrink:0;">
+                    <i class="ti ti-package text-success fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Admin Order Refunds</p>
+                    <h5 class="mb-0 fw-bold">{{ admin_refunds }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor Orders -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(239,68,68,0.1);flex-shrink:0;">
+                    <i class="ti ti-building-store text-danger fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Vendor Order Refunds</p>
+                    <h5 class="mb-0 fw-bold">{{ vendor_refunds }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Refunds -->
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(108,117,125,0.1);flex-shrink:0;">
+                    <i class="ti ti-clock text-secondary fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Pending Refunds</p>
+                    <h5 class="mb-0 fw-bold">{{ pending_refunds }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Refund Orders Table -->
+
+<div class="card">
+
+
+<div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+
+    <h5 class="card-title mb-0">Refund Requests List</h5>
+
+    <form method="GET" class="d-flex align-items-center gap-2">
+
+        <select name="order_type"
+                class="form-select"
+                style="width:180px;"
+                onchange="this.form.submit()">
+
+            <option value="all" {% if order_type == 'all' %}selected{% endif %}>
+                All Orders
+            </option>
+
+            <option value="admin" {% if order_type == 'admin' %}selected{% endif %}>
+                Admin Orders
+            </option>
+
+            <option value="vendor" {% if order_type == 'vendor' %}selected{% endif %}>
+                Vendor Orders
+            </option>
+
+        </select>
+
+        {% if order_type != 'all' %}
+            <a href="{% url 'refund_orders' %}"
+               class="btn btn-secondary">
+                <i data-feather="x"></i> Clear
+            </a>
+        {% endif %}
+
+    </form>
+
+</div>
+
+
+    <div class="card-body">
+
+        <div class="table-responsive">
+
+
+
+
+<table class="table datanew text-nowrap">
+
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Refund Amount</th>
+            <th>Refund Status</th>
+            <th>Requested Date</th>
+            <th>Refund Date</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for refund in refunds %}
+        <tr>
+
+            <td>{{ forloop.counter }}</td>
+
+            <td>
+                <strong>
+                    #{{ refund.order.order_number|default:refund.order.id }}
+                </strong>
+            </td>
+
+            <td>
+                {{ refund.customer|default:"Guest" }}
+            </td>
+
+            <td>
+                <span class="badge bg-light text-dark">
+                    {{ refund.quantity }} Items
+                </span>
+            </td>
+
+            <td>
+                <strong>
+                    ₹{{ refund.refund_amount|floatformat:2 }}
+                </strong>
+            </td>
+
+<td>
+    {% if refund.display_status == 'Not Issued' %}
+        <span class="badge bg-danger">
+            Not Issued
+        </span>
+
+    {% elif refund.refund_status == 'pending' %}
+        <span class="badge bg-warning">Pending</span>
+
+    {% elif refund.refund_status == 'processing' %}
+        <span class="badge bg-info">Processing</span>
+
+    {% elif refund.refund_status == 'completed' %}
+        <span class="badge bg-success">Completed</span>
+
+    {% elif refund.refund_status == 'failed' %}
+        <span class="badge bg-danger">Failed</span>
+
+    {% else %}
+        <span class="badge bg-secondary">
+            {{ refund.display_status|default:refund.refund_status|title }}
+        </span>
+    {% endif %}
+</td>
+
+            <td>
+                {{ refund.requested_at|date:"d M Y"|default:"-" }}
+            </td>
+
+            <td>
+                {{ refund.refund_date|date:"d M Y"|default:"-" }}
+            </td>
+
+            <td>
+                <a href="{% url 'admin_refund_detail' refund.id %}?source={{ refund.source }}"
+                   class="btn btn-sm btn-primary"
+                   title="View Refund Details">
+                    <i data-feather="eye"></i>
+                </a>
+            </td>
+
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="9" class="text-center py-5">
+
+                <div class="d-flex flex-column align-items-center">
+
+                    <i data-feather="inbox"
+                       style="width:45px;height:45px;color:#999;">
+                    </i>
+
+                    <h6 class="mt-3 mb-1">
+                        No Refund Requests Found
+                    </h6>
+
+                    <p class="text-muted mb-0">
+                        Refund requests will appear here once submitted.
+                    </p>
+
+                </div>
+
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+
+</table>
+
+
+
+        </div>
+
+    </div>
+</div>
+
+
+{% endblock %}

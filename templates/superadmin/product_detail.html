@@ -1,0 +1,1215 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }} - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ─────────────────────────────────────────────────────────── -->
+<div class="page-header">
+    <div class="add-item d-flex align-items-center gap-2">
+        <a href="{% url 'admin_products_list' %}" class="btn btn-icon btn-sm border me-1" title="Back">
+            <i class="ti ti-arrow-left"></i>
+        </a>
+        <div class="page-title">
+            <h4>Product Detail</h4>
+            <h6>{{ product.product_id }} &mdash; Full product information</h6>
+        </div>
+    </div>
+    <div class="page-btn d-flex gap-2">
+        {% if product.added_by_admin %}
+            <a href="{% url 'admin_products_list' %}" class="btn btn-cancel">
+                <i class="ti ti-arrow-left me-1"></i>Back to List
+            </a>
+        {% else %}
+            <a href="{% url 'vendor_products_list' %}" class="btn btn-cancel">
+                <i class="ti ti-arrow-left me-1"></i>Back to List
+            </a>
+        {% endif %}
+        <a href="{% url 'edit_product_page' product.pk %}" class="btn btn-primary">
+            <i class="ti ti-edit me-1"></i>Edit Product
+        </a>
+    </div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+            {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- ── Status Banner ─────────────────────────────────────────────────────── -->
+<div class="status-banner mb-4
+    {% if product.status == 'active' %}status-active
+    {% elif product.status == 'inactive' %}status-inactive
+    {% else %}status-oos{% endif %}">
+    <div class="d-flex align-items-center gap-2">
+        {% if product.status == 'active' %}
+            <i class="ti ti-circle-check fs-5"></i>
+            <span>This product is <strong>Active</strong> and visible to customers.</span>
+        {% elif product.status == 'inactive' %}
+            <i class="ti ti-circle-minus fs-5"></i>
+            <span>This product is <strong>Inactive</strong> and hidden from customers.</span>
+        {% else %}
+            <i class="ti ti-alert-circle fs-5"></i>
+            <span>This product is <strong>Out of Stock</strong>. Restock to make it available.</span>
+        {% endif %}
+    </div>
+    <span class="status-pill">
+        {% if product.status == 'active' %}Active
+        {% elif product.status == 'inactive' %}Inactive
+        {% else %}Out of Stock{% endif %}
+    </span>
+</div>
+
+<!-- ── Main Layout ─────────────────────────────────────────────────────────── -->
+<div class="row g-4">
+
+    <!-- ══════════ LEFT COLUMN ══════════ -->
+    <div class="col-lg-8">
+
+        <!-- 1. Basic Information -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-info-circle me-2 text-primary"></i>Basic Information
+                </h5>
+                {% if product.product_type %}
+                <span class="badge
+                    {% if product.product_type == 'physical' %}bg-info
+                    {% elif product.product_type == 'digital' %}bg-purple
+                    {% else %}bg-warning text-dark{% endif %} type-badge">
+                    {{ product.get_product_type_display }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+
+                <!-- Cover + Core Details -->
+                <div class="product-identity mb-4">
+                    <div class="product-cover-wrap">
+                        {% if product.cover_image %}
+                            <img src="{{ product.cover_image.url }}"
+                                 alt="{{ product.name }}"
+                                 class="product-cover-img"
+                                 onclick="openLightbox('{{ product.cover_image.url }}')">
+                        {% else %}
+                            <div class="product-cover-placeholder">
+                                <i class="ti ti-photo-off"></i>
+                                <span>No Image</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="product-identity-info">
+                        <div class="product-id-badge">{{ product.product_id }}</div>
+                        <h3 class="product-detail-name">{{ product.name }}</h3>
+                        {% if product.brand %}
+                            <p class="product-brand"><i class="ti ti-building me-1"></i>{{ product.brand }}</p>
+                        {% endif %}
+                        {% if product.short_description %}
+                            <p class="product-short-desc">{{ product.short_description }}</p>
+                        {% endif %}
+                        <div class="price-row">
+                            <span class="current-price">₹{{ product.price }}</span>
+                            {% if product.compare_price %}
+                                <span class="compare-price">₹{{ product.compare_price }}</span>
+                                <span class="discount-badge">MRP</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field Grid -->
+                <div class="field-grid">
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-hash me-1"></i>Product ID</span>
+                        <span class="field-value">{{ product.product_id|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-link me-1"></i>Slug</span>
+                        <span class="field-value font-mono">{{ product.slug|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-building me-1"></i>Brand</span>
+                        <span class="field-value">{{ product.brand|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-barcode me-1"></i>SKU</span>
+                        <span class="field-value font-mono">{{ product.sku|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-currency-rupee me-1"></i>Price</span>
+                        <span class="field-value fw-bold text-orange">₹{{ product.price }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-currency-rupee me-1"></i>Compare Price (MRP)</span>
+                        <span class="field-value">{% if product.compare_price %}₹{{ product.compare_price }}{% else %}—{% endif %}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-folder me-1"></i>Category</span>
+                        <span class="field-value">{{ product.category.name|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-folder-open me-1"></i>Sub Category</span>
+                        <span class="field-value">{{ product.subcategory.name|default:"—" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-ruler me-1"></i>Unit</span>
+                        <span class="field-value">
+                            {% if product.unit %}
+                                {{ product.unit.name }}
+                                <span class="text-muted">({{ product.unit.short_name }})</span>
+                            {% else %}—{% endif %}
+                        </span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-category me-1"></i>Product Type</span>
+                        <span class="field-value">{% if product.product_type %}{{ product.get_product_type_display }}{% else %}—{% endif %}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-store me-1"></i>Seller</span>
+                        <span class="field-value">
+                            {% if product.added_by_admin %}
+                                <span class="badge bg-purple-subtle text-purple">Admin (Mall)</span>
+                            {% elif product.vendor %}
+                                {{ product.vendor.name }}
+                            {% else %}—{% endif %}
+                        </span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-toggle-right me-1"></i>Status</span>
+                        <span class="field-value">
+                            {% if product.status == 'active' %}
+                                <span class="badge bg-success-subtle text-success">Active</span>
+                            {% elif product.status == 'inactive' %}
+                                <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-warning">Out of Stock</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-calendar me-1"></i>Created</span>
+                        <span class="field-value">{{ product.created_at|date:"d M Y" }}</span>
+                    </div>
+                    <div class="field-item">
+                        <span class="field-label"><i class="ti ti-refresh me-1"></i>Last Updated</span>
+                        <span class="field-value">{{ product.updated_at|date:"d M Y" }}</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+{% if product.selling_type == 'b2b' %}
+<div class="card detail-card mb-4">
+
+    <div class="card-header">
+        <h5 class="card-title mb-0">
+            <i class="ti ti-shopping-cart me-2 text-primary"></i>
+            Order Quantity Price
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <form method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_wholesale_price">
+
+            <div class="row g-2 align-items-end">
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Minimum Quantity</label>
+                    <input type="number"
+                           name="min_quantity"
+                           class="form-control"
+                           min="{{ product.min_order_quantity }}"
+                           placeholder="Min Qty"
+                           required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Maximum Quantity</label>
+                    <input type="number"
+                           name="max_quantity"
+                           class="form-control"
+                           min="{{ product.min_order_quantity }}"
+                           placeholder="Max Qty"
+                           required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold">Unit Price (₹)</label>
+                    <input type="number"
+                           name="unit_price"
+                           class="form-control"
+                           min="0.01"
+                           step="0.01"
+                           placeholder="Unit Price"
+                           required>
+                </div>
+
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="ti ti-plus me-1"></i> Add Price
+                    </button>
+                </div>
+
+            </div>
+        </form>
+
+        <hr class="my-4">
+
+        <h5 class="fw-semibold mb-3">Saved Price Slabs</h5>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Minimum Qty</th>
+                        <th>Maximum Qty</th>
+                        <th>Unit Price</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for slab in wholesale_prices %}
+                    <tr>
+                        <td>{{ slab.min_quantity }}</td>
+                        <td>{{ slab.max_quantity }}</td>
+                        <td class="fw-semibold text-success">
+                            ₹{{ slab.unit_price|floatformat:2 }}
+                        </td>
+
+                        <td>
+                            <div class="d-flex gap-2">
+
+                                <button type="button"
+                                        class="btn btn-sm btn-primary"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editSlabModal{{ slab.id }}">
+                                    <i class="ti ti-edit"></i>
+                                </button>
+
+                                <form method="POST"
+                                      action="{{ request.path }}"
+                                      onsubmit="return confirm('Are you sure you want to remove this price slab?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action"
+                                           value="delete_wholesale_price">
+                                    <input type="hidden" name="slab_id"
+                                           value="{{ slab.id }}">
+
+                                    <button type="submit" class="btn btn-sm btn-danger">
+                                        <i class="ti ti-trash"></i>
+                                    </button>
+                                </form>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-4">
+                            <i class="ti ti-shopping-cart fs-1 text-muted"></i>
+                            <p class="text-muted mb-0 mt-2">
+                                No wholesale price slabs added yet.
+                            </p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        {% for slab in wholesale_prices %}
+        <div class="modal fade" id="editSlabModal{{ slab.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+
+                    <form method="POST" action="{{ request.path }}">
+                        {% csrf_token %}
+
+                        <input type="hidden" name="action"
+                               value="update_wholesale_price">
+                        <input type="hidden" name="slab_id"
+                               value="{{ slab.id }}">
+
+                        <div class="modal-header">
+                            <h5 class="modal-title">Edit Wholesale Price</h5>
+                            <button type="button" class="btn-close"
+                                    data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <div class="modal-body">
+
+                            <div class="mb-3">
+                                <label class="form-label">Minimum Quantity</label>
+                                <input type="number" name="min_quantity"
+                                       class="form-control"
+                                       min="{{ product.min_order_quantity }}"
+                                       value="{{ slab.min_quantity }}" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Maximum Quantity</label>
+                                <input type="number" name="max_quantity"
+                                       class="form-control"
+                                       min="{{ product.min_order_quantity }}"
+                                       value="{{ slab.max_quantity }}" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Unit Price</label>
+                                <input type="number" name="unit_price"
+                                       class="form-control"
+                                       min="0.01" step="0.01"
+                                       value="{{ slab.unit_price }}" required>
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light"
+                                    data-bs-dismiss="modal">Cancel</button>
+
+                            <button type="submit" class="btn btn-primary">
+                                Update Slab
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+{% endif %}
+
+
+        <!-- 2. Full Description -->
+        {% if product.description %}
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-align-left me-2 text-primary"></i>Full Description
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="product-description">{{ product.description|linebreaks }}</div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 3. Media -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-photo me-2 text-primary"></i>Media
+                </h5>
+                <span class="text-muted small">
+                    {% if product.images.all %}{{ product.images.all|length }} product photo(s){% else %}No extra photos{% endif %}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="media-label mb-2">Cover Photo</div>
+                        {% if product.cover_image %}
+                            <div class="gallery-thumb single-cover" onclick="openLightbox('{{ product.cover_image.url }}')">
+                                <img src="{{ product.cover_image.url }}" alt="Cover">
+                                <div class="gallery-overlay"><i class="ti ti-zoom-in"></i></div>
+                                <span class="cover-badge">Cover</span>
+                            </div>
+                        {% else %}
+                            <div class="no-media-placeholder">
+                                <i class="ti ti-photo-off"></i>
+                                <span>No cover photo</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-8">
+                        <div class="media-label mb-2">Product Photos</div>
+                        {% if product.images.all %}
+                            <div class="gallery-grid">
+                                {% for img in product.images.all %}
+                                    <div class="gallery-thumb" onclick="openLightbox('{{ img.image.url }}')">
+                                        <img src="{{ img.image.url }}" alt="Photo {{ forloop.counter }}">
+                                        <div class="gallery-overlay"><i class="ti ti-zoom-in"></i></div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="no-media-placeholder">
+                                <i class="ti ti-photos"></i>
+                                <span>No product photos added</span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+  
+    </div><!-- /col-lg-8 -->
+
+    <!-- ══════════ RIGHT COLUMN ══════════ -->
+    <div class="col-lg-4">
+
+        <!-- ── BARCODE CARD ──────────────────────────────────────────────────── -->
+        <!-- <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-barcode me-2 text-primary"></i>Product Barcode
+                </h5>
+                {% if product.barcode_image %}
+                <div class="d-flex gap-1">
+                    <button class="btn btn-sm btn-outline-primary" onclick="printBarcode()" title="Print barcode">
+                        <i class="ti ti-printer me-1"></i>Print
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body text-center">
+                {% if product.barcode_image %}
+                    
+                    <div class="barcode-wrap" id="barcode-printable">
+                        <img src="{{ product.barcode_image.url }}"
+                             alt="Barcode {{ product.product_id }}"
+                             class="barcode-img"
+                             id="barcode-img">
+                        <div class="barcode-id-text">{{ product.product_id }}</div>
+                        <div class="barcode-name-text">{{ product.name|truncatechars:30 }}</div>
+                    </div>
+
+                    
+                    <div class="d-flex justify-content-center gap-2 mt-3">
+                        <a href="{{ product.barcode_image.url }}"
+                           download="barcode_{{ product.product_id }}.png"
+                           class="btn btn-sm btn-outline-secondary">
+                            <i class="ti ti-download me-1"></i>Download
+                        </a>
+                        <button class="btn btn-sm btn-outline-primary" onclick="printBarcode()">
+                            <i class="ti ti-printer me-1"></i>Print
+                        </button>
+                    </div>
+
+                    
+                    <div class="barcode-meta mt-3">
+                        <span class="barcode-type-badge">
+                            <i class="ti ti-qrcode me-1"></i>Code128
+                        </span>
+                        <span class="barcode-value-text">{{ product.product_id }}</span>
+                    </div>
+
+                {% else %}
+                    
+                    <div class="barcode-empty-state">
+                        <i class="ti ti-barcode-off"></i>
+                        <p class="mb-1">Barcode not generated yet</p>
+                        <small class="text-muted">
+                            Re-save the product to auto-generate a barcode.
+                        </small>
+                        <div class="mt-3">
+                            <a href="{% url 'generate_barcode' product.pk %}" class="btn btn-sm btn-primary">
+                                <i class="ti ti-refresh me-1"></i>Generate Barcode
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div> -->
+        <!-- ── /BARCODE CARD ─────────────────────────────────────────────────── -->
+
+        <!-- Inventory -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-box me-2 text-primary"></i>Inventory
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="stock-display
+                    {% if product.stock == 0 %}stock-empty
+                    {% elif product.stock < 10 %}stock-low
+                    {% else %}stock-ok{% endif %}">
+                    <div class="stock-number">{{ product.stock }}</div>
+                    <div class="stock-label">units in stock</div>
+                </div>
+                <div class="stock-bar mt-3">
+                    <div class="stock-bar-fill
+                        {% if product.stock == 0 %}fill-empty
+                        {% elif product.stock < 10 %}fill-low
+                        {% else %}fill-ok{% endif %}"
+                        style="width: {% if product.stock > 100 %}100{% else %}{{ product.stock }}{% endif %}%">
+                    </div>
+                </div>
+                <div class="text-muted small mt-2 text-center">
+                    {% if product.stock == 0 %}
+                        <i class="ti ti-alert-circle text-danger me-1"></i>Restocking needed
+                    {% elif product.stock < 10 %}
+                        <i class="ti ti-alert-triangle text-warning me-1"></i>Low stock warning
+                    {% else %}
+                        <i class="ti ti-circle-check text-success me-1"></i>In stock
+                    {% endif %}
+                </div>
+                {% if product.unit %}
+                <div class="unit-badge mt-3">
+                    <i class="ti ti-ruler me-1"></i>
+                    Measured in <strong>{{ product.unit.name }}</strong> ({{ product.unit.short_name }})
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Seller -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-store me-2 text-primary"></i>Seller
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if product.added_by_admin %}
+                    <div class="seller-block admin-seller">
+                        <div class="seller-avatar"><i class="ti ti-shield-check"></i></div>
+                        <div>
+                            <div class="seller-name">Virtual Mall Admin</div>
+                            <div class="seller-sub">Sold directly by the mall</div>
+                        </div>
+                    </div>
+                {% elif product.vendor %}
+                    <div class="seller-block vendor-seller">
+                        <div class="seller-avatar vendor-avatar">
+                            {% if product.vendor.logo %}
+                                <img src="{{ product.vendor.logo.url }}" alt="{{ product.vendor.name }}">
+                            {% else %}
+                                {{ product.vendor.name|slice:":1"|upper }}
+                            {% endif %}
+                        </div>
+                        <div>
+                            <div class="seller-name">{{ product.vendor.name }}</div>
+                            <div class="seller-sub">{{ product.vendor.email }}</div>
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <div class="info-rows">
+                        <div class="info-row">
+                            <span class="info-key"><i class="ti ti-phone me-1"></i>Phone</span>
+                            <span class="info-val">{{ product.vendor.phone|default:"—" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key"><i class="ti ti-map-pin me-1"></i>City</span>
+                            <span class="info-val">{{ product.vendor.city|default:"—" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-key"><i class="ti ti-credit-card me-1"></i>Plan</span>
+                            <span class="info-val">{{ product.vendor.plan.name|default:"No Plan" }}</span>
+                        </div>
+                    </div>
+                    <a href="{% url 'vendor_detail' product.vendor.id %}" class="btn btn-sm btn-outline-primary w-100 mt-3">
+                        <i class="ti ti-external-link me-1"></i>View Vendor Profile
+                    </a>
+                {% else %}
+                    <p class="text-muted mb-0 small">No seller assigned.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Category Info -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-folder me-2 text-primary"></i>Category
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="info-rows">
+                    <div class="info-row">
+                        <span class="info-key"><i class="ti ti-folder me-1"></i>Category</span>
+                        <span class="info-val">{{ product.category.name|default:"—" }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-key"><i class="ti ti-folder-open me-1"></i>Sub Category</span>
+                        <span class="info-val">{{ product.subcategory.name|default:"—" }}</span>
+                    </div>
+                    {% if product.unit %}
+                    <div class="info-row">
+                        <span class="info-key"><i class="ti ti-ruler me-1"></i>Unit</span>
+                        <span class="info-val">{{ product.unit.name }} ({{ product.unit.short_name }})</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Tags -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-tags me-2 text-primary"></i>Tags
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if tags_list %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for tag in tags_list %}
+                            <span class="tag-pill">{{ tag }}</span>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="ti ti-tags"></i>
+                        <span>No tags added.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+<!-- 4. Variants -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-layout-grid me-2 text-primary"></i>Variants
+                </h5>
+                {% regroup variants by variant_type as variant_groups %}
+                {% if variant_groups %}
+                    <span class="text-muted small">{{ variant_groups|length }} type(s)</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% regroup variants by variant.name as variant_groups %}
+                {% if variant_groups %}
+                    <div class="variants-grid">
+                        {% for group in variant_groups %}
+                        <div class="variant-group-block">
+                            <div class="variant-type-label">
+                                <i class="ti ti-tag me-1"></i>{{ group.grouper }}
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                {% for v in group.list %}
+                                    <span class="variant-chip variant-chip-{{ forloop.parentloop.counter0 }}">
+                                        {{ v.name }} — {{ v.value }}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="ti ti-layout-grid"></i>
+                        <span>No variants added for this product.</span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    
+        <!-- Quick Actions -->
+        <div class="card detail-card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="ti ti-bolt me-2 text-primary"></i>Quick Actions
+                </h5>
+            </div>
+            <div class="card-body d-flex flex-column gap-2">
+                <a href="{% url 'edit_product_page' product.pk %}" class="btn btn-primary w-100">
+                    <i class="ti ti-edit me-2"></i>Edit Product
+                </a>
+                {% if product.barcode_image %}
+                <button class="btn btn-outline-secondary w-100" onclick="printBarcode()">
+                    <i class="ti ti-printer me-2"></i>Print Barcode
+                </button>
+                <a href="{{ product.barcode_image.url }}"
+                   download="barcode_{{ product.product_id }}.png"
+                   class="btn btn-outline-secondary w-100">
+                    <i class="ti ti-download me-2"></i>Download Barcode
+                </a>
+                {% endif %}
+                <button type="button"
+                        class="btn btn-outline-danger w-100"
+                        onclick="confirmDelete({{ product.pk }}, '{{ product.name|escapejs }}')">
+                    <i class="ti ti-trash me-2"></i>Delete Product
+                </button>
+            </div>
+        </div>
+
+    </div><!-- /col-lg-4 -->
+</div>
+
+<!-- ── Lightbox ───────────────────────────────────────────────────────────── -->
+<div class="modal fade" id="lightboxModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content bg-dark border-0">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-2">
+                <img src="" id="lightbox-img" class="img-fluid rounded" style="max-height:70vh;object-fit:contain;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DELETE MODAL -->
+ 
+<div class="modal fade" id="delete-product-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+
+                <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Product</h4>
+
+                <p class="mb-0 fs-16">
+                    Are you sure you want to delete
+                    <strong id="delete_product_name"></strong>?
+                </p>
+
+                <p class="mb-0 fs-14 text-muted">
+                    This action cannot be undone.
+                </p>
+
+                <!-- GET changed to POST -->
+                <form method="POST" id="delete-product-form">
+                    {% csrf_token %}
+
+                    <div class="modal-footer-btn mt-3 d-flex justify-content-center">
+
+                        <button type="button"
+                                class="btn me-2 btn-secondary fs-13 fw-medium p-2 px-3 shadow-none"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger fs-13 fw-medium p-2 px-3">
+                            Yes, Delete
+                        </button>
+
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ── Print-only overlay (shown only when printing) ─────────────────────── -->
+<div id="print-overlay" style="display:none;">
+    <div class="print-barcode-page">
+        {% if product.barcode_image %}
+        <div class="print-barcode-inner">
+            <div class="print-shop-name">VIRTUAL MALL</div>
+            <div class="print-product-name">{{ product.name }}</div>
+            <img src="{{ product.barcode_image.url }}" alt="barcode" class="print-barcode-img">
+            <div class="print-product-id">{{ product.product_id }}</div>
+            <div class="print-price">₹{{ product.price }}</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ── Styles ──────────────────────────────────────────────────────────────── -->
+<style>
+/* ── Status banner ── */
+.status-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px; border-radius: 10px; font-size: 14px;
+    font-weight: 500; border: 1px solid transparent;
+}
+.status-active   { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.status-inactive { background: #f8f9fa; border-color: #dee2e6; color: #495057; }
+.status-oos      { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+.status-pill {
+    font-size: 11px; padding: 3px 10px; border-radius: 20px;
+    font-weight: 600; background: rgba(0,0,0,.08); letter-spacing: .4px;
+}
+
+/* ── Cards ── */
+.detail-card { border: 1px solid #f0f0f0; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+.detail-card .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border-bottom: 1px solid #f0f0f0;
+    padding: 14px 18px; border-radius: 12px 12px 0 0;
+}
+.card-title { font-size: 14px; font-weight: 600; }
+.type-badge { font-size: 11px; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+
+/* ── Colour helpers ── */
+.bg-purple          { background: #8b5cf6 !important; }
+.bg-purple-subtle   { background: #ede9fe !important; }
+.text-purple        { color: #7c3aed !important; }
+.text-orange        { color: #ff9f43 !important; }
+
+/* ── Product identity block ── */
+.product-identity { display: flex; gap: 20px; align-items: flex-start; }
+.product-cover-wrap {
+    flex-shrink: 0; width: 150px; height: 150px;
+    border-radius: 12px; overflow: hidden;
+    border: 1px solid #f0f0f0; background: #f9f9f9;
+}
+.product-cover-img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; transition: transform .3s; }
+.product-cover-img:hover { transform: scale(1.05); }
+.product-cover-placeholder {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; color: #b0b7c3;
+    font-size: 12px; gap: 6px;
+}
+.product-cover-placeholder i { font-size: 30px; }
+.product-identity-info { flex: 1; min-width: 0; }
+.product-id-badge {
+    display: inline-block; font-size: 11px; font-weight: 700;
+    color: #ff9f43; background: #fff8f0; border: 1px solid #ffd9a0;
+    border-radius: 6px; padding: 2px 10px; letter-spacing: .5px; margin-bottom: 8px;
+}
+.product-detail-name { font-size: 18px; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; line-height: 1.3; }
+.product-brand      { font-size: 13px; color: #6c757d; margin-bottom: 6px; }
+.product-short-desc { font-size: 13px; color: #555; line-height: 1.6; margin-bottom: 10px; }
+.price-row          { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.current-price      { font-size: 22px; font-weight: 800; color: #ff9f43; }
+.compare-price      { font-size: 14px; color: #adb5bd; text-decoration: line-through; }
+.discount-badge     {
+    font-size: 11px; font-weight: 700; background: #fff8f0;
+    color: #ff9f43; border: 1px solid #ffd9a0; padding: 2px 8px; border-radius: 20px;
+}
+
+/* ── Field grid ── */
+.field-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+    border: 1px solid #f0f0f0; border-radius: 10px; overflow: hidden;
+}
+.field-item {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 10px 14px; border-bottom: 1px solid #f5f5f5; border-right: 1px solid #f5f5f5;
+}
+.field-item:nth-child(even)      { border-right: none; }
+.field-item:nth-last-child(-n+2) { border-bottom: none; }
+.field-label {
+    font-size: 11px; font-weight: 600; color: #9ca3af;
+    text-transform: uppercase; letter-spacing: .5px; display: flex; align-items: center;
+}
+.field-value { font-size: 13px; color: #333; font-weight: 500; }
+.font-mono   { font-family: monospace; font-size: 12px !important; word-break: break-all; }
+
+/* ── Description ── */
+.product-description { font-size: 14px; color: #555; line-height: 1.8; }
+.product-description p { margin-bottom: 10px; }
+
+/* ── Media / gallery ── */
+.media-label { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: .5px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px; }
+.gallery-thumb {
+    position: relative; border-radius: 8px; overflow: hidden;
+    aspect-ratio: 1; cursor: zoom-in; border: 1px solid #f0f0f0;
+}
+.single-cover { aspect-ratio: 1; width: 100%; max-width: 180px; }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.gallery-thumb:hover img { transform: scale(1.08); }
+.gallery-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity .2s; color: #fff; font-size: 20px;
+}
+.gallery-thumb:hover .gallery-overlay { opacity: 1; }
+.cover-badge {
+    position: absolute; bottom: 5px; left: 5px;
+    background: #ff9f43; color: #fff; font-size: 9px;
+    font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: .4px;
+}
+.no-media-placeholder {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 90px; border: 2px dashed #e0e0e0; border-radius: 8px;
+    color: #c0c7d0; gap: 6px; font-size: 12px;
+}
+.no-media-placeholder i { font-size: 24px; }
+
+/* ── Variants ── */
+.variants-grid { display: flex; flex-direction: column; gap: 16px; }
+.variant-group-block {
+    padding: 14px 16px; background: #fafbfc;
+    border: 1px solid #f0f0f0; border-radius: 10px;
+}
+.variant-type-label {
+    font-size: 11px; font-weight: 700; color: #6c757d;
+    text-transform: uppercase; letter-spacing: .6px;
+    display: flex; align-items: center;
+}
+.variant-chip {
+    display: inline-block; font-size: 13px; font-weight: 500;
+    padding: 5px 14px; border-radius: 20px; border: 1px solid transparent;
+}
+.variant-chip-0,.variant-chip-6  { background:#e0f2fe;color:#0369a1;border-color:#bae6fd; }
+.variant-chip-1,.variant-chip-7  { background:#f3e8ff;color:#6d28d9;border-color:#ddd6fe; }
+.variant-chip-2,.variant-chip-8  { background:#fef9c3;color:#854d0e;border-color:#fde68a; }
+.variant-chip-3,.variant-chip-9  { background:#dcfce7;color:#166534;border-color:#bbf7d0; }
+.variant-chip-4,.variant-chip-10 { background:#fff1f2;color:#be123c;border-color:#fecdd3; }
+.variant-chip-5,.variant-chip-11 { background:#fff8f0;color:#c2410c;border-color:#ffd9a0; }
+
+/* ── Seller block ── */
+.seller-block  { display: flex; align-items: center; gap: 12px; }
+.seller-avatar {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+}
+.admin-seller .seller-avatar { background: #ede9fe; color: #7c3aed; }
+.vendor-avatar { background: #ff9f43; color: #fff; font-size: 17px; font-weight: 700; overflow: hidden; }
+.vendor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.seller-name { font-weight: 600; font-size: 14px; color: #1a1a2e; }
+.seller-sub  { font-size: 12px; color: #6c757d; }
+.info-rows   { display: flex; flex-direction: column; gap: 10px; }
+.info-row    { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.info-key    { color: #6c757d; display: flex; align-items: center; }
+.info-val    { font-weight: 500; color: #333; text-align: right; max-width: 55%; word-break: break-word; }
+
+/* ── Inventory ── */
+.stock-display { text-align: center; padding: 8px 0 4px; }
+.stock-number  { font-size: 40px; font-weight: 800; line-height: 1; }
+.stock-label   { font-size: 12px; color: #6c757d; margin-top: 2px; }
+.stock-empty .stock-number { color: #ef4444; }
+.stock-low   .stock-number { color: #f97316; }
+.stock-ok    .stock-number { color: #22c55e; }
+.stock-bar      { height: 6px; background: #f0f0f0; border-radius: 10px; overflow: hidden; }
+.stock-bar-fill { height: 100%; border-radius: 10px; transition: width .6s; min-width: 4px; }
+.fill-empty { background: #ef4444; }
+.fill-low   { background: #f97316; }
+.fill-ok    { background: #22c55e; }
+.unit-badge {
+    text-align: center; font-size: 12px; color: #6c757d;
+    background: #f8f9fa; border-radius: 8px; padding: 6px 10px;
+}
+
+/* ── Tags ── */
+.tag-pill {
+    display: inline-block; font-size: 12px; padding: 4px 12px;
+    border-radius: 20px; background: #f1f3f5; color: #495057; font-weight: 500;
+}
+
+/* ── Empty state ── */
+.empty-state {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; color: #9ca3af; padding: 4px 0;
+}
+.empty-state i { font-size: 18px; }
+
+/* ══════════════════════════════════════════════════════
+   BARCODE STYLES
+══════════════════════════════════════════════════════ */
+.barcode-wrap {
+    display: inline-block;
+    padding: 18px 20px 12px;
+    background: #ffffff;
+    border: 1.5px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.08);
+    transition: box-shadow .2s;
+    cursor: default;
+}
+.barcode-wrap:hover {
+    box-shadow: 0 6px 24px rgba(0,0,0,.12);
+}
+.barcode-img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    image-rendering: crisp-edges;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: pixelated;
+}
+.barcode-id-text {
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #374151;
+    margin-top: 8px;
+    letter-spacing: 2px;
+    text-align: center;
+}
+.barcode-name-text {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-top: 3px;
+    text-align: center;
+    letter-spacing: .3px;
+}
+.barcode-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.barcode-type-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #6366f1;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 20px;
+    padding: 3px 10px;
+    letter-spacing: .3px;
+}
+.barcode-value-text {
+    font-family: monospace;
+    font-size: 12px;
+    color: #6c757d;
+    letter-spacing: 1px;
+}
+
+/* No barcode state */
+.barcode-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    color: #9ca3af;
+}
+.barcode-empty-state i {
+    font-size: 48px;
+    opacity: .25;
+    margin-bottom: 10px;
+    display: block;
+}
+.barcode-empty-state p {
+    font-size: 14px;
+    font-weight: 600;
+    color: #6c757d;
+}
+
+/* ══════════════════════════════════════════════════════
+   PRINT STYLES — only barcode prints
+══════════════════════════════════════════════════════ */
+@media print {
+    /* Hide everything */
+    body > * { display: none !important; }
+
+    /* Show only the print overlay */
+    #print-overlay {
+        display: flex !important;
+        position: fixed;
+        inset: 0;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        z-index: 9999;
+    }
+
+    .print-barcode-page {
+        text-align: center;
+        padding: 20px;
+    }
+    .print-barcode-inner {
+        display: inline-block;
+        border: 2px solid #333;
+        border-radius: 10px;
+        padding: 20px 30px;
+        background: #fff;
+    }
+    .print-shop-name {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #111;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+    }
+    .print-product-name {
+        font-size: 13px;
+        color: #444;
+        margin-bottom: 12px;
+        max-width: 260px;
+        word-break: break-word;
+    }
+    .print-barcode-img {
+        max-width: 280px;
+        display: block;
+        margin: 0 auto;
+    }
+    .print-product-id {
+        font-family: monospace;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        color: #222;
+        margin-top: 8px;
+    }
+    .print-price {
+        font-size: 18px;
+        font-weight: 800;
+        color: #111;
+        margin-top: 6px;
+    }
+}
+
+@media (max-width: 576px) {
+    .product-identity { flex-direction: column; }
+    .product-cover-wrap { width: 100%; height: 180px; }
+    .field-grid { grid-template-columns: 1fr; }
+    .field-item { border-right: none !important; }
+    .field-item:last-child { border-bottom: none; }
+}
+</style>
+
+<script>
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+function openLightbox(url) {
+    document.getElementById('lightbox-img').src = url;
+    new bootstrap.Modal(document.getElementById('lightboxModal')).show();
+}
+
+function confirmDelete(pk, name) {
+    document.getElementById('delete_product_name').textContent = name;
+
+    document.getElementById('delete-product-form').action =
+        `/web/products/${pk}/delete/`;
+
+    new bootstrap.Modal(
+        document.getElementById('delete-product-modal')
+    ).show();
+}
+
+// ── Print barcode ─────────────────────────────────────────────────────────────
+function printBarcode() {
+    // Show print overlay so @media print can find it
+    const overlay = document.getElementById('print-overlay');
+    if (overlay) {
+        overlay.style.display = 'flex';
+    }
+    window.print();
+    // Hide overlay again after print dialog closes
+    setTimeout(() => {
+        if (overlay) overlay.style.display = 'none';
+    }, 1000);
+}
+</script>
+
+<script>
+// ── Lightbox ──────────────────────────────────────────────────────────────
+function openLightbox(url) {
+    document.getElementById('lightbox-img').src = url;
+    new bootstrap.Modal(
+        document.getElementById('lightboxModal')
+    ).show();
+}
+
+
+</script>
+
+{% endblock %}

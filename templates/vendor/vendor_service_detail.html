@@ -1,0 +1,1138 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}{{ service.name }}{% endblock %}
+
+{% block content %}
+
+<style>
+  .detail-card {
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    background: #fff;
+    margin-bottom: 1rem;
+    overflow: hidden;
+  }
+  .detail-card-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .detail-card-header .icon-wrap {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .detail-card-header h5 {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0;
+    color: #1a1a2e;
+  }
+  .detail-card-header p {
+    font-size: 11px;
+    color: #8a8fa3;
+    margin: 0;
+  }
+  .detail-card-body {
+    padding: 14px 16px;
+  }
+
+  /* Hero strip */
+  .service-hero {
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    height: 250px;
+    background: #f0f0f300;
+    margin-bottom: 1rem;
+  }
+  .service-hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.75;
+  }
+  .service-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, rgba(181, 181, 185, 0) 0%, rgba(15, 15, 35, 0) 100%);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .service-hero-overlay h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0 0 4px;
+  }
+  .service-hero-overlay .sub {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.305);
+  }
+
+  /* Stat boxes */
+  .stat-box {
+    background: #f8f9fc;
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .stat-box .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    color: #8a8fa3;
+    margin-bottom: 4px;
+  }
+  .stat-box .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a1a2e;
+    line-height: 1.1;
+  }
+  .stat-box .stat-sub {
+    font-size: 11px;
+    color: #8a8fa3;
+    margin-top: 2px;
+  }
+
+  /* Section label */
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #8a8fa3;
+    margin-bottom: 5px;
+  }
+
+  /* Delivery chip */
+  .delivery-chip {
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .delivery-chip .chip-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: #1a1a2e;
+  }
+  .delivery-chip .chip-sub {
+    font-size: 11px;
+    color: #8a8fa3;
+  }
+
+  /* Status pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .status-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  /* Page header bar */
+  .page-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .page-topbar .back-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #f1f3f8;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-decoration: none;
+    color: #444;
+    transition: background .15s;
+  }
+  .page-topbar .back-btn:hover { background: #e4e8f0; }
+  .page-topbar .title-group h4 {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0;
+    color: #1a1a2e;
+  }
+  .page-topbar .title-group p {
+    font-size: 12px;
+    color: #8a8fa3;
+    margin: 0;
+  }
+
+  /* Quick stats row */
+  .quick-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .quick-stat-cell {
+    background: #f8f9fc;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .quick-stat-cell .qs-label {
+    font-size: 10px;
+    color: #8a8fa3;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+  .quick-stat-cell .qs-value {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a1a2e;
+  }
+
+  /* Meta table */
+  .meta-table td {
+    font-size: 12.5px;
+    padding: 7px 0;
+    border: none !important;
+    border-bottom: 1px solid #f2f3f7 !important;
+    vertical-align: middle;
+  }
+  .meta-table tr:last-child td { border-bottom: none !important; }
+  .meta-table .mk { color: #8a8fa3; }
+  .meta-table .mv { text-align: right; font-weight: 500; color: #1a1a2e; }
+
+  /* Tags */
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #f1f3f8;
+    color: #4a5168;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* Policy badge */
+  .policy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+</style>
+
+<!-- ── Top Bar ─────────────────────────────────────── -->
+<div class="page-topbar">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{% url 'vendor_services' %}" class="back-btn">
+      <iconify-icon icon="solar:arrow-left-broken" style="font-size:17px;"></iconify-icon>
+    </a>
+    <div class="title-group">
+      <h4>{{ service.name }}</h4>
+      <p>
+        <code class="bg-light px-1 rounded" style="font-size:11px;">{{ service.service_id }}</code>
+        <span class="ms-1">· Added {{ service.created_at|date:"d M Y" }}</span>
+      </p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <!-- Status pill inline in topbar -->
+    {% if service.status == 'active' %}
+      <span class="status-pill" style="background:#eafaf3;color:#1aaa63;">
+        <span class="dot" style="background:#1aaa63;"></span>Active
+      </span>
+    {% elif service.status == 'inactive' %}
+      <span class="status-pill" style="background:#fff8e7;color:#d49a00;">
+        <span class="dot" style="background:#d49a00;"></span>Inactive
+      </span>
+    {% else %}
+      <span class="status-pill" style="background:#fff0f0;color:#e03b3b;">
+        <span class="dot" style="background:#e03b3b;"></span>Paused
+      </span>
+    {% endif %}
+    <a href="{% url 'vendor_service_edit' service.id %}" class="btn btn-primary btn-sm d-flex align-items-center gap-1" style="font-size:13px;">
+      <iconify-icon icon="solar:pen-2-broken" style="font-size:14px;"></iconify-icon> Edit
+    </a>
+    <button class="btn btn-sm btn-soft-danger d-flex align-items-center gap-1" style="font-size:13px;"
+            onclick="openDeleteModal({{ service.id }}, '{{ service.name|escapejs }}')">
+      <iconify-icon icon="solar:trash-bin-minimalistic-2-broken" style="font-size:14px;"></iconify-icon> Delete
+    </button>
+  </div>
+</div>
+
+<!-- ── Alerts ─────────────────────────────────────── -->
+{% for message in messages %}
+<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show mb-3 auto-dismiss" style="font-size:13px;">
+  {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endfor %}
+
+<div class="row g-3">
+
+  <!-- ═══ LEFT COLUMN ════════════════════════════════ -->
+  <div class="col-lg-7">
+
+    <!-- Hero image (compact) -->
+    <!-- {% if service.cover_image %}
+    <div class="service-hero">
+      <img src="{{ service.cover_image.url }}" alt="{{ service.name }}">
+      <div class="service-hero-overlay">
+        <h2>{{ service.name }}</h2>
+        {% if service.short_description %}
+          <p class="sub">{{ service.short_description|truncatechars:80 }}</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %} -->
+
+    
+    <div id="serviceCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel">
+
+        <div class="carousel-inner" role="listbox">
+
+            {% if service.cover_image %}
+            <div class="carousel-item active">
+                <img src="{{ service.cover_image.url }}"
+                     alt="{{ service.name }}"
+                     class="img-fluid bg-light rounded"
+                     style="height: 350px; width: 100%; object-fit: cover;">
+            </div>
+            {% endif %}
+
+            {% for img in service.images.all %}
+            <div class="carousel-item {% if not service.cover_image and forloop.first %}active{% endif %}">
+                <img src="{{ img.image.url }}"
+                     alt="Service Image {{ forloop.counter }}"
+                     class="img-fluid bg-light rounded"
+                     style="height: 350px; width: 100%; object-fit: contain;">
+            </div>
+            {% endfor %}
+
+            {% if not service.cover_image and not service.images.all %}
+            <div class="carousel-item active">
+                <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                     style="height: 350px;">
+                    <i class="bx bx-image-alt text-muted" style="font-size: 72px;"></i>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <div class="carousel-indicators m-0 mt-2 d-lg-flex d-none position-static h-100 overflow-auto">
+
+            {% if service.cover_image %}
+            <button type="button"
+                    data-bs-target="#serviceCarousel"
+                    data-bs-slide-to="0"
+                    class="w-auto h-auto rounded bg-light active"
+                    aria-current="true">
+
+                <img src="{{ service.cover_image.url }}"
+                     class="d-block avatar-xl rounded"
+                     alt="thumbnail"
+                     style="object-fit: cover; width: 60px; height: 60px;">
+            </button>
+            {% endif %}
+
+            {% for img in service.images.all %}
+            <button type="button"
+                    data-bs-target="#serviceCarousel"
+                    data-bs-slide-to="{% if service.cover_image %}{{ forloop.counter }}{% else %}{{ forloop.counter0 }}{% endif %}"
+                    class="w-auto h-auto rounded bg-light">
+
+                <img src="{{ img.image.url }}"
+                     class="d-block avatar-xl rounded"
+                     alt="thumbnail"
+                     style="object-fit: cover; width: 60px; height: 60px;">
+            </button>
+            {% endfor %}
+
+        </div>
+    </div>
+    
+
+    <!-- Pricing strip -->
+    <div class="detail-card">
+      <div class="detail-card-body">
+        <div class="row g-2">
+<div class="col-4">
+    <div class="stat-box">
+        <div class="stat-label">Price</div>
+
+        {% with package=service.packages.all|first %}
+            {% if package %}
+                <div class="stat-value" style="color:#2563eb;">
+                    ₹{{ package.amount|floatformat:2 }}
+                </div>
+                <div class="stat-sub">{{ package.package_name }}</div>
+            {% else %}
+                <div class="stat-value" style="font-size:13px;color:#8a8fa3;">
+                    No Package
+                </div>
+            {% endif %}
+        {% endwith %}
+
+    </div>
+</div>
+          <!-- <div class="col-4">
+            <div class="stat-box">
+              <div class="stat-label">Price</div>
+              <div class="stat-value" style="color:#2563eb;">₹{{ service.price }}</div>
+              {% if service.compare_price %}
+                <div class="stat-sub"><s>₹{{ service.compare_price }}</s>
+                  <span class="badge ms-1" style="background:#e8faf2;color:#1aaa63;font-size:10px;">{{ service.discount_percent|default:"" }}% OFF</span>
+                </div>
+              {% endif %}
+            </div>
+          </div> -->
+          <div class="col-4">
+            <div class="stat-box">
+              <div class="stat-label">Duration</div>
+              <div class="stat-value">{{ service.duration }}</div>
+              <div class="stat-sub">{{ service.get_duration_unit_display }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="stat-box">
+              <div class="stat-label">Category</div>
+              {% if service.service_category %}
+                <div class="stat-value" style="font-size:13px;line-height:1.3;padding-top:3px;">{{ service.service_category.name }}</div>
+              {% else %}
+                <div class="stat-value" style="font-size:13px;color:#8a8fa3;">Uncategorised</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Basic Info -->
+    <div class="detail-card">
+      <div class="detail-card-header">
+        <div class="icon-wrap" style="background:#eef2ff;">
+          <iconify-icon icon="solar:document-text-broken" style="font-size:16px;color:#4f46e5;"></iconify-icon>
+        </div>
+        <div>
+          <h5>Basic Information</h5>
+          <p>Name, descriptions and tags</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+
+        {% if service.short_description %}
+        <div class="mb-3">
+          <div class="section-label">Short Description</div>
+          <p style="font-size:13.5px;color:#374151;margin:0;">{{ service.short_description }}</p>
+        </div>
+        {% endif %}
+
+        {% if service.description %}
+        <div class="mb-3">
+          <div class="section-label">Full Description</div>
+          <p style="font-size:13.5px;color:#374151;margin:0;white-space:pre-line;">{{ service.description }}</p>
+        </div>
+        {% endif %}
+
+        {% if service.requirements %}
+        <div class="mb-3">
+          <div class="section-label">Customer Requirements</div>
+          <div style="background:#fffbeb;border-left:3px solid #f59e0b;border-radius:0 8px 8px 0;padding:10px 14px;display:flex;align-items:flex-start;gap:8px;">
+            <iconify-icon icon="solar:info-circle-broken" style="font-size:16px;color:#d97706;flex-shrink:0;margin-top:1px;"></iconify-icon>
+            <p style="font-size:13px;margin:0;color:#78350f;">{{ service.requirements }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if service.tags %}
+        <div>
+          <div class="section-label">Tags</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for tag in service.tags.split %}
+              <span class="tag-chip">
+                <iconify-icon icon="solar:hashtag-broken" style="font-size:11px;"></iconify-icon>
+                {{ tag|cut:"," }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+
+    <div class="row g-3">
+
+      <!-- Service Availability - Left Column -->
+      <div class="col-md-6">
+          <div class="detail-card h-100">
+            <div class="detail-card-header">
+                <div class="icon-wrap" style="background:#eff6ff;">
+                    <iconify-icon icon="solar:calendar-broken"
+                        style="font-size:16px;color:#2563eb;"></iconify-icon>
+                </div>
+                <div>
+                    <h5>Service Availability</h5>
+                    <p>Available days & time</p>
+                </div>
+            </div>
+
+            <div class="detail-card-body d-flex flex-column gap-3">
+
+                <!-- Available Days -->
+                <div>
+                    <div class="section-label">Available Days</div>
+
+                    <div class="mt-2" style="font-size:13px;font-weight:600;color:#1a1a2e;">
+                        {% if service.availability_type == 'all' %}
+                            All Days
+                        {% elif service.availability_type == 'weekdays' %}
+                            Weekdays
+                        {% elif service.availability_type == 'weekends' %}
+                            Weekends
+                        {% elif service.availability_type == 'custom' %}
+                            {% for day_value, day_label in days %}
+                                {% if day_value in service.available_days %}
+                                    <span class="policy-badge me-1 mb-1"
+                                          style="background:#eff6ff;color:#2563eb;">
+                                        {{ day_label }}
+                                    </span>
+                                {% endif %}
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                <hr class="my-1" style="border-color:#eee;">
+
+                <!-- Service Time -->
+                <div>
+                    <div class="section-label">Available Time</div>
+
+                    <div class="d-flex align-items-center gap-2 mt-2">
+                        <iconify-icon icon="solar:clock-circle-broken"
+                            style="font-size:21px;color:#2563eb;"></iconify-icon>
+
+                        <span style="font-size:15px;font-weight:700;color:#1a1a2e;">
+                            {{ service.start_time|time:"h:i A" }}
+                            -
+                            {{ service.end_time|time:"h:i A" }}
+                        </span>
+                    </div>
+                </div>
+
+            </div>
+          </div>
+      </div>
+
+      <!-- Booking Policy - Right Column -->
+        <div class="col-md-6">
+          <div class="detail-card h-100">
+              <div class="detail-card-header">
+                <div class="icon-wrap" style="background:#eff6ff;">
+                  <iconify-icon icon="solar:calendar-date-broken" style="font-size:16px;color:#2563eb;"></iconify-icon>
+                </div>
+                <div>
+                  <h5>Booking Policy</h5>
+                  <p>Scheduling & cancellation</p>
+                </div>
+              </div>
+              <div class="detail-card-body d-flex flex-column gap-3">
+                <div>
+                    <div class="section-label">Cancellation Time</div>
+
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                        <iconify-icon icon="solar:clock-circle-broken"
+                            style="font-size:20px;color:#d97706;">
+                        </iconify-icon>
+
+                        <span style="font-size:14px;font-weight:600;color:#1a1a2e;">
+                            {% if service.cancellation_time > 0 %}
+                                {{ service.cancellation_time }}
+                                {{ service.get_cancellation_unit_display }}
+                                before service
+                            {% else %}
+                                No cancellation time specified
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                <div>
+                  <div class="section-label">Cancellation Policy</div>
+                  <div class="mt-1">
+                    {% if service.cancellation_policy == 'flexible' %}
+                      <span class="policy-badge" style="background:#eafaf3;color:#16a34a;">
+                        <iconify-icon icon="solar:shield-check-broken" style="font-size:15px;"></iconify-icon>
+                        Flexible — Full refund
+                      </span>
+                    {% elif service.cancellation_policy == 'moderate' %}
+                      <span class="policy-badge" style="background:#fff8e7;color:#d97706;">
+                        <iconify-icon icon="solar:shield-warning-broken" style="font-size:15px;"></iconify-icon>
+                        Moderate — 50% refund
+                      </span>
+                    {% else %}
+                      <span class="policy-badge" style="background:#fff0f0;color:#ef4444;">
+                        <iconify-icon icon="solar:shield-cross-broken" style="font-size:15px;"></iconify-icon>
+                        Strict — No refund
+                      </span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+          </div>
+      </div>
+      <!-- <div class="col-md-6">
+          <div class="detail-card h-100">
+              <div class="detail-card-header">
+                <div class="icon-wrap" style="background:#eff6ff;">
+                  <iconify-icon icon="solar:calendar-date-broken" style="font-size:16px;color:#2563eb;"></iconify-icon>
+                </div>
+                <div>
+                  <h5>Booking Policy</h5>
+                  <p>Scheduling & cancellation</p>
+                </div>
+              </div>
+              <div class="detail-card-body d-flex flex-column gap-3">
+                <div>
+                  <div class="section-label">Min. Advance Notice</div>
+                  <div class="d-flex align-items-center gap-2 mt-1">
+                    <iconify-icon icon="solar:clock-circle-broken" style="font-size:20px;color:#2563eb;"></iconify-icon>
+                    <span style="font-size:18px;font-weight:700;color:#1a1a2e;">{{ service.min_notice|default:"2" }}</span>
+                    <span style="font-size:12px;color:#8a8fa3;">hour{{ service.min_notice|default:2|pluralize }} before booking</span>
+                  </div>
+                </div>
+                <div>
+                  <div class="section-label">Cancellation Policy</div>
+                  <div class="mt-1">
+                    {% if service.cancellation_policy == 'flexible' %}
+                      <span class="policy-badge" style="background:#eafaf3;color:#16a34a;">
+                        <iconify-icon icon="solar:shield-check-broken" style="font-size:15px;"></iconify-icon>
+                        Flexible — Full refund
+                      </span>
+                    {% elif service.cancellation_policy == 'moderate' %}
+                      <span class="policy-badge" style="background:#fff8e7;color:#d97706;">
+                        <iconify-icon icon="solar:shield-warning-broken" style="font-size:15px;"></iconify-icon>
+                        Moderate — 50% refund
+                      </span>
+                    {% else %}
+                      <span class="policy-badge" style="background:#fff0f0;color:#ef4444;">
+                        <iconify-icon icon="solar:shield-cross-broken" style="font-size:15px;"></iconify-icon>
+                        Strict — No refund
+                      </span>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+          </div>
+      </div> -->
+    </div>
+
+  </div>
+
+  <!-- ═══ RIGHT COLUMN ═══════════════════════════════ -->
+  <div class="col-lg-5">
+
+    <!-- Quick Stats -->
+    <div class="detail-card">
+      <div class="detail-card-header">
+        <div class="icon-wrap" style="background:#f0fdf4;">
+          <iconify-icon icon="solar:chart-broken" style="font-size:16px;color:#16a34a;"></iconify-icon>
+        </div>
+        <div>
+          <h5>Quick Stats</h5>
+          <p>Booking performance</p>
+        </div>
+      </div>
+      <div class="detail-card-body">
+        <div class="quick-stats-row mb-2">
+          <div class="quick-stat-cell">
+            <div class="qs-label">Total</div>
+            <div class="qs-value">{{ total_bookings|default:"0" }}</div>
+          </div>
+          <div class="quick-stat-cell">
+            <div class="qs-label">Done</div>
+            <div class="qs-value" >{{ completed_bookings|default:"0" }}</div>
+          </div>
+          <div class="quick-stat-cell">
+            <div class="qs-label">Cancelled</div>
+            <div class="qs-value">{{ cancelled_bookings|default:"0" }}</div>
+          </div>
+        </div>
+        <div style="background:#f8f9fc;border-radius:8px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:12px;color:#8a8fa3;font-weight:500;">Avg. Rating</span>
+          {% if avg_rating %}
+            <span style="display:inline-flex;align-items:center;gap:4px;background:#fffbeb;color:#d97706;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;">
+              <iconify-icon icon="solar:star-broken" style="font-size:13px;"></iconify-icon>
+              {{ avg_rating }}
+            </span>
+          {% else %}
+            <span style="font-size:12px;color:#bbb;">No ratings yet</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Service Packages -->
+    <div class="detail-card">
+
+        <div class="detail-card-header">
+            <div class="icon-wrap" style="background:#eff6ff;">
+                <iconify-icon icon="solar:box-broken"
+                              style="font-size:16px;color:#2563eb;">
+                </iconify-icon>
+            </div>
+            <div>
+                <h5>Service Packages</h5>
+                <p>Available packages and pricing</p>
+            </div>
+        </div>
+
+        <div class="detail-card-body">
+
+            {% for package in service.packages.all %}
+
+            <div class="p-2 mb-2"
+                style="background:#f8f9fc;border-radius:6px;">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <span style="font-size:12px;font-weight:600;color:#374151;">
+                            {{ package.package_name }}
+                        </span>
+                        <span style="font-size:10px;color:#8a8fa3;">
+                            ({{ package.pricing_unit }})
+                        </span>
+                    </div>
+
+                    <span style="font-size:12px;font-weight:700;color:#16a34a;">
+                        ₹{{ package.amount }}
+                    </span>
+                </div>
+
+                {% for point in package.points.all %}
+                <div class="d-flex align-items-center gap-1 mt-1">
+                    <iconify-icon icon="solar:check-circle-broken"
+                                  style="font-size:12px;color:#16a34a;">
+                    </iconify-icon>
+                    <span style="font-size:10px;color:#6b7280;">
+                        {{ point.point }}
+                    </span>
+                </div>
+                {% endfor %}
+
+            </div>
+
+            {% empty %}
+
+            <p class="text-center text-muted mb-0" style="font-size:12px;">
+                No packages added yet
+            </p>
+
+            {% endfor %}
+
+        </div>
+    </div>
+
+
+    <!-- Service Packages
+    <div class="detail-card">
+        <div class="detail-card-header">
+            <div class="icon-wrap" style="background:#eff6ff;">
+                <iconify-icon icon="solar:box-broken"
+                              style="font-size:16px;color:#2563eb;">
+                </iconify-icon>
+            </div>
+            <div>
+                <h5>Service Packages</h5>
+                <p>Available packages and pricing</p>
+            </div>
+        </div>
+
+        <div class="detail-card-body">
+
+            {% if service.packages.all %}
+                {% for package in service.packages.all %}
+                <div class="d-flex align-items-center justify-content-between p-3 mb-2"
+                    style="background:#f8f9fc;border-radius:8px;">
+
+                    <div>
+                        <div style="font-size:13px;font-weight:600;color:#374151;">
+                            {{ package.package_name }}
+                        </div>
+                        <div style="font-size:11px;color:#8a8fa3;margin-top:3px;">
+                            {{ package.pricing_unit }}
+                        </div>
+                    </div>
+                    {% if package.points.all %}
+                        <div class="mt-2">
+                            <div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:5px;">
+                                Package Includes:
+                            </div>
+
+                            {% for point in package.points.all %}
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <iconify-icon icon="solar:check-circle-broken"
+                                                  style="font-size:13px;color:#16a34a;">
+                                    </iconify-icon>
+
+                                    <span style="font-size:11px;color:#6b7280;">
+                                        {{ point.point }}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div style="font-size:14px;font-weight:700;color:#16a34a;">
+                        ₹{{ package.amount }}
+                    </div>
+
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-3">
+                    <iconify-icon icon="solar:box-broken"
+                                  style="font-size:28px;color:#bbb;">
+                    </iconify-icon>
+                    <p class="text-muted mb-0 mt-2" style="font-size:12px;">
+                        No packages added yet
+                    </p>
+                </div>
+            {% endif %}
+
+        </div>
+    </div> -->
+
+    <!-- Delivery -->
+    <div class="detail-card">
+        <!-- Header -->
+        <div class="detail-card-header">
+            <div class="icon-wrap" style="background:#fff0f0;">
+                <iconify-icon icon="solar:home-broken"
+                    style="font-size:16px;color:#ef4444;">
+                </iconify-icon>
+            </div>
+
+            <div>
+                <h5>Delivery</h5>
+                <p>How service is provided</p>
+            </div>
+        </div>
+        <!-- Body -->
+        <div class="detail-card-body d-flex flex-column gap-3">
+            <!-- Service Mode -->
+            <div class="delivery-chip">
+                {% if service.service_mode == 'online' %}
+                    <iconify-icon icon="solar:laptop-broken"
+                        style="font-size:22px;color:#0891b2;flex-shrink:0;">
+                    </iconify-icon>
+                    <div>
+                        <div class="chip-title">Service Mode</div>
+                        <div class="chip-sub">Online Service</div>
+                    </div>
+
+                    <span class="badge bg-info-subtle text-info rounded-pill ms-auto">
+                        Online
+                    </span>
+
+                {% elif service.service_mode == 'offline' %}
+                    <iconify-icon icon="solar:home-2-broken"
+                        style="font-size:22px;color:#16a34a;flex-shrink:0;">
+                    </iconify-icon>
+
+                    <div>
+                        <div class="chip-title">Service Mode</div>
+                        <div class="chip-sub">Physical / Offline Service</div>
+                    </div>
+
+                    <span class="badge bg-success-subtle text-success rounded-pill ms-auto">
+                        Offline
+                    </span>
+
+                {% elif service.service_mode == 'hybrid' %}
+                    <iconify-icon icon="solar:monitor-smartphone-broken"
+                        style="font-size:22px;color:#2563eb;flex-shrink:0;">
+                    </iconify-icon>
+
+                    <div>
+                        <div class="chip-title">Service Mode</div>
+                        <div class="chip-sub">Online + Physical Service</div>
+                    </div>
+
+                    <span class="badge bg-primary-subtle text-primary rounded-pill ms-auto">
+                        Hybrid
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <!-- Location Details -->
+            {% if service.service_mode != 'online' %}
+
+                <div class="border-top pt-3">
+
+                    <div class="small fw-semibold text-muted mb-3">
+                        <i class="bx bx-map me-1"></i>
+                        LOCATION DETAILS
+                    </div>
+                    <!-- Home Service Availability -->
+                    <div class="delivery-chip mb-3">
+
+                        <iconify-icon icon="solar:home-smile-broken"
+                            style="font-size:22px;color:#16a34a;flex-shrink:0;">
+                        </iconify-icon>
+
+                        <div>
+                            <div class="chip-title">Home Service</div>
+
+                            <div class="chip-sub">
+                                {% if service.is_home_service %}
+                                    Available
+                                {% else %}
+                                    Not Available
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if service.is_home_service %}
+                            <span class="badge bg-success-subtle text-success rounded-pill ms-auto">
+                                Yes
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-auto">
+                                No
+                            </span>
+                        {% endif %}
+
+                    </div>
+                    <!-- Location Scope -->
+                    <div class="delivery-chip mb-3">
+
+                        <iconify-icon icon="solar:map-point-broken"
+                            style="font-size:22px;color:#2563eb;flex-shrink:0;">
+                        </iconify-icon>
+
+                        <div>
+                            <div class="chip-title">Location Scope</div>
+                            <div class="chip-sub">
+                                {{ service.get_location_scope_display|default:"Not specified" }}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Multiple Service Locations -->
+                    <div class="delivery-chip mb-3">
+
+                        <iconify-icon icon="solar:map-broken"
+                            style="font-size:22px;color:#16a34a;flex-shrink:0;">
+                        </iconify-icon>
+
+                        <div class="flex-grow-1">
+
+                            <div class="chip-title mb-2">Service Locations</div>
+
+                            {% if service.service_locations.exists %}
+
+                                <div class="d-flex flex-wrap gap-2">
+
+                                    {% for location in service.service_locations.all %}
+
+                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
+                                            <i class="bx bx-map-pin me-1"></i>
+                                            {{ location.location_name }}
+                                        </span>
+
+                                    {% endfor %}
+
+                                </div>
+
+                            {% else %}
+
+                                <div class="chip-sub">
+                                    No locations added
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <!-- Common Radius -->
+                    <div class="delivery-chip">
+
+                        <iconify-icon icon="solar:radar-broken"
+                            style="font-size:22px;color:#d97706;flex-shrink:0;">
+                        </iconify-icon>
+
+                        <div>
+                            <div class="chip-title">Service Radius</div>
+
+                            <div class="chip-sub">
+                                {% if service.service_radius %}
+                                    {{ service.service_radius }} KM
+                                {% else %}
+                                    Not specified
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+<!-- <div class="detail-card">
+      <div class="detail-card-header">
+        <div class="icon-wrap" style="background:#fff0f0;">
+          <iconify-icon icon="solar:home-broken" style="font-size:16px;color:#ef4444;"></iconify-icon>
+        </div>
+        <div>
+          <h5>Delivery</h5>
+          <p>How service is provided</p>
+        </div>
+      </div>
+      <div class="detail-card-body d-flex flex-column gap-2">
+        <div class="delivery-chip">
+          {% if service.location_type == 'vendor_shop' %}
+            <iconify-icon icon="solar:shop-broken" style="font-size:22px;color:#2563eb;flex-shrink:0;"></iconify-icon>
+            <div>
+              <div class="chip-title">Vendor's Shop</div>
+              <div class="chip-sub">Customer visits the mall</div>
+            </div>
+          {% elif service.location_type == 'customer_home' %}
+            <iconify-icon icon="solar:home-2-broken" style="font-size:22px;color:#16a34a;flex-shrink:0;"></iconify-icon>
+            <div>
+              <div class="chip-title">Home Service</div>
+              <div class="chip-sub">Vendor visits customer</div>
+            </div>
+          {% else %}
+            <iconify-icon icon="solar:laptop-broken" style="font-size:22px;color:#0891b2;flex-shrink:0;"></iconify-icon>
+            <div>
+              <div class="chip-title">Online / Virtual</div>
+              <div class="chip-sub">Video call session</div>
+            </div>
+          {% endif %}
+        </div>
+        <div class="delivery-chip">
+          {% if service.is_home_service %}
+            <iconify-icon icon="solar:check-circle-broken" style="font-size:22px;color:#16a34a;flex-shrink:0;"></iconify-icon>
+            <div>
+              <div class="chip-title" >Home Service On</div>
+              <div class="chip-sub">Can book at customer location</div>
+            </div>
+          {% else %}
+            <iconify-icon icon="solar:close-circle-broken" style="font-size:22px;color:#9ca3af;flex-shrink:0;"></iconify-icon>
+            <div>
+              <div class="chip-title" style="color:#6b7280;">No Home Service</div>
+              <div class="chip-sub">In-store / online only</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div> -->
+
+    <!-- Service Info -->
+    <div class="detail-card">
+      <div class="detail-card-header">
+        <div class="icon-wrap" style="background:#f5f3ff;">
+          <iconify-icon icon="solar:info-circle-broken" style="font-size:16px;color:#7c3aed;"></iconify-icon>
+        </div>
+        <div>
+          <h5>Service Info</h5>
+          <p>IDs and timestamps</p>
+        </div>
+      </div>
+      <div class="detail-card-body" style="padding-top:4px;padding-bottom:4px;">
+        <table class="meta-table w-100">
+          <tr>
+            <td class="mk">Service ID</td>
+            <td class="mv"><code style="background:#f1f3f8;padding:2px 7px;border-radius:5px;font-size:11px;">{{ service.service_id }}</code></td>
+          </tr>
+          <tr>
+            <td class="mk">Slug</td>
+            <td class="mv"><code style="background:#f1f3f8;padding:2px 7px;border-radius:5px;font-size:11px;">{{ service.slug }}</code></td>
+          </tr>
+          <tr>
+            <td class="mk">Created</td>
+            <td class="mv">{{ service.created_at|date:"d M Y" }}</td>
+          </tr>
+          <tr>
+            <td class="mk">Updated</td>
+            <td class="mv">{{ service.updated_at|date:"d M Y, H:i" }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ── Delete Modal ───────────────────────────────── -->
+<div class="modal fade" id="deleteServiceModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content" style="border-radius:14px;border:none;box-shadow:0 8px 32px rgba(0,0,0,0.12);">
+      <form method="POST" id="deleteServiceForm">
+        {% csrf_token %}
+        <div class="modal-body text-center py-4 px-4">
+          <div style="width:52px;height:52px;background:#fff0f0;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+            <iconify-icon icon="solar:trash-bin-minimalistic-2-broken" style="font-size:24px;color:#ef4444;"></iconify-icon>
+          </div>
+          <h5 style="font-size:15px;font-weight:700;margin-bottom:6px;">Delete Service?</h5>
+          <p style="font-size:13px;color:#8a8fa3;margin:0;">
+            Deleting <strong id="deleteServiceName" style="color:#1a1a2e;"></strong> cannot be undone.
+          </p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0 pb-4 gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-sm btn-danger px-4">Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openDeleteModal(id, name) {
+    document.getElementById('deleteServiceForm').action = `/vendor/services/${id}/delete/`;
+    document.getElementById('deleteServiceName').textContent = `"${name}"`;
+    new bootstrap.Modal(document.getElementById('deleteServiceModal')).show();
+  }
+</script>
+
+{% endblock %}

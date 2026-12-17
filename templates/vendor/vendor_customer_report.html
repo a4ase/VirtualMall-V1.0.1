@@ -1,0 +1,288 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Customer Insights Report{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row">
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-2">Total Customers</h4>
+            <p class="text-muted fw-medium fs-22 mb-0">{{ total_customers }}</p>
+            <span class="badge bg-success-subtle text-success mt-1">
+              <iconify-icon icon="solar:trending-up-broken"></iconify-icon>
+              {{ growth_percent }}% this month
+            </span>
+          </div>
+          <div class="avatar-md bg-primary bg-opacity-10 rounded">
+            <iconify-icon icon="solar:users-group-two-rounded-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-2">Avg. Spend</h4>
+            <p class="text-muted fw-medium fs-22 mb-0">₹{{ avg_clv }}</p>
+            <small class="text-muted">From all paid orders</small>
+          </div>
+          <div class="avatar-md bg-info bg-opacity-10 rounded">
+            <iconify-icon icon="solar:wallet-money-broken" class="fs-32 text-info avatar-title"></iconify-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-2">Repeated Customers</h4>
+            <p class="text-muted fw-medium fs-22 mb-0">{{ repeat_rate }}%</p>
+            <span class="badge bg-primary-subtle text-primary mt-1">
+              {{ repeat_customers }} ordered again
+            </span>
+          </div>
+          <div class="avatar-md bg-success bg-opacity-10 rounded">
+            <iconify-icon icon="solar:refresh-circle-broken" class="fs-32 text-success avatar-title"></iconify-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <h4 class="card-title mb-2">Left Without Buying</h4>
+            <p class="text-muted fw-medium fs-22 mb-0">{{ cart_abandonment }}</p>
+            <span class="badge bg-danger-subtle text-danger mt-1">
+              In the last 24 hours
+            </span>
+          </div>
+          <div class="avatar-md bg-danger bg-opacity-10 rounded">
+            <iconify-icon icon="solar:cart-cross-broken" class="fs-32 text-danger avatar-title"></iconify-icon>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<!-- Filter Card -->
+<div class="card mb-1">
+    <div class="card-body py-2">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4 col-xl-3">
+                <label class="form-label mb-1 small fw-semibold text-muted">Search Customer</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-end-0"><iconify-icon icon="solar:user-rounded-broken"></iconify-icon></span>
+                    <input type="text" name="customer" class="form-control form-control-sm border-start-0" placeholder="Name, Email or Phone..." value="{{ search_query }}">
+                </div>
+            </div>
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label mb-1 small fw-semibold text-muted">Segment</label>
+                <select name="segment" class="form-select form-select-sm">
+                    <option value="">All Customers</option>
+                    <option value="new" {% if selected_segment == 'new' %}selected{% endif %}>New (Last 30 Days)</option>
+                    <option value="loyal" {% if selected_segment == 'loyal' %}selected{% endif %}>Active</option>
+                    <option value="at_risk" {% if selected_segment == 'at_risk' %}selected{% endif %}>Inactive</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2 col-xl-2">
+                <label class="form-label mb-1 small fw-semibold text-muted">Location</label>
+                <select name="state" class="form-select form-select-sm">
+                    <option value="">All Locations</option>
+
+                    {% for state in all_states %}
+                        <option value="{{ state }}"
+                            {% if selected_state == state %}selected{% endif %}>
+                            {{ state }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 col-md-auto d-flex gap-2 ms-auto">
+                <button type="submit" class="btn btn-primary btn-sm px-3">
+                    <iconify-icon icon="solar:filter-broken" class="align-middle me-1"></iconify-icon> Apply
+                </button>
+                <a href="?" class="btn btn-outline-secondary btn-sm px-3">
+                    <iconify-icon icon="solar:restart-broken" class="align-middle me-1"></iconify-icon> Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+
+
+<!-- Customer Table -->
+<div class="row mt-1">
+    <div class="col-xl-12">
+        <div class="card">
+<div class="card-header d-flex justify-content-between align-items-center">
+    <h4 class="card-title">Product Report</h4>
+
+    <div class="dropdown">
+        <button class="btn btn-sm btn-outline-light dropdown-toggle"
+                type="button"
+                data-bs-toggle="dropdown"
+                aria-expanded="false">
+
+            <iconify-icon icon="solar:download-square-broken"
+                          class="align-middle me-2">
+            </iconify-icon>
+            Export
+        </button>
+
+        <div class="dropdown-menu dropdown-menu-end">
+            <button type="button"
+                    class="dropdown-item"
+                    onclick="
+                        const params = new URLSearchParams(window.location.search);
+                        params.set('export', 'excel');
+                        params.delete('page');
+
+                        window.location.href =
+                            window.location.pathname + '?' + params.toString();
+                    ">
+
+                <iconify-icon icon="solar:download-broken"
+                              class="align-middle me-2">
+                </iconify-icon>
+                Export Excel
+            </button>
+        </div>
+    </div>
+</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover">
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th>Customer Name</th>
+                                <th>Contact</th>
+                                <th>Last Order</th>
+                                <th>Total Orders</th>
+                                <th>Total Spent</th>
+                                {% comment %} <th>Points</th> {% endcomment %}
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if customers %}
+                                {% for item in customers %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-xs bg-primary-subtle text-primary rounded-circle me-2 d-flex align-items-center justify-content-center fw-bold">
+                                                {% with initials=item.customer.full_name|upper %}
+                                                    {{ initials|slice:":2" }}
+                                                {% endwith %}
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold text-dark">{{ item.customer.full_name }}</div>
+                                                <small class="text-muted text-uppercase fs-10">{{ item.segment_label }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {{ item.customer.email }}<br>
+                                        <small class="text-muted">{{ item.customer.phone }}</small>
+                                    </td>
+                                    <td>
+                                        {% if item.last_order %}
+                                            {{ item.last_order|date:"d M Y" }}
+                                        {% else %}
+                                            <span class="text-muted">Never</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ item.order_count }}</td>
+                                    <td><strong>₹{{ item.total_spent|default:"0" }}</strong></td>
+                                    <td>
+                                        <span class="badge bg-{{ item.status_badge }}-subtle text-{{ item.status_badge }}">
+                                            {{ item.status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                                <a href="{% url 'vendor_customer_detail' item.customer.id %}" ><iconify-icon icon="solar:eye-broken" class="me-2"></iconify-icon></a>           
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-4 text-muted">
+                                        <iconify-icon icon="solar:sad-square-broken" class="me-2" style="font-size: 24px;"></iconify-icon>
+                                        <br>No customers found matching your criteria
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer border-top d-flex justify-content-between align-items-center">
+                <span class="small text-muted">
+                    Showing <strong>{{ page_obj.paginator.count }}</strong> of <strong>{{ total_customers }}</strong> customers
+                </span>
+                
+                {% if page_obj.has_other_pages %}
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if search_query %}&customer={{ search_query }}{% endif %}{% if selected_segment %}&segment={{ selected_segment }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">
+                                <iconify-icon icon="solar:alt-arrow-left-broken"></iconify-icon>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&customer={{ search_query }}{% endif %}{% if selected_segment %}&segment={{ selected_segment }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">Previous</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active">
+                                <a class="page-link" href="#">{{ num }}</a>
+                            </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if search_query %}&customer={{ search_query }}{% endif %}{% if selected_segment %}&segment={{ selected_segment }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&customer={{ search_query }}{% endif %}{% if selected_segment %}&segment={{ selected_segment }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">Next</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search_query %}&customer={{ search_query }}{% endif %}{% if selected_segment %}&segment={{ selected_segment }}{% endif %}{% if selected_location %}&location={{ selected_location }}{% endif %}">
+                                <iconify-icon icon="solar:alt-arrow-right-broken"></iconify-icon>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

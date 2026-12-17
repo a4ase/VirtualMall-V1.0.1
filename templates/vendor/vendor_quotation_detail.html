@@ -1,0 +1,653 @@
+
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Quotation Details - {{ quotation.quotation_number }}{% endblock %}
+
+{% block content %}
+
+<head>
+    <link rel="stylesheet" href="{% static 'vendor/css/all/all.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/lucide.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/css/simplebar.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/css/waves.css' %}">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+
+<div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+
+    <div class="clearfix">
+        <h1 class="app-page-title">Quotation Details</h1>
+    </div>
+
+    <div class="clearfix d-flex gap-2">
+
+        <a href="{% url 'vendor_quotations' %}" class="btn btn-light btn-sm">
+            <i class="bx bx-arrow-back me-1"></i> Back
+        </a>
+
+        <a href="javascript:window.print();"
+           class="btn btn-sm btn-outline-secondary btn-shadow waves-effect">
+            <i class="fi fi-rr-print me-2"></i>Print
+        </a>
+
+        {% if quotation.status == 'pending' or quotation.status == 'processing' or quotation.status == 'payment' %}
+            <button type="button"
+                    class="btn btn-primary btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#updateStatusModal">
+                <i class="bx bx-edit fs-16"></i> Update
+            </button>
+        {% endif %}  
+        
+        {% if quotation.status == 'proceed' and quotation.payment_status == 'paid' and not quotation.order %}
+        <button type="button"
+                class="btn btn-success btn-sm"
+                data-bs-toggle="modal"
+                data-bs-target="#convertOrderModal">
+            <i class="bx bx-cart me-1"></i> Convert to Order
+        </button>
+        {% endif %}
+    </div>
+
+</div>
+
+  <div class="row">
+
+    <div class="col-lg-8">
+      <div class="row">
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+
+                    <!-- Quotation Header -->
+                    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+
+                        <div class="clearfix">
+
+                            <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+
+                                <h6 class="card-title mb-0">
+                                    Quotation
+                                    <span class="text-primary">#{{ quotation.quotation_number }}</span>
+                                </h6>
+
+                                <span class="badge badge-sm text-bg-info">
+                                    {{ quotation.get_status_display }}
+                                </span>
+
+                                <span class="badge badge-sm
+                                    {% if quotation.payment_status == 'paid' %}
+                                        text-bg-success
+                                    {% elif quotation.payment_status == 'failed' %}
+                                        text-bg-danger
+                                    {% else %}
+                                        text-bg-secondary
+                                    {% endif %}">
+                                    {{ quotation.get_payment_status_display }}
+                                </span>
+
+                            </div>
+
+                            <p class="mb-0 text-2xs text-muted">
+                                Quotation Created:
+                                <strong>{{ quotation.created_at|date:"M d, Y h:i A" }}</strong>
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <!-- Quotation Information -->
+                    <h6 class="mt-4 mb-3">Quotation Information</h6>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Quotation Number</label>
+                            <p class="mb-0">
+                                <strong>{{ quotation.quotation_number }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Quotation Date</label>
+                            <p class="mb-0">
+                                <strong>{{ quotation.created_at|date:"M d, Y h:i A" }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Quotation Status</label>
+                            <p class="mb-0">
+                                <strong>{{ quotation.get_status_display }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Payment Status</label>
+                            <p class="mb-0">
+                                <strong>{{ quotation.get_payment_status_display }}</strong>
+                            </p>
+                        </div>
+
+                    </div>
+
+                    {% if quotation.order %}
+                    <div class="alert alert-success mt-4 mb-0 auto-dismiss">
+                        <i class="fi fi-rr-check-circle me-2"></i>
+                        This quotation has been converted into an order.
+
+                        <strong>{{ quotation.order.order_number }}</strong>
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="card-title">Quotation Product</h6>
+
+                    <span class="badge text-bg-info">
+                        {{ quotation.get_status_display }}
+                    </span>
+                </div>
+
+                <div class="card-body p-2 pb-0">
+                    <div class="table-responsive">
+
+                        <table class="table table-hover table-row-rounded mb-0">
+
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="minw-300px">Product</th>
+                                    <th class="minw-80px text-center">Qty</th>
+                                    <th class="minw-120px text-end">Unit Price</th>
+                                    <th class="minw-120px text-end">Total Amount</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr>
+
+                                    <!-- Product -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+
+                                            <div class="bg-light p-1 rounded-2 d-flex align-items-center justify-content-center"
+                                                style="width: 50px; height: 50px; min-width: 50px;">
+
+                                                {% if quotation.product and quotation.product.cover_image %}
+                                                    <img src="{{ quotation.product.cover_image.url }}"
+                                                        alt="{{ quotation.product.name }}"
+                                                        class="w-100 h-100 rounded"
+                                                        style="object-fit: contain;">
+                                                {% else %}
+                                                    <span class="text-muted small">No Image</span>
+                                                {% endif %}
+
+                                            </div>
+
+                                            <div class="clearfix">
+                                                <h6 class="mb-1">
+                                                    {{ quotation.product.name|default:"Product Unavailable" }}
+                                                </h6>
+
+                                                {% if quotation.product %}
+                                                    <span class="text-muted text-2xs">
+                                                        SKU: {{ quotation.product.sku|default:"-" }}
+                                                    </span>
+                                                {% endif %}
+                                            </div>
+
+                                        </div>
+                                    </td>
+
+                                    <!-- Quantity -->
+                                    <td class="text-center">
+                                        {{ quotation.quantity }}
+                                    </td>
+
+                                    <!-- Unit Price -->
+                                    <td class="text-end">
+                                        ₹{{ quotation.unit_price|floatformat:2 }}
+                                    </td>
+
+                                    <!-- Total Amount -->
+                                    <td class="text-end fw-semibold">
+                                        ₹{{ quotation.total_amount|floatformat:2 }}
+                                    </td>
+
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Quotation Timeline</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="position-relative ms-4">
+
+                        <span class="position-absolute start-0 top-0 border border-light h-100"></span>
+
+                        <!-- Quotation Created -->
+                        <div class="position-relative ps-4 mb-5">
+
+                            <div class="position-absolute start-0 avatar avatar-xs rounded-circle translate-middle-x
+                                d-flex align-items-center justify-content-center bg-primary-subtle text-primary">
+
+                                <i class="bi bi-file-earmark-text-fill"></i>
+
+                            </div>
+
+                            <div class="ms-2">
+
+                                <p class="mb-1 text-2xs fw-semibold">
+                                    {{ quotation.created_at|date:"M d, Y h:i A" }}
+                                </p>
+
+                                <h6 class="mb-1 text-dark">
+                                    Quotation Created
+
+                                    <span class="badge badge-sm text-bg-primary">
+                                        Pending
+                                    </span>
+                                </h6>
+
+                                <p class="mb-0 text-2xs text-muted">
+                                    Quotation request received.
+                                </p>
+
+                            </div>
+                        </div>
+
+                        <!-- Current Status -->
+                        <div class="position-relative ps-4">
+
+                            <div class="position-absolute start-0 avatar avatar-xs rounded-circle translate-middle-x
+                                d-flex align-items-center justify-content-center bg-success-subtle text-success">
+
+                                <i class="bi bi-clock-history"></i>
+
+                            </div>
+
+                            <div class="ms-2">
+
+                                <p class="mb-1 text-2xs fw-semibold">
+                                    {{ quotation.updated_at|date:"M d, Y h:i A" }}
+                                </p>
+
+                                <h6 class="mb-1 text-dark">
+                                    Current Quotation Status
+
+                                    <span class="badge badge-sm text-bg-info">
+                                        {{ quotation.get_status_display }}
+                                    </span>
+                                </h6>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Payment Details</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Payment Status</label>
+                            <p class="mb-0">
+                                <strong>{{ quotation.get_payment_status_display }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Payment Method</label>
+                            <p class="mb-0">
+                                <strong>
+                                    {{ quotation.get_payment_method_display|default:"Not Available" }}
+                                </strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Transaction ID</label>
+                            <p class="mb-0">
+                                <strong>
+                                    {{ quotation.transaction_id|default:"Not Available" }}
+                                </strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Total Amount</label>
+                            <p class="mb-0">
+                                <strong class="text-primary">
+                                    ₹{{ quotation.total_amount|floatformat:2 }}
+                                </strong>
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="row">
+        <!-- Order Summary -->
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Quotation Summary</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush pb-0">
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Quantity</span>
+                            <span>{{ quotation.quantity }}</span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Unit Price</span>
+                            <span>₹{{ quotation.unit_price|floatformat:2 }}</span>
+                        </li>
+
+                    </ul>
+                </div>
+
+                <div class="card-footer border-0 pt-0 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Total Amount</span>
+                    <p class="mb-0 fw-semibold text-primary" style="font-size: 1.25rem;">
+                        ₹{{ quotation.total_amount|floatformat:2 }}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Payment Information</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Method</label>
+                        <p class="mb-0 fw-semibold">
+                            {{ quotation.get_payment_method_display|default:"Not specified" }}
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Status</label>
+                        <p class="mb-0">
+                            <span class="badge
+                                {% if quotation.payment_status == 'paid' %}text-bg-success
+                                {% elif quotation.payment_status == 'failed' %}text-bg-danger
+                                {% else %}text-bg-warning{% endif %}">
+                                {{ quotation.get_payment_status_display }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="text-muted text-2xs">Transaction ID</label>
+                        <p class="mb-0 text-break">
+                            {{ quotation.transaction_id|default:"Not available" }}
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Customer Details</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+
+                        <div class="avatar rounded-circle bg-light d-flex align-items-center justify-content-center"
+                            style="width: 50px; height: 50px; font-size: 20px;">
+
+                            {{ quotation.customer.full_name|slice:":1"|upper }}
+
+                        </div>
+
+                        <div>
+                            <h6 class="mb-0">
+                                {{ quotation.customer.full_name|default:"Customer Unavailable" }}
+                            </h6>
+
+                            <a href="mailto:{{ quotation.customer.email }}"
+                            class="text-body text-2xs">
+                                {{ quotation.customer.email|default:"Email not available" }}
+                            </a>
+                        </div>
+
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="mb-2">Contact Number</h6>
+                        <p class="mb-0 text-2xs">
+                            {{ quotation.customer.phone|default:"Not available" }}
+                        </p>
+                    </div>
+
+                    <h6 class="mt-4 mb-2">Customer Address</h6>
+
+                    <div class="bg-light p-3 rounded-2"
+                        style="font-size: 13px; line-height: 1.6;">
+
+                        <p class="mb-1">
+                            {{ quotation.customer.address|default:"Address not available" }}
+                        </p>
+
+                        <p class="mb-1">
+                            {{ quotation.customer.city }}
+                            {{ quotation.customer.state }}
+                            {{ quotation.customer.pincode }}
+                        </p>
+
+                        <p class="mb-0">
+                            {{ quotation.customer.landmark }}
+                        </p>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Vendor Information</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+
+                        <div class="avatar rounded-circle bg-info d-flex align-items-center justify-content-center text-white"
+                            style="width: 50px; height: 50px; font-size: 20px;">
+
+                            {{ vendor.name|slice:":1"|upper }}
+
+                        </div>
+
+                        <div>
+                            <h6 class="mb-0">{{ vendor.name }}</h6>
+
+                            <p class="text-2xs text-muted mb-0">
+                                Vendor Account #V-{{ vendor.id }}
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- update modal -->
+  <div class="modal fade" id="updateStatusModal" tabindex="-1"
+     aria-labelledby="updateStatusModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <form method="POST"
+                  action="{% url 'vendor_quotation_status_update' quotation.id %}">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="updateStatusModalLabel">
+                        Update Quotation Status
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label">Current Status</label>
+                        <input type="text"
+                               class="form-control"
+                               value="{{ quotation.get_status_display }}"
+                               readonly>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">New Status</label>
+
+                        <select name="status" class="form-select" required>
+
+                            <option value="">Select Status</option>
+
+                            {% if quotation.status == 'pending' %}
+                                <option value="processing">Processing</option>
+
+                            {% elif quotation.status == 'processing' %}
+                                <option value="payment">Payment</option>
+
+                            {% elif quotation.status == 'payment' %}
+                                <option value="failed">Failed</option>
+                                <option value="proceed">Proceed</option>
+                            {% endif %}
+
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Save Changes
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="convertOrderModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Convert Quotation to Order</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p>Are you sure you want to convert this quotation into an order?</p>
+                <p class="mb-0">
+                    <strong>Quotation:</strong> {{ quotation.quotation_number }}<br>
+                    <strong>Product:</strong> {{ quotation.product.name }}<br>
+                    <strong>Total:</strong> ₹{{ quotation.total_amount }}
+                </p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form method="POST"
+                      action="{% url 'vendor_quotation_convert_to_order' quotation.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        Confirm & Convert
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+{%  endblock %}

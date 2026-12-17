@@ -1,0 +1,466 @@
+
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Account Statement - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold">Account Statement</h4>
+            <h6>View Your Statement</h6>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card">
+    <div class="card-body">
+        <div class="row row-gap-2 align-items-end">
+
+            <!-- Date Filter -->
+            <div class="col-md-3">
+                <label class="form-label">Choose Your Date</label>
+
+                <div class="input-groupicon calender-input balance-sheet-date">
+                    <i data-feather="calendar" class="info-img"></i>
+
+                    <input
+                        type="text"
+                        id="statement-date-range"
+                        class="form-control w-100"
+                        placeholder="Select Date Range"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <!-- Account Filter -->
+            <div class="col-md-3">
+                <label class="form-label">Account</label>
+
+                <select id="statement-account" class="form-select">
+                    <option value="">All Accounts</option>
+
+                    {% for account in bank_accounts %}
+                        <option value="{{ account.id }}">
+                            {{ account.account_holder_name }} - {{ account.account_number }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <!-- Reset Button -->
+            <div class="col-md-2">
+                <button
+                    type="button"
+                    id="reset-statement-filter"
+                    class="btn btn-secondary"
+                >
+                    <i class="ti ti-refresh me-1"></i>
+                    Reset
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Account Statement Table -->
+<div class="card">
+
+    <div class="card-header">
+        <h4>
+            Statement of Account :
+            <span class="badge bg-soft-primary">
+                HBSC - 3298784309485
+            </span>
+        </h4>
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="table" id="account-statement-table">
+
+            <thead class="thead-light">
+                <tr>
+                    <th>Reference Number</th>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Transaction Type</th>
+                    <th>Balance</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr>
+                    <td class="p-3">#AS842</td>
+                    <td class="p-3">24 Dec 2024</td>
+                    <td class="p-3">Sale</td>
+                    <td class="p-3">Sale of goods</td>
+                    <td class="p-3">+$200</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-success fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Credit
+                        </span>
+                    </td>
+                    <td class="p-3">$4365</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS821</td>
+                    <td class="p-3">10 Dec 2024</td>
+                    <td class="p-3">Refund</td>
+                    <td class="p-3">Refund Issued</td>
+                    <td class="p-3">-$50</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$4444</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS847</td>
+                    <td class="p-3">27 Nov 2024</td>
+                    <td class="p-3">Purchase</td>
+                    <td class="p-3">Inventory restocking</td>
+                    <td class="p-3">-$800</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$65145</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS874</td>
+                    <td class="p-3">18 Nov 2024</td>
+                    <td class="p-3">Sale</td>
+                    <td class="p-3">Sale of goods</td>
+                    <td class="p-3">+$100</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-success fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Credit
+                        </span>
+                    </td>
+                    <td class="p-3">$1848</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS887</td>
+                    <td class="p-3">06 Nov 2024</td>
+                    <td class="p-3">Purchase</td>
+                    <td class="p-3">Inventory restocking</td>
+                    <td class="p-3">-$700</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$986</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS856</td>
+                    <td class="p-3">25 Oct 2024</td>
+                    <td class="p-3">Utility Payment</td>
+                    <td class="p-3">Electricity Bill</td>
+                    <td class="p-3">-$1000</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$15547</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS822</td>
+                    <td class="p-3">14 Oct 2024</td>
+                    <td class="p-3">Equipment Purchase</td>
+                    <td class="p-3">New POS terminal purchased</td>
+                    <td class="p-3">-$1200</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$141645</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS844</td>
+                    <td class="p-3">03 Oct 2024</td>
+                    <td class="p-3">Refund</td>
+                    <td class="p-3">Refund Issued</td>
+                    <td class="p-3">-$750</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">$4356</td>
+                </tr>
+
+                <tr>
+                    <td class="p-3">#AS832</td>
+                    <td class="p-3">20 Sep 2024</td>
+                    <td class="p-3">Withdraw</td>
+                    <td class="p-3">Withdraw by accountant</td>
+                    <td class="p-3">-$450</td>
+                    <td class="p-3">
+                        <span class="d-inline-flex align-items-center p-1 pe-2 rounded-1 text-white bg-danger fs-10">
+                            <i class="ti ti-point-filled me-1 fs-11"></i>Debit
+                        </span>
+                    </td>
+                    <td class="p-3">614389</td>
+                </tr>
+
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <td class="bg-light fw-bold p-3 fs-16" colspan="6">
+                        Total
+                    </td>
+
+                    <td class="bg-light fw-bold p-3 fs-16" id="statement-total">
+                        $33268.53
+                    </td>
+                </tr>
+            </tfoot>
+
+        </table>
+
+        <div id="no-transactions" class="text-center py-4" style="display:none;">
+            <p class="mb-0">No transactions found for the selected date range.</p>
+        </div>
+
+    </div>
+</div>
+
+<!-- Footer -->
+<!-- <div class="footer d-sm-flex align-items-center justify-content-between border-top bg-white p-3">
+    <p class="mb-0 text-gray-9">
+        2014 - 2026 &copy; DreamsPOS. All Right Reserved
+    </p>
+
+    <p>
+        Designed &amp; Developed by
+        <a href="javascript:void(0);" class="text-primary">Dreams</a>
+    </p>
+</div> -->
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+
+<script src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+
+<link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css"
+>
+
+<script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+
+<script>
+$(document).ready(function () {
+
+    const dateInput = $('#statement-date-range');
+    const accountInput = $('#statement-account');
+    const tableRows = $('#account-statement-table tbody tr');
+
+    // Default date range
+    const startDate = moment('20-09-2024', 'DD-MM-YYYY').startOf('day');
+    const endDate = moment('24-12-2024', 'DD-MM-YYYY').endOf('day');
+
+    // Date Range Picker
+    dateInput.daterangepicker({
+
+        startDate: startDate,
+        endDate: endDate,
+
+        autoUpdateInput: true,
+
+        ranges: {
+            'Today': [
+                moment().startOf('day'),
+                moment().endOf('day')
+            ],
+
+            'Yesterday': [
+                moment().subtract(1, 'days').startOf('day'),
+                moment().subtract(1, 'days').endOf('day')
+            ],
+
+            'Last 7 Days': [
+                moment().subtract(6, 'days').startOf('day'),
+                moment().endOf('day')
+            ],
+
+            'Last 30 Days': [
+                moment().subtract(29, 'days').startOf('day'),
+                moment().endOf('day')
+            ],
+
+            'This Month': [
+                moment().startOf('month'),
+                moment().endOf('month')
+            ],
+
+            'Last Month': [
+                moment().subtract(1, 'month').startOf('month'),
+                moment().subtract(1, 'month').endOf('month')
+            ]
+        },
+
+        locale: {
+            format: 'MM/DD/YYYY',
+            separator: ' - ',
+            applyLabel: 'Apply',
+            cancelLabel: 'Cancel',
+            customRangeLabel: 'Custom Range',
+            firstDay: 1
+        }
+
+    });
+
+
+    // Main Filter Function
+    function filterStatementTable() {
+
+        const picker = dateInput.data('daterangepicker');
+
+        const selectedStart = picker.startDate.clone().startOf('day');
+        const selectedEnd = picker.endDate.clone().endOf('day');
+
+        const selectedAccount = accountInput.val();
+
+        let visibleCount = 0;
+        let totalAmount = 0;
+
+        tableRows.each(function () {
+
+            const row = $(this);
+
+            // Date
+            const dateText = row.find('td:eq(1)').text().trim();
+
+            const rowDate = moment(
+                dateText,
+                ['DD MMM YYYY', 'D MMM YYYY'],
+                true
+            );
+
+            const matchDate = rowDate.isValid() &&
+                rowDate.isBetween(
+                    selectedStart,
+                    selectedEnd,
+                    null,
+                    '[]'
+                );
+
+            // Account
+            const rowAccount = row.attr('data-account-id');
+
+            const matchAccount = !selectedAccount ||
+                String(rowAccount) === String(selectedAccount);
+
+            if (matchDate && matchAccount) {
+
+                row.show();
+                visibleCount++;
+
+                const amountText = row.find('td:eq(4)').text().trim();
+
+                const amount = parseFloat(
+                    amountText.replace(/[^0-9.-]/g, '')
+                );
+
+                if (!isNaN(amount)) {
+                    totalAmount += amount;
+                }
+
+            } else {
+
+                row.hide();
+
+            }
+
+        });
+
+
+        // Update Total
+        $('#statement-total').text(
+            '$' + totalAmount.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })
+        );
+
+        // No Transactions Message
+        $('#no-transactions').toggle(visibleCount === 0);
+
+    }
+
+
+    // Account selection - Automatic filtering
+    accountInput.on('change', function () {
+        filterStatementTable();
+    });
+
+
+    // Date selection - Automatic filtering
+    dateInput.on('apply.daterangepicker', function () {
+        filterStatementTable();
+    });
+
+
+    // Reset Button
+    $('#reset-statement-filter').on('click', function () {
+
+        // Reset account
+        accountInput.val('');
+
+        // Reset date range to existing transaction dates
+        const picker = dateInput.data('daterangepicker');
+
+        const resetStart = moment('20-09-2024', 'DD-MM-YYYY').startOf('day');
+        const resetEnd = moment('24-12-2024', 'DD-MM-YYYY').endOf('day');
+
+        picker.setStartDate(resetStart);
+        picker.setEndDate(resetEnd);
+
+        dateInput.val(
+            resetStart.format('MM/DD/YYYY') +
+            ' - ' +
+            resetEnd.format('MM/DD/YYYY')
+        );
+
+        // Show all matching records
+        filterStatementTable();
+
+    });
+
+
+    // Initial load
+    filterStatementTable();
+
+});
+</script>
+
+{% endblock %}

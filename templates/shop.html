@@ -1,0 +1,743 @@
+{% extends 'base.html' %}
+{% load static %}
+    {% block content %}
+
+    <!-- rts navigation bar area start -->
+    <div class="rts-navigation-area-breadcrumb">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="navigator-breadcrumb-wrapper">
+                        <a href="{% url 'index' %}">Home</a>
+                        <i class="fa-regular fa-chevron-right"></i>
+                        <a class="current" href="{% url 'shop' %}">Shop</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts navigation bar area end -->
+    <div class="section-seperator">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+    <!-- RTS CATEGORY AREA START -->
+    <div class="rts-caregory-area-one">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="category-area-main-wrapper-one">
+                        <div class="swiper mySwiper-category-1 swiper-data"
+                            data-swiper='{"spaceBetween":12,"slidesPerView":10,"loop":true,"speed":1000,"breakpoints":{"0":{"slidesPerView":2,"spaceBetween":12},"320":{"slidesPerView":2},"480":{"slidesPerView":3},"640":{"slidesPerView":4},"840":{"slidesPerView":5},"1140":{"slidesPerView":10,"spaceBetween":12}}}'>
+                            <div class="swiper-wrapper">
+                                    <!-- All Products -->
+                            <div class="swiper-slide">
+                                <a href="{% url 'shop' %}" class="single-category-one">
+                                    <img src="{% static 'landing/images/all_products.png' %}" alt="{{ category.name }}">
+                                    <p>All Products</p>
+                                </a>
+                            </div>
+                            {% for category in product_categories %}
+                                <div class="swiper-slide">
+                                    <a href="?category={{ category.id }}"
+                                    class="single-category-one">
+
+                                        {% if category.image %}
+                                            <img src="{{ category.image.url }}" alt="{{ category.name }}" decoding="async">
+                                        {% endif %}
+
+                                        <p>{{ category.name }}</p>
+
+                                    </a>
+                                </div>
+                            {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- RTS CATEGORY AREA END -->
+    <!-- shop[ grid sidebar wrapper -->
+     <!-- SHOP TEMPLATE TEST 789 -->
+    <div class="shop-grid-sidebar-area rts-section-gap">
+        <div class="container">
+            <div class="row g-0">
+                <div class="col-xl-12 col-lg-12">
+                    <div class="filter-select-area">
+                        <div class="top-filter">
+                            <!-- <span>Showing 1–20 of 57 results</span> -->
+                            <!-- <div class="right-end">
+                                <span>Sort: Short By Latest</span>
+                                <div class="button-tab-area">
+                                    <ul class="nav nav-tabs" id="myTab" role="tablist">
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link single-button active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home-tab-pane" type="button" role="tab" aria-controls="home-tab-pane" aria-selected="true">
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <rect x="0.5" y="0.5" width="6" height="6" rx="1.5" stroke="#2C3B28" />
+                                                    <rect x="0.5" y="9.5" width="6" height="6" rx="1.5" stroke="#2C3B28" />
+                                                    <rect x="9.5" y="0.5" width="6" height="6" rx="1.5" stroke="#2C3B28" />
+                                                    <rect x="9.5" y="9.5" width="6" height="6" rx="1.5" stroke="#2C3B28" />
+                                                </svg>
+                                            </button>
+                                        </li>
+                                        <li class="nav-item" role="presentation">
+                                            <button class="nav-link single-button" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-tab-pane" type="button" role="tab" aria-controls="profile-tab-pane" aria-selected="false">
+                                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <rect x="0.5" y="0.5" width="6" height="6" rx="1.5" stroke="#2C3C28" />
+                                                    <rect x="0.5" y="9.5" width="6" height="6" rx="1.5" stroke="#2C3C28" />
+                                                    <rect x="9" y="3" width="7" height="1" fill="#2C3C28" />
+                                                    <rect x="9" y="12" width="7" height="1" fill="#2C3C28" />
+                                                </svg>
+                                            </button>
+                                        </li>
+                                    </ul>
+
+                                </div>
+                            </div> -->
+                        </div>
+                        <!-- Product Filter  -->
+                        <form method="GET" action="{% url 'shop' %}">
+                            <div class="nice-select-area-wrapper-and-button">
+
+                                <div class="nice-select-wrapper-1">
+
+                                    <!-- Category Filter -->
+                                    <div class="single-select">
+                                        <select name="category">
+                                            <option value="">All Categories</option>
+                                            {% for category in product_categories %}
+                                                <option value="{{ category.id }}"
+                                                    {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
+                                                    {{ category.name }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <!-- Brand Filter -->
+                                    <div class="single-select">
+                                        <select name="brand">
+                                            <option value="">All Brands</option>
+                                            {% for brand in brands %}
+                                                <option value="{{ brand }}"
+                                                    {% if request.GET.brand == brand %}selected{% endif %}>
+                                                    {{ brand }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <!-- Price Filter -->
+                                    <div class="single-select">
+                                        <select name="price">
+                                            <option value="">All Prices</option>
+                                            <option value="0-500" {% if request.GET.price == '0-500' %}selected{% endif %}>Under ₹500</option>
+                                            <option value="500-1000" {% if request.GET.price == '500-1000' %}selected{% endif %}>₹500 - ₹1000</option>
+                                            <option value="1000-5000" {% if request.GET.price == '1000-5000' %}selected{% endif %}>₹1000 - ₹5000</option>
+                                            <option value="5000-10000" {% if request.GET.price == '5000-10000' %}selected{% endif %}>₹5000 - ₹10000</option>
+                                            <option value="10000+" {% if request.GET.price == '10000+' %}selected{% endif %}>Above ₹10000</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Discount Filter -->
+                                    <div class="single-select">
+                                        <select name="discount">
+                                            <option value="">All Products</option>
+                                            <option value="discounted" {% if request.GET.discount == 'discounted' %}selected{% endif %}>
+                                                Discounted Products
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                </div>
+
+                                <div class="button-area">
+                                    <button type="submit" class="rts-btn">Filter</button>
+                                    <button class="rts-btn"><a href="{% url 'shop' %}" >Reset Filter</a></button>
+                                </div>
+
+                            </div>
+                        </form>
+                    </div>
+                    <div class="tab-content" id="myTabContent">
+                        <div class="product-area-wrapper-shopgrid-list mt--20 tab-pane fade show active" id="home-tab-pane" role="tabpanel" aria-labelledby="home-tab" tabindex="0">
+                            <div class="row g-4">
+
+                                {% for product in products %}
+                                <div class="col-lg-20 col-lg-4 col-md-6 col-sm-12 col-12">
+                                    <div class="single-shopping-card-one">
+
+                                        <!-- Image and action area start -->
+                                        <div class="image-and-action-area-wrapper">
+
+                                            <a href="{% url 'product_detail' product.slug %}"
+                                            class="thumbnail-preview">
+
+                                                {% if product.discounts > 0 %}
+                                                <div class="badge">
+                                                    <span>
+                                                        {{ product.discounts }}% <br>
+                                                        Off
+                                                    </span>
+                                                    <i class="fa-solid fa-bookmark"></i>
+                                                </div>
+                                                {% endif %}
+
+                                                {% if product.cover_image %}
+                                                    <img src="{{ product.cover_image.url }}"
+                                                        alt="{{ product.name }}"
+                                                        loading="lazy"
+                                                        decoding="async">
+                                                {% else %}
+                                                    <img src=""
+                                                        alt="{{ product.name }}"
+                                                        loading="lazy"
+                                                        decoding="async">
+                                                {% endif %}
+
+                                            </a>
+
+                                            <div class="action-share-option">
+
+                                            <div class="single-action openuptip message-show-action wishlist-btn"
+                                                data-item-type="product"
+                                                data-item-id="{{ product.id }}"
+                                                data-flow="up"
+                                                title="Add To Wishlist">
+
+                                                <i class="fa-light fa-heart"></i>
+
+                                            </div>
+
+                                                <a href="{% url 'add_to_compare' product.pk %}"
+                                                class="single-action openuptip"
+                                                data-flow="up"
+                                                title="Compare">
+                                                    <i class="fa-solid fa-arrows-retweet"></i>
+                                                </a>
+
+                                                <div class="single-action openuptip cta-quickview product-details-popup-btn"
+                                                    data-product-id="{{ product.product_id }}"
+                                                    data-flow="up"
+                                                    title="Quick View">
+                                                    <i class="fa-regular fa-eye"></i>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                        <!-- Image and action area end -->
+
+
+                                        <!-- Product body content start -->
+                                        <div class="body-content">
+
+                                            <a href="{% url 'product_detail' product.slug %}">
+                                                <h4 class="title">
+                                                    {{ product.name }}
+                                                </h4>
+                                            </a>
+
+                                            <span class="availability">
+                                                {% if product.unit %}
+                                                    {{ product.unit }}
+                                                {% else %}
+                                                    {{ product.stock }} Available
+                                                {% endif %}
+                                            </span>
+
+                                            <div class="price-area">
+
+                                                <span class="current">
+                                                    ₹{{ product.price }}
+                                                </span>
+
+                                                {% if product.compare_price and product.compare_price > product.price %}
+                                                <div class="previous">
+                                                    ₹{{ product.compare_price }}
+                                                </div>
+                                                {% endif %}
+
+                                            </div>
+
+                                            <div class="cart-counter-action">
+
+                                                <div class="quantity-edit">
+
+                                                    <input type="text"
+                                                        class="input"
+                                                        value="{{ product.min_order_quantity }}"
+                                                        readonly>
+
+                                                    <div class="button-wrapper-action">
+
+                                                        <button class="button">
+                                                            <i class="fa-regular fa-chevron-down"></i>
+                                                        </button>
+
+                                                        <button class="button plus">
+                                                            +<i class="fa-regular fa-chevron-up"></i>
+                                                        </button>
+
+                                                    </div>
+                                                </div>
+
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-product-id="{{ product.id }}">
+
+    <div class="btn-text">Add</div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+</a>
+
+                                            </div>
+
+                                        <!-- Product body content end -->
+                                    </div>
+                                        <!-- Product quick view modal -->
+                                        <!-- <div class="product-details-popup-wrapper" data-product-id="{{ product.product_id }}">
+                                            <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+                                                <div class="product-details-popup">
+
+                                                    <button class="product-details-close-btn">
+                                                        <i class="fal fa-times"></i>
+                                                    </button>
+
+                                                    <div class="details-product-area">
+
+                                                        <div class="product-thumb-area">
+                                                            <div class="cursor"></div>
+
+                                                            <div class="thumb-wrapper one filterd-items figure">
+                                                                <div class="product-thumb zoom"
+                                                                    onmousemove="zoom(event)"
+                                                                    {% if product.cover_image %}
+                                                                    style="background-image: url('{{ product.cover_image.url }}')"
+                                                                    {% endif %}>
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% else %}
+                                                                        <img src="{% static 'landing/images/product-details.jpg' %}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="thumb-wrapper two filterd-items hide">
+                                                                <div class="product-thumb zoom"
+                                                                    {% if product.cover_image %}
+                                                                    style="background-image: url('{{ product.cover_image.url }}')"
+                                                                    {% endif %}>
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% else %}
+                                                                        <img src="{% static 'landing/images/product-details.jpg' %}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="thumb-wrapper three filterd-items hide">
+                                                                <div class="product-thumb zoom"
+                                                                    {% if product.cover_image %}
+                                                                    style="background-image: url('{{ product.cover_image.url }}')"
+                                                                    {% endif %}>
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% else %}
+                                                                        <img src="{% static 'landing/images/product-details.jpg' %}"
+                                                                            alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+                                                            </div>
+
+                                                            <div class="product-thumb-filter-group">
+
+                                                                <div class="thumb-filter filter-btn active" data-show=".one">
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}" alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+
+                                                                <div class="thumb-filter filter-btn" data-show=".two">
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}" alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+
+                                                                <div class="thumb-filter filter-btn" data-show=".three">
+                                                                    {% if product.cover_image %}
+                                                                        <img src="{{ product.cover_image.url }}" alt="{{ product.name }}">
+                                                                    {% endif %}
+                                                                </div>
+
+                                                            </div>
+                                                        </div>
+                                                        <div class="contents">
+
+                                                            <div class="product-status">
+
+                                                                <span class="product-catagory">
+                                                                    {{ product.category.name|default:"Uncategorized" }}
+                                                                </span>
+                                                            </div>
+
+                                                            <h2 class="product-title">
+                                                                {{ product.name }}
+
+                                                                {% if product.stock > 0 %}
+                                                                    <span class="stock">In Stock</span>
+                                                                {% else %}
+                                                                    <span class="stock">Out of Stock</span>
+                                                                {% endif %}
+                                                            </h2>
+
+                                                            <span class="product-price">
+
+                                                                {% if product.compare_price and product.compare_price > product.price %}
+                                                                    <span class="old-price">
+                                                                        ₹{{ product.compare_price }}
+                                                                    </span>
+                                                                {% endif %}
+
+                                                                ₹{{ product.price }}
+
+                                                            </span>
+
+                                                            <p>
+                                                                {% if product.short_description %}
+                                                                    {{ product.short_description }}
+                                                                {% else %}
+                                                                    {{ product.description|default:"No description available." }}
+                                                                {% endif %}
+                                                            </p>
+                                                            <div class="product-bottom-action">
+
+                                                                <div class="cart-edit">
+                                                                    <div class="quantity-edit action-item">
+
+                                                                        <button class="button">
+                                                                            <i class="fal fa-minus minus"></i>
+                                                                        </button>
+
+                                                                        <input type="text"
+                                                                            class="input"
+                                                                            value="{{ product.min_order_quantity|stringformat:'02d' }}"
+                                                                            readonly>
+
+                                                                        <button class="button plus">
+                                                                            +<i class="fal fa-plus plus"></i>
+                                                                        </button>
+
+                                                                    </div>
+                                                                </div>
+
+                                                                <a href="#"
+                                                                class="rts-btn btn-primary radious-sm with-icon">
+
+                                                                    <div class="btn-text">
+                                                                        Add To Cart
+                                                                    </div>
+
+                                                                    <div class="arrow-icon">
+                                                                        <i class="fa-regular fa-cart-shopping"></i>
+                                                                    </div>
+
+                                                                    <div class="arrow-icon">
+                                                                        <i class="fa-regular fa-cart-shopping"></i>
+                                                                    </div>
+
+                                                                </a>
+
+                                                                <a href="javascript:void(0);"
+                                                                class="rts-btn btn-primary ml--20">
+                                                                    <i class="fa-light fa-heart"></i>
+                                                                </a>
+
+                                                            </div>
+                                                            <div class="product-uniques">
+
+                                                                <span class="sku product-unipue">
+                                                                    <span>SKU: </span>
+                                                                    {{ product.sku|default:"N/A" }}
+                                                                </span>
+
+                                                                <span class="catagorys product-unipue">
+                                                                    <span>Categories: </span>
+                                                                    {{ product.category.name|default:"N/A" }}
+                                                                    {% if product.subcategory %}
+                                                                        , {{ product.subcategory.name }}
+                                                                    {% endif %}
+                                                                </span>
+
+                                                                <span class="tags product-unipue">
+                                                                    <span>Tags: </span>
+                                                                    {{ product.tags|default:"N/A" }}
+                                                                </span>
+
+                                                            </div>
+                                                            <div class="share-social">
+
+                                                                <span>Share:</span>
+
+                                                                <a class="platform" href="https://facebook.com" target="_blank">
+                                                                    <i class="fab fa-facebook-f"></i>
+                                                                </a>
+
+                                                                <a class="platform" href="https://twitter.com" target="_blank">
+                                                                    <i class="fab fa-twitter"></i>
+                                                                </a>
+
+                                                                <a class="platform" href="https://behance.net" target="_blank">
+                                                                    <i class="fab fa-behance"></i>
+                                                                </a>
+
+                                                                <a class="platform" href="https://youtube.com" target="_blank">
+                                                                    <i class="fab fa-youtube"></i>
+                                                                </a>
+
+                                                                <a class="platform" href="https://linkedin.com" target="_blank">
+                                                                    <i class="fab fa-linkedin"></i>
+                                                                </a>
+
+                                                            </div>
+
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div> -->
+                                        </div>
+                                </div>
+
+
+                                {% empty %}
+
+                                <div class="col-12 text-center">
+                                    <p>No products available!</p>
+                                </div>
+
+                                {% endfor %}
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- shop[ grid sidebar wrapper end -->
+
+    <!-- Modal -->
+
+{% if show_compare_modal %}
+<div class="modal modal-compare-area-start fade show"
+     id="exampleModal"
+     style="display: block;"
+     tabindex="-1"
+     aria-labelledby="exampleModalLabel"
+     aria-modal="true"
+     role="dialog">
+{% else %}
+<div class="modal modal-compare-area-start fade"
+     id="exampleModal"
+     tabindex="-1"
+     aria-labelledby="exampleModalLabel"
+     aria-hidden="true">
+{% endif %}
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="exampleModalLabel">
+                    Products Compare
+                </h1>
+                <a href="{% url 'shop' %}"
+                class="btn-close"
+                aria-label="Close">
+                </a>
+            </div>
+
+            <div class="modal-body">
+
+                {% if compare_products %}
+
+                    <!-- Preview -->
+                    <div class="compare-main-wrapper-body">
+
+                        <div class="single-compare-elements name">
+                            Preview
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements">
+                            <div class="thumbnail-preview">
+                                {% if product.cover_image %}
+                                    <img src="{{ product.cover_image.url }}"
+                                         alt="{{ product.name }}">
+                                {% else %}
+                                    <img src="{% static 'landing/images/product-details.jpg' %}"
+                                         alt="{{ product.name }}">
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Product Name -->
+                    <div class="compare-main-wrapper-body productname spacifiq">
+
+                        <div class="single-compare-elements name">
+                            Name
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements">
+                            <p>{{ product.name }}</p>
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Price -->
+                    <div class="compare-main-wrapper-body productname">
+
+                        <div class="single-compare-elements name">
+                            Price
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements price">
+                            <p>₹{{ product.price }}</p>
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Description -->
+                    <div class="compare-main-wrapper-body productname">
+
+                        <div class="single-compare-elements name">
+                            Description
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements discription">
+                            <p>{{ product.description|default:"No description available." }}</p>
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Rating -->
+                    <div class="compare-main-wrapper-body productname">
+
+                        <div class="single-compare-elements name">
+                            Rating
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements">
+
+                            <div class="rating">
+                                <i class="fa-solid fa-star"></i>
+                                <span>Not available</span>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Stock Status -->
+                    <div class="compare-main-wrapper-body productname">
+
+                        <div class="single-compare-elements name">
+                            Stock Status
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements">
+
+                            {% if product.stock > 0 and product.status == 'active' %}
+                                <div class="instocks">
+                                    <span>In Stock</span>
+                                </div>
+                            {% else %}
+                                <div class="outstocks">
+                                    <span class="out-stock">Out Of Stock</span>
+                                </div>
+                            {% endif %}
+
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                    <!-- Buy Now -->
+                    <div class="compare-main-wrapper-body productname">
+
+                        <div class="single-compare-elements name">
+                            Buy Now
+                        </div>
+
+                        {% for product in compare_products %}
+                        <div class="single-compare-elements">
+
+                            <div class="cart-counter-action">
+                                <a href="{% url 'product_detail' product.slug %}"
+                                   class="rts-btn btn-primary radious-sm with-icon">
+
+                                    <div class="btn-text">
+                                        View Product
+                                    </div>
+
+                                    <div class="arrow-icon">
+                                        <i class="fa-regular fa-arrow-right"></i>
+                                    </div>
+
+                                    <div class="arrow-icon">
+                                        <i class="fa-regular fa-arrow-right"></i>
+                                    </div>
+
+                                </a>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="text-center py-4">
+                        <p>No products available for comparison.</p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+{% if show_compare_modal %}
+<div class="modal-backdrop fade show"></div>
+{% endif %}
+
+
+{% endblock %}

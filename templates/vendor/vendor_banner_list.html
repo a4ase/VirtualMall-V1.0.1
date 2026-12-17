@@ -1,0 +1,578 @@
+
+{% extends 'vendor/vendor_navbar.html' %}
+
+{% block page_title %}Banner List{% endblock %}
+
+{% block content %}
+
+    <!-- HEADER -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-1">My Banners</h4>
+            <p class="text-muted mb-0">Search, filter and manage your banner requests.</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'vendor_banner' %}" class="btn btn-light">
+                <i class="bx bx-arrow-back me-1"></i> Back
+            </a>
+
+            <a href="{% url 'vendor_banner_add' %}" class="btn btn-primary">
+                <i class="bx bx-plus me-1"></i> Add Banner
+            </a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            {% if 'banner' in message.tags %}
+                <div class="alert alert-success alert-dismissible fade show auto-dismiss" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    <!-- SEARCH & FILTERS -->
+    <div class="card border-0 shadow-sm mb-2">
+        <div class="card-body">
+
+            <form method="GET" id="bannerFilterForm">
+
+                <!-- SEARCH + FILTER BUTTON -->
+                <div class="row g-3 align-items-center">
+
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="bx bx-search"></i>
+                            </span>
+
+                            <input type="text"
+                                name="search"
+                                id="bannerSearch"
+                                class="form-control"
+                                placeholder="Search banner, product or service..."
+                                value="{{ search }}">
+                        </div>
+                    </div>
+
+                    <div class="col-md-2">
+                        <button type="button"
+                                class="btn btn-outline-primary w-100"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#bannerFilterOptions"
+                                aria-expanded="false">
+                            <i class="bx bx-filter-alt me-1"></i>
+                            Filters
+                        </button>
+                    </div>
+
+                    <div class="col-md-2">
+                        <select name="sort"
+                                class="form-select auto-filter">
+                            <option value="newest"
+                                {% if selected_sort == 'newest' %}selected{% endif %}>
+                                Newest First
+                            </option>
+
+                            <option value="oldest"
+                                {% if selected_sort == 'oldest' %}selected{% endif %}>
+                                Oldest First
+                            </option>
+
+                            <option value="start_date"
+                                {% if selected_sort == 'start_date' %}selected{% endif %}>
+                                Start Date
+                            </option>
+
+                            <option value="end_date"
+                                {% if selected_sort == 'end_date' %}selected{% endif %}>
+                                End Date
+                            </option>
+
+                            <option value="title"
+                                {% if selected_sort == 'title' %}selected{% endif %}>
+                                Title
+                            </option>
+                        </select>
+                    </div>
+
+                </div>
+
+
+                <!-- COLLAPSIBLE FILTER OPTIONS -->
+                <div class="collapse mt-3" id="bannerFilterOptions">
+
+                    <div class="border rounded-3 p-3">
+
+                        <div class="row g-3 align-items-end">
+
+                            <!-- STATUS -->
+                            <div class="col-md-3">
+                                <label class="form-label">Status</label>
+
+                                <select name="status"
+                                        class="form-select auto-filter">
+
+                                    <option value="">All Status</option>
+
+                                    <option value="pending"
+                                        {% if selected_status == 'pending' %}selected{% endif %}>
+                                        Pending
+                                    </option>
+
+                                    <option value="approved"
+                                        {% if selected_status == 'approved' %}selected{% endif %}>
+                                        Approved
+                                    </option>
+
+                                    <option value="rejected"
+                                        {% if selected_status == 'rejected' %}selected{% endif %}>
+                                        Rejected
+                                    </option>
+
+                                    <option value="expired"
+                                        {% if selected_status == 'expired' %}selected{% endif %}>
+                                        Expired
+                                    </option>
+
+                                </select>
+                            </div>
+
+
+                            <!-- BANNER TYPE -->
+                            <div class="col-md-3">
+                                <label class="form-label">Banner Type</label>
+
+                                <select name="banner_type"
+                                        class="form-select auto-filter">
+
+                                    <option value="">All Types</option>
+
+                                    <option value="normal"
+                                        {% if selected_banner_type == 'normal' %}selected{% endif %}>
+                                        Normal
+                                    </option>
+
+                                    <option value="priority"
+                                        {% if selected_banner_type == 'priority' %}selected{% endif %}>
+                                        Priority
+                                    </option>
+
+                                </select>
+                            </div>
+
+
+                            <!-- FROM DATE -->
+                            <div class="col-md-3">
+                                <label class="form-label">From Start Date</label>
+
+                                <input type="date"
+                                    name="from_date"
+                                    class="form-control auto-filter"
+                                    value="{{ from_date }}">
+                            </div>
+
+
+                            <!-- TO DATE -->
+                            <div class="col-md-3">
+                                <label class="form-label">To Start Date</label>
+
+                                <input type="date"
+                                    name="to_date"
+                                    class="form-control auto-filter"
+                                    value="{{ to_date }}">
+                            </div>
+
+                        </div>
+
+
+                        <!-- RESET -->
+                        {% if search or selected_status or selected_banner_type or from_date or to_date or selected_sort != 'newest' %}
+                            <div class="d-flex justify-content-end mt-3">
+
+                                <a href="{% url 'vendor_banner_list' %}"
+                                class="btn btn-sm btn-light">
+                                    <i class="bx bx-reset me-1"></i>
+                                    Reset Filters
+                                </a>
+
+                            </div>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- RESULT COUNT -->
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="mb-0">Banner Requests</h5>
+        <span class="text-muted small">
+            {{ total_count }} result(s) found
+        </span>
+    </div>
+
+
+    <!-- BANNER LIST -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            {% for banner in banners %}
+
+                <div class="border rounded p-2 mb-3">
+
+                    <div class="row align-items-center g-3">
+
+                        <!-- IMAGE -->
+                        <div class="col-xl-2 col-md-3 col-4">
+
+                            {% if banner.image %}
+                                <a href="{% url 'vendor_banner_detail' banner.id %}">
+                                    <img src="{{ banner.image.url }}"
+                                     alt="{{ banner.title }}"
+                                     class="img-fluid rounded"
+                                     style="width:100%; height:115px; object-fit:cover;">
+                                </a>
+                                
+                            {% else %}
+                                <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                     style="height:115px;">
+                                    <i class="bx bx-image fs-1 text-muted"></i>
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- DETAILS -->
+                        <div class="col-xl-3 col-md-5 col-8">
+
+                            <h6 class="mb-1">{{ banner.title }}</h6>
+
+                            <p class="text-muted small mb-2">
+                                {{ banner.description|truncatechars:85 }}
+                            </p>
+
+                            <div class="d-flex flex-wrap gap-2">
+
+                                {% if banner.banner_type == 'priority' %}
+                                    <span class="badge bg-primary-subtle text-primary">
+                                        Priority
+                                    </span>
+                                    <span class="badge bg-info-subtle text-info">
+                                        {{ banner.get_priority_display }}
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary">
+                                        Normal
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                            <div class="text-success fw-semibold small mt-2">
+                                {% if banner.offer_type == 'percentage' %}
+                                    {{ banner.offer_amount }}% OFF
+                                {% else %}
+                                    ₹{{ banner.offer_amount }} OFF
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+
+                        <!-- ITEMS -->
+                        <div class="col-xl-2 col-md-4 col-6">
+
+                            <small class="text-muted d-block mb-2">Selected Items</small>
+
+                            {% if banner.products.exists %}
+                                <span class="badge bg-light text-dark">
+                                    {{ banner.products.count }} Products
+                                </span>
+                            {% elif banner.services.exists %}
+                                <span class="badge bg-light text-dark">
+                                    {{ banner.services.first.name }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted small">No items</span>
+                            {% endif %}
+
+                            {% if banner.banner_type == 'priority' %}
+                                <small class="text-muted d-block mt-2">
+                                    Position : {{ banner.order_id|default:"-" }}
+                                </small>
+                            {% endif %}
+
+                        </div>
+
+
+                        <!-- STATUS -->
+                        <div class="col-xl-2 col-md-4 col-6">
+
+                            <small class="text-muted d-block mb-2">Status</small>
+
+                            {% if banner.display_status == 'Pending Approval' %}
+
+                                <span class="badge bg-warning-subtle text-warning">
+                                    Pending
+                                </span>
+
+                            {% elif banner.display_status == 'Rejected' %}
+
+                                <span class="badge bg-danger-subtle text-danger">
+                                    Rejected
+                                </span>
+
+                            {% elif banner.display_status == 'Expired' %}
+
+                                <span class="badge bg-danger-subtle text-danger">
+                                    Expired
+                                </span>
+
+                            {% elif banner.display_status == 'Scheduled' %}
+
+                                <span class="badge bg-info-subtle text-info">
+                                    Upcoming
+                                </span>
+
+                            {% elif banner.display_status == 'Payment Pending' %}
+
+                                <span class="badge bg-warning-subtle text-warning">
+                                    Payment Pending
+                                </span>
+
+                            {% elif banner.display_status == 'Active' %}
+
+                                <span class="badge bg-success-subtle text-success">
+                                    Active
+                                </span>
+
+                            {% endif %}
+
+                            {% if banner.banner_type == 'priority' %}
+                                <small class="text-muted d-block mt-2">
+                                    Payment:
+                                    {{ banner.get_payment_status_display }}
+                                </small>
+                            {% endif %}
+
+                        </div>
+                        <!-- DATES -->
+                        <div class="col-xl-3 col-md-4 col-12">
+
+                            <!-- HEADER -->
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <small class="text-muted fw-semibold">Display Period</small>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#deleteBannerModal{{ banner.id }}">
+                                    <i class="bx bx-trash"></i>
+                                </button>
+                            </div>
+
+                            <!-- START DATE -->
+                            <div class="small mb-2">
+                                <i class="bx bx-calendar text-muted me-1"></i>
+                                <span class="text-muted">Start:</span>
+                                {{ banner.start_date|date:"d M Y" }}
+                            </div>
+
+                            <!-- END DATE -->
+                            <div class="small mb-3">
+                                <i class="bx bx-calendar-check text-muted me-1"></i>
+                                <span class="text-muted">End:</span>
+                                {{ banner.end_date|date:"d M Y" }}
+                            </div>
+
+                            <!-- CREATED + RESUBMIT -->
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+
+                                <small class="text-muted">
+                                    Created: {{ banner.created_at|date:"d M Y" }}
+                                </small>
+
+                                {% if banner.display_status == 'Expired' %}
+                                    <a href="{% url 'vendor_banner_resubmit' banner.id %}"
+                                    class="btn btn-sm btn-outline-primary">
+                                        <i class="bx bx-refresh me-1"></i>
+                                        Resubmit
+                                    </a>
+                                {% endif %}
+
+                            </div>
+
+                        </div>      
+                    </div>
+                </div>
+                <!-- DELETE MODAL -->
+                <div class="modal fade"
+                    id="deleteBannerModal{{ banner.id }}"
+                    tabindex="-1"
+                    aria-hidden="true">
+
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+
+                            <div class="modal-header">
+                                <h5 class="modal-title">Delete Banner</h5>
+                                <button type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal"></button>
+                            </div>
+
+                            <div class="modal-body">
+                                Are you sure you want to delete
+                                <strong>{{ banner.title }}</strong>?
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button"
+                                        class="btn btn-light"
+                                        data-bs-dismiss="modal">
+                                    Cancel
+                                </button>
+
+                                <form method="POST"
+                                    action="{% url 'vendor_banner_delete' banner.id %}">
+                                    {% csrf_token %}
+
+                                    <button type="submit" class="btn btn-danger">
+                                        Yes, Delete
+                                    </button>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+
+                <div class="text-center py-5">
+                    <i class="bx bx-search-alt fs-1 text-muted"></i>
+                    <h5 class="mt-3">No Banners Found</h5>
+                    <p class="text-muted">
+                        No banner requests match your search or filters.
+                    </p>
+                    <a href="{% url 'vendor_banner_list' %}"
+                       class="btn btn-outline-primary">
+                        Clear Filters
+                    </a>
+                </div>
+
+            {% endfor %}
+
+
+            <!-- PAGINATION -->
+            {% if page_obj.has_other_pages %}
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-4">
+
+                    <small class="text-muted">
+                        Showing {{ page_obj.start_index }} -
+                        {{ page_obj.end_index }}
+                        of {{ total_count }} banners
+                    </small>
+
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       href="{% querystring page=page_obj.previous_page_number %}">
+                                        Previous
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Previous</span>
+                                </li>
+                            {% endif %}
+
+
+                            {% for num in page_obj.paginator.page_range %}
+
+                                {% if page_obj.number == num %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ num }}</span>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item">
+                                        <a class="page-link"
+                                           href="{% querystring page=num %}">
+                                            {{ num }}
+                                        </a>
+                                    </li>
+                                {% endif %}
+
+                            {% endfor %}
+
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link"
+                                       href="{% querystring page=page_obj.next_page_number %}">
+                                        Next
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">Next</span>
+                                </li>
+                            {% endif %}
+
+                        </ul>
+                    </nav>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+
+<!-- AUTO FILTER SCRIPT -->
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const form = document.getElementById('bannerFilterForm');
+    const searchInput = document.getElementById('bannerSearch');
+
+    let searchTimer;
+
+    // Search with delay
+    searchInput.addEventListener('input', function () {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            form.requestSubmit();
+        }, 500);
+
+    });
+
+    // Auto apply filters
+    document.querySelectorAll('.auto-filter').forEach(function (element) {
+
+        element.addEventListener('change', function () {
+            form.requestSubmit();
+        });
+
+    });
+
+});
+
+</script>
+{% endblock %}

@@ -1,0 +1,756 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Dashboard - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<div class="content">
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       HEADER SECTION
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-2">
+    <div class="mb-3">
+      <h1 class="mb-1">Welcome, {{ request.user.name|default:request.user.username }}</h1>
+      <p class="fw-medium">
+        You have <span class="text-primary fw-bold">{{ order_status_counts.pending }}</span> pending orders today
+      </p>
+    </div>
+    {% comment %} <div class="input-icon-start position-relative mb-3">
+      <span class="input-icon-addon fs-16 text-gray-9">
+        <i class="ti ti-calendar"></i>
+      </span>
+      <input type="text" class="form-control date-range bookingrange" placeholder="Filter by date" id="dashboard-date-filter">
+    </div> {% endcomment %}
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       LOW STOCK ALERT
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  {% if low_stock_alert %}
+  <div class="alert bg-orange-transparent alert-dismissible fade show mb-4">
+    <div>
+      <span><i class="ti ti-info-circle fs-14 text-orange me-2"></i>Your product </span>
+      <span class="text-orange fw-semibold"> {{ low_stock_alert.name }} is running low, </span>
+      already below {{ low_stock_alert.stock }} pcs.
+      <a href="{% url 'edit_product_page' low_stock_alert.pk %}" class="link-orange text-decoration-underline fw-semibold">
+        Update Stock
+      </a>
+    </div>
+    <button type="button" class="btn-close text-gray-9 fs-14" data-bs-dismiss="alert" aria-label="Close">
+      <i class="ti ti-x"></i>
+    </button>
+  </div>
+  {% endif %}
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       SALES METRICS ROW 1 - Total Sales, Returns, Users, Orders
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  <div class="row">
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-primary sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-primary">
+            <i class="ti ti-file-text fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Total Sales</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white">₹{{ total_sales|floatformat:0 }}</h4>
+              <span class="badge badge-soft-primary">
+                <i class="ti ti-arrow-{% if sales_growth >= 0 %}up{% else %}down{% endif %} me-1"></i>
+                {{ sales_growth|floatformat:1 }}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-secondary sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-secondary">
+            <i class="ti ti-repeat fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Total Returns</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white">₹{{ total_sales_return|floatformat:0 }}</h4>
+              <span class="badge badge-soft-danger">
+                <i class="ti ti-arrow-down me-1"></i>Returns
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-teal sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-teal">
+            <i class="ti ti-users fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Total Customers</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white">{{ total_customers }}</h4>
+              <span class="badge badge-soft-success">
+                <i class="ti ti-arrow-up me-1"></i>Active
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card bg-info sale-widget flex-fill">
+        <div class="card-body d-flex align-items-center">
+          <span class="sale-icon bg-white text-info">
+            <i class="ti ti-shopping-cart fs-24"></i>
+          </span>
+          <div class="ms-2">
+            <p class="text-white mb-1">Total Orders</p>
+            <div class="d-inline-flex align-items-center flex-wrap gap-2">
+              <h4 class="text-white">{{ total_orders }}</h4>
+              <span class="badge badge-soft-success">
+                <i class="ti ti-arrow-up me-1"></i>{{ order_status_counts.delivered }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       REVENUE WIDGETS ROW
+       ════════════════════════════════════════════════════════════════════ -->
+
+  <div class="row">
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card revenue-widget flex-fill">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+            <div>
+              <h4 class="mb-1">₹{{ profit|floatformat:0 }}</h4>
+              <p>Profit</p>
+            </div>
+            <span class="revenue-icon bg-cyan-transparent text-cyan">
+              <i class="fa-solid fa-layer-group fs-16"></i>
+            </span>
+          </div>
+          <div class="d-flex align-items-center justify-content-between">
+            <p class="mb-0">
+              <span class="fs-13 fw-bold {% if profit_growth >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {% if profit_growth >= 0 %}+{% endif %}{{ profit_growth|floatformat:1 }}%
+              </span> vs Last Month
+            </p>
+            <a href="{% url 'sales_report' %}" class="text-decoration-underline fs-13 fw-medium">View All</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card revenue-widget flex-fill">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+            <div>
+              <h4 class="mb-1">₹{{ invoice_due|floatformat:0 }}</h4>
+              <p>Invoice Due</p>
+            </div>
+            <span class="revenue-icon bg-teal-transparent text-teal">
+              <i class="ti ti-chart-pie fs-16"></i>
+            </span>
+          </div>
+          <div class="d-flex align-items-center justify-content-between">
+            <p class="mb-0"><span class="fs-13 fw-bold text-danger">Unpaid</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card revenue-widget flex-fill">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+            <div>
+              <h4 class="mb-1">₹{{ total_expenses|floatformat:0 }}</h4>
+              <p>Total Expenses</p>
+            </div>
+            <span class="revenue-icon bg-orange-transparent text-orange">
+              <i class="ti ti-lifebuoy fs-16"></i>
+            </span>
+          </div>
+          <div class="d-flex align-items-center justify-content-between">
+            <p class="mb-0"><span class="fs-13 fw-bold text-orange">Returns & Costs</span></p>
+            <a href="#" class="text-decoration-underline fs-13 fw-medium">View All</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-sm-6 col-12 d-flex">
+      <div class="card revenue-widget flex-fill">
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between mb-3 pb-3 border-bottom">
+            <div>
+              <h4 class="mb-1">{{ total_products_count }}</h4>
+              <p>Total Products</p>
+            </div>
+            <span class="revenue-icon bg-indigo-transparent text-indigo">
+              <i class="ti ti-package fs-16"></i>
+            </span>
+          </div>
+          <div class="d-flex align-items-center justify-content-between">
+            <p class="mb-0"><span class="fs-13 fw-bold text-info">Active</span></p>
+            <a href="{% url 'admin_products_list' %}" class="text-decoration-underline fs-13 fw-medium">View All</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       CHARTS - Sales Chart + Overall Information
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  <div class="row">
+    <div class="col-xxl-8 col-xl-7 col-sm-12 col-12 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-primary fs-16 me-2"><i class="ti ti-shopping-cart"></i></span>
+            <h5 class="card-title mb-0">Monthly Sales</h5>
+          </div>
+          <ul class="nav btn-group custom-btn-group">
+            <a class="btn btn-outline-light active" href="javascript:void(0);" id="chart-toggle-year">1Y</a>
+          </ul>
+        </div>
+        <div class="card-body pb-0">
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="border p-2 br-8">
+              <p class="d-inline-flex align-items-center mb-1">
+                <i class="ti ti-circle-filled fs-8 text-primary me-1"></i>Total Sales
+              </p>
+              <h4>{{ total_sales_k }}</h4>
+            </div>
+          </div>
+          <div id="sales-daychart"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xxl-4 col-xl-5 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-info fs-16 me-2"><i class="ti ti-info-circle"></i></span>
+            <h5 class="card-title mb-0">Overall Information</h5>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="row g-2">
+            <div class="col-md-4">
+              <div class="info-item border bg-light p-3 text-center">
+                <div class="mb-2 text-info fs-24"><i class="ti ti-users"></i></div>
+                <p class="mb-1">Customers</p>
+                <h5>{{ total_customers }}</h5>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-item border bg-light p-3 text-center">
+                <div class="mb-2 text-orange fs-24"><i class="ti ti-shopping-cart"></i></div>
+                <p class="mb-1">Orders</p>
+                <h5>{{ total_orders }}</h5>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-item border bg-light p-3 text-center">
+                <div class="mb-2 text-teal fs-24"><i class="ti ti-package"></i></div>
+                <p class="mb-1">Products</p>
+                <h5>{{ total_products_count }}</h5>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer pb-sm-0">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <h5>Customers Overview</h5>
+          </div>
+          <div class="row align-items-center mt-2">
+            <div class="col-sm-5">
+              <div id="customer-chart"></div>
+            </div>
+            <div class="col-sm-7">
+              <div class="row gx-0">
+                <div class="col-sm-6">
+                  <div class="text-center border-end">
+                    <h2 class="mb-1">{{ first_time_customers }}</h2>
+                    <p class="text-orange mb-2">This Month</p>
+                    <span class="badge badge-success badge-xs d-inline-flex align-items-center">
+                      <i class="ti ti-arrow-up-left me-1"></i>New
+                    </span>
+                  </div>
+                </div>
+                <div class="col-sm-6">
+                  <div class="text-center">
+                    <h2 class="mb-1">{{ returning_customers }}</h2>
+                    <p class="text-teal mb-2">Returning</p>
+                    <span class="badge badge-success badge-xs d-inline-flex align-items-center">
+                      <i class="ti ti-arrow-up-left me-1"></i>Loyal
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       PRODUCTS & SALES SECTION
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  <div class="row">
+    <div class="col-xxl-4 col-md-6 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-pink fs-16 me-2"><i class="ti ti-box"></i></span>
+            <h5 class="card-title mb-0">Top Selling Products</h5>
+          </div>
+          <a href="{% url 'admin_products_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body sell-product">
+          {% for item in top_products_data %}
+          <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}border-bottom{% endif %} py-2">
+            <div class="d-flex align-items-center">
+              {% with item.product.images.first as img %}
+              <a href="{% url 'product_detail' item.product.pk %}" class="avatar avatar-lg">
+                {% if img %}
+                  <img src="{{ img.image.url }}" alt="{{ item.product.name }}" class="img-fluid">
+                {% elif item.product.cover_image %}
+                  <img src="{{ item.product.cover_image.url }}" alt="{{ item.product.name }}" class="img-fluid">
+                {% else %}
+                  <span class="bg-light d-flex align-items-center justify-content-center w-100 h-100">
+                    <i class="ti ti-package text-muted"></i>
+                  </span>
+                {% endif %}
+              </a>
+              {% endwith %}
+              <div class="ms-2">
+                <h6 class="fw-bold mb-1">
+                  <a href="{% url 'product_detail' item.product.pk %}">{{ item.product.name|truncatechars:28 }}</a>
+                </h6>
+                <div class="d-flex align-items-center item-list">
+                  <p>₹{{ item.product.price }}</p>
+                  <p>{{ item.sold_qty }}+ Sales</p>
+                </div>
+              </div>
+            </div>
+            <span class="badge {% if item.up %}bg-outline-success{% else %}bg-outline-danger{% endif %} badge-xs d-inline-flex align-items-center">
+              <i class="ti ti-arrow-{% if item.up %}up{% else %}down{% endif %}-left me-1"></i>
+              {{ item.growth|floatformat:0 }}%
+            </span>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center py-4">No sales data yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xxl-4 col-md-6 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-danger fs-16 me-2"><i class="ti ti-alert-triangle"></i></span>
+            <h5 class="card-title mb-0">Low Stock Products</h5>
+          </div>
+          <a href="{% url 'admin_products_list' %}?status=out_of_stock" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body">
+          {% for product in low_stock_products %}
+          <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}mb-4{% endif %}">
+            <div class="d-flex align-items-center">
+              {% with product.images.first as img %}
+              <a href="{% url 'product_detail' product.pk %}" class="avatar avatar-lg">
+                {% if img %}
+                  <img src="{{ img.image.url }}" alt="{{ product.name }}" class="img-fluid">
+                {% elif product.cover_image %}
+                  <img src="{{ product.cover_image.url }}" alt="{{ product.name }}" class="img-fluid">
+                {% else %}
+                  <span class="bg-light d-flex align-items-center justify-content-center w-100 h-100 rounded">
+                    <i class="ti ti-package text-muted"></i>
+                  </span>
+                {% endif %}
+              </a>
+              {% endwith %}
+              <div class="ms-2">
+                <h6 class="fw-bold mb-1"><a href="{% url 'product_detail' product.pk %}">{{ product.name|truncatechars:24 }}</a></h6>
+                <p class="fs-13">{{ product.product_id }}</p>
+              </div>
+            </div>
+            <div class="text-end">
+              <p class="fs-13 mb-1">Instock</p>
+              <h6 class="{% if product.stock == 0 %}text-danger{% else %}text-orange{% endif %} fw-medium">
+                {% if product.stock == 0 %}Out{% else %}{{ product.stock }}{% endif %}
+              </h6>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center py-4">All products are well-stocked.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xxl-4 col-md-12 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-pink fs-16 me-2"><i class="ti ti-box"></i></span>
+            <h5 class="card-title mb-0">Recent Sales</h5>
+          </div>
+          <a href="{% url 'sales_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body">
+          {% for item in recent_sales_data %}
+          <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}mb-4{% endif %}">
+            <div class="d-flex align-items-center">
+              <a href="{% url 'order_detail' item.order.id %}" class="avatar avatar-lg">
+                {% if item.image_url %}
+                  <img src="{{ item.image_url }}" alt="{{ item.product_name }}">
+                {% else %}
+                  <span class="bg-light d-flex align-items-center justify-content-center w-100 h-100 rounded">
+                    <i class="ti ti-shopping-cart text-muted"></i>
+                  </span>
+                {% endif %}
+              </a>
+              <div class="ms-2">
+                <h6 class="fw-bold mb-1">
+                  <a href="{% url 'order_detail' item.order.id %}">{{ item.product_name|truncatechars:24 }}</a>
+                </h6>
+                <div class="d-flex align-items-center item-list">
+                  <p>{{ item.category }}</p>
+                  <p class="text-gray-9">₹{{ item.order.total_amount }}</p>
+                </div>
+              </div>
+            </div>
+            <div class="text-end">
+              <p class="fs-13 mb-1">{{ item.date_display }}</p>
+              <span class="badge {{ item.badge_class }} badge-xs d-inline-flex align-items-center">
+                <i class="ti ti-circle-filled fs-5 me-1"></i>{{ item.badge_label }}
+              </span>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center py-4">No recent orders.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       STATISTICS & TRANSACTIONS
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  {% comment %} <div class="row">
+    <div class="col-xl-6 col-sm-12 col-12 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-danger fs-16 me-2"><i class="ti ti-chart-bar"></i></span>
+            <h5 class="card-title mb-0">Sales Statistics</h5>
+          </div>
+          <span class="badge bg-light text-dark">{{ selected_year }}</span>
+        </div>
+        <div class="card-body pb-0">
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <div class="border p-2 br-8">
+              <h5 class="d-inline-flex align-items-center text-teal">
+                ₹{{ ytd_revenue|floatformat:0 }}
+                <span class="badge badge-success badge-xs d-inline-flex align-items-center ms-2">
+                  <i class="ti ti-arrow-up-left me-1"></i>Revenue
+                </span>
+              </h5>
+              <p>This Year</p>
+            </div>
+            <div class="border p-2 br-8">
+              <h5 class="d-inline-flex align-items-center text-orange">
+                ₹{{ ytd_expenses|floatformat:0 }}
+                <span class="badge badge-danger badge-xs d-inline-flex align-items-center ms-2">
+                  <i class="ti ti-arrow-down-right me-1"></i>Returns
+                </span>
+              </h5>
+              <p>This Year</p>
+            </div>
+          </div>
+          <div id="sales-statistics"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-6 col-sm-12 col-12 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-orange fs-16 me-2"><i class="ti ti-flag"></i></span>
+            <h5 class="card-title mb-0">Recent Transactions</h5>
+          </div>
+          <a href="{% url 'sales_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table table-borderless custom-table">
+              <thead class="thead-light">
+                <tr>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for order in recent_transactions %}
+                <tr>
+                  <td>{{ order.created_at|date:"d M Y" }}</td>
+                  <td>
+                    <div class="d-flex align-items-center file-name-icon">
+                      <a href="{% url 'order_detail' order.id %}" class="avatar avatar-md bg-light d-flex align-items-center justify-content-center rounded-circle">
+                        <span class="fw-bold text-primary">
+                          {{ order.customer.full_name|slice:":1"|upper|default:"G" }}
+                        </span>
+                      </a>
+                      <div class="ms-2">
+                        <h6><a href="{% url 'order_detail' order.id %}" class="fw-bold">
+                          {{ order.customer.full_name|default:"Guest" }}
+                        </a></h6>
+                        <span class="fs-13 text-orange">{{ order.order_number }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="badge badge-success badge-xs d-inline-flex align-items-center">
+                      <i class="ti ti-circle-filled fs-5 me-1"></i>
+                      {{ order.get_payment_status_display }}
+                    </span>
+                  </td>
+                  <td class="fs-16 fw-bold text-gray-9">₹{{ order.total_amount }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No transactions yet.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div> {% endcomment %}
+
+  <!-- ════════════════════════════════════════════════════════════════════
+       CUSTOMERS, CATEGORIES & ORDER STATS
+       ════════════════════════════════════════════════════════════════════ -->
+  
+  <div class="row">
+    <div class="col-xxl-4 col-md-6 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-orange fs-16 me-2"><i class="ti ti-users"></i></span>
+            <h5 class="card-title mb-0">Top Customers</h5>
+          </div>
+          <a href="{% url 'customers_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body">
+          {% for customer in top_customers %}
+          <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}border-bottom mb-3 pb-3{% endif %} flex-wrap gap-2">
+            <div class="d-flex align-items-center">
+              <a href="{% url 'customer_detail' customer.id %}" class="avatar avatar-lg flex-shrink-0 bg-light d-flex align-items-center justify-content-center rounded-circle">
+                <span class="fw-bold text-primary fs-16">{{ customer.full_name|slice:":1"|upper }}</span>
+              </a>
+              <div class="ms-2">
+                <h6 class="fs-14 fw-bold mb-1">
+                  <a href="{% url 'customer_detail' customer.id %}">{{ customer.full_name }}</a>
+                </h6>
+                <div class="d-flex align-items-center item-list">
+                  <p class="d-inline-flex align-items-center">
+                    <i class="ti ti-map-pin me-1"></i>{{ customer.state|default:"India" }}
+                  </p>
+                  <p>{{ customer.order_count }} Orders</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center py-4">No customer data yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xxl-4 col-md-6 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-orange fs-16 me-2"><i class="ti ti-category"></i></span>
+            <h5 class="card-title mb-0">Top Categories</h5>
+          </div>
+          <a href="{% url 'category_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body">
+          {% for cat in top_categories %}
+          <div class="d-flex align-items-center justify-content-between {% if not forloop.last %}border-bottom mb-3 pb-3{% endif %} flex-wrap gap-2">
+            <div class="d-flex align-items-center">
+              <div class="avatar avatar-lg flex-shrink-0 bg-light d-flex align-items-center justify-content-center rounded-circle">
+                <span class="fw-bold text-primary fs-16"><i class="ti ti-tag"></i></span>
+              </div>
+              <div class="ms-2">
+                <h6 class="fs-14 fw-bold mb-1">{{ cat.name }}</h6>
+                <div class="d-flex align-items-center item-list">
+                  <p>{{ cat.sales_count|default:0 }} Sales</p>
+                </div>
+              </div>
+            </div>
+            <div class="text-end">
+              <h6 class="text-primary fw-medium">{{ cat.product_count|default:0 }}</h6>
+              <p class="fs-12 text-muted">Products</p>
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-muted text-center py-4">No categories yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xxl-4 col-md-12 d-flex">
+      <div class="card flex-fill">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-inline-flex align-items-center">
+            <span class="title-icon bg-soft-indigo fs-16 me-2"><i class="ti ti-package"></i></span>
+            <h5 class="card-title mb-0">Order Statistics</h5>
+          </div>
+          <a href="{% url 'sales_list' %}" class="fs-13 fw-medium text-decoration-underline">View All</a>
+        </div>
+        <div class="card-body pb-0">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            {% for status, count in order_status_counts.items %}
+            <div class="border p-2 br-8 text-center flex-fill">
+              <h5 class="mb-0">{{ count }}</h5>
+              <p class="fs-12 mb-0 text-capitalize">{{ status }}</p>
+            </div>
+            {% endfor %}
+          </div>
+          <div id="heat_chart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+const CHART_LABELS       = {{ chart_labels_json|safe }};
+const CHART_SALES        = {{ chart_sales_json|safe }};
+const STAT_REVENUE       = {{ stat_revenue_json|safe }};
+const STAT_EXPENSES      = {{ stat_expenses_json|safe }};
+const ORDER_STAT_LABELS  = {{ order_stats_labels_json|safe }};
+const ORDER_STAT_DATA    = {{ order_stats_data_json|safe }};
+const FIRST_CUSTOMERS    = {{ first_time_customers }};
+const RETURN_CUSTOMERS   = {{ returning_customers }};
+
+document.addEventListener('DOMContentLoaded', function () {
+
+  // Sales Chart (Only Sales Data)
+  if (document.querySelector('#sales-daychart') && typeof ApexCharts !== 'undefined') {
+    new ApexCharts(document.querySelector('#sales-daychart'), {
+      chart:  { type: 'area', height: 280, toolbar: { show: false }, zoom: { enabled: false } },
+      series: [
+        { name: 'Sales', data: CHART_SALES },
+      ],
+      xaxis:  { categories: CHART_LABELS, labels: { style: { fontSize: '11px' } } },
+      yaxis:  { labels: { formatter: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } },
+      colors: ['#1A56DB'],
+      fill:   { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05 } },
+      stroke: { curve: 'smooth', width: 2 },
+      dataLabels: { enabled: false },
+      tooltip:    { y: { formatter: v => '₹' + Number(v).toLocaleString('en-IN') } },
+      grid:   { borderColor: '#f1f1f1' },
+    }).render();
+  }
+
+  // Sales Statistics Chart (Revenue + Expenses/Returns)
+  if (document.querySelector('#sales-statistics') && typeof ApexCharts !== 'undefined') {
+    new ApexCharts(document.querySelector('#sales-statistics'), {
+      chart:  { type: 'bar', height: 260, toolbar: { show: false } },
+      series: [
+        { name: 'Revenue',  data: STAT_REVENUE  },
+        { name: 'Returns', data: STAT_EXPENSES },
+      ],
+      xaxis:  { categories: CHART_LABELS },
+      colors: ['#0AB39C', '#F06548'],
+      dataLabels: { enabled: false },
+      yaxis:  { labels: { formatter: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) } },
+      tooltip:    { y: { formatter: v => '₹' + Number(v).toLocaleString('en-IN') } },
+      plotOptions:{ bar: { columnWidth: '50%', borderRadius: 4 } },
+      grid:   { borderColor: '#f1f1f1' },
+    }).render();
+  }
+
+  // Customer Overview Doughnut Chart
+  const custCtx = document.getElementById('customer-chart');
+  if (custCtx && typeof Chart !== 'undefined') {
+    new Chart(custCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['New', 'Returning'],
+        datasets: [{ data: [FIRST_CUSTOMERS, RETURN_CUSTOMERS],
+                     backgroundColor: ['#F7B84B', '#0AB39C'],
+                     borderWidth: 0 }],
+      },
+      options: {
+        cutout: '70%',
+        plugins: { legend: { display: false } },
+        responsive: true,
+      },
+    });
+  }
+
+  // Order Statistics Line Chart (Last 30 days)
+  if (document.querySelector('#heat_chart') && typeof ApexCharts !== 'undefined') {
+    new ApexCharts(document.querySelector('#heat_chart'), {
+      chart:  { type: 'line', height: 220, toolbar: { show: false }, sparkline: { enabled: false } },
+      series: [{ name: 'Orders', data: ORDER_STAT_DATA }],
+      xaxis:  { categories: ORDER_STAT_LABELS,
+                labels: { rotate: -45, style: { fontSize: '9px' }, showDuplicates: false,
+                          formatter: (v, i) => (i % 5 === 0) ? v : '' } },
+      yaxis:  { labels: { formatter: v => Math.round(v) } },
+      colors: ['#1A56DB'],
+      stroke: { curve: 'smooth', width: 2 },
+      fill:   { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.3, opacityTo: 0.02 } },
+      dataLabels: { enabled: false },
+      grid:   { borderColor: '#f1f1f1' },
+      markers:{ size: 0 },
+    }).render();
+  }
+
+}); // DOMContentLoaded
+</script>
+{% endblock %}

@@ -1,0 +1,594 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}{% if vendor %}Edit Vendor{% else %}Create Vendor{% endif %} - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+.section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #3056d3;
+    border-bottom: 1px solid #e8f0fe;
+    padding-bottom: 6px;
+    margin-bottom: 18px;
+    margin-top: 6px;
+}
+.accordion-button:not(.collapsed) {
+    background-color: #fff;
+    box-shadow: none;
+    color: #212529;
+}
+.accordion-button:focus { box-shadow: none; }
+.accordion-button h5 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0;
+}
+.accordion-button { padding: 1rem 1.25rem; }
+.logo-upload-box {
+    border: 2px dashed #d0d7e9;
+    border-radius: 10px;
+    padding: 24px 16px;
+    text-align: center;
+    background: #f8f9fe;
+    transition: border-color .2s;
+    cursor: pointer;
+    position: relative;
+}
+.logo-upload-box:hover { border-color: #3056d3; }
+.logo-upload-box input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.logo-upload-box i { font-size: 2rem; color: #3056d3; }
+.logo-preview {
+    width: 80px; height: 80px;
+    object-fit: contain;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    background: #fff;
+    margin: 0 auto 8px;
+}
+input[name="max_products"][readonly] {
+    background-color: #f8f9fa;
+    cursor: not-allowed;
+    color: #6c757d;
+}
+.tos-box {
+    background: #f0f4ff;
+    border: 1px solid #d0dbf7;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 0.83rem;
+}
+
+/* ── Accordion arrow icon — bigger ── */
+.accordion-button::after {
+    width: 1.25rem;
+    height: 1.25rem;
+    background-size: 1.25rem;
+}
+
+/* ── Section icons inside accordion header ── */
+.accordion-button h5 i {
+    font-size: 1.2rem !important;
+}
+</style>
+
+<!-- Page Header -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            {% if vendor %}
+                <h4 class="fw-bold">Edit Vendor</h4>
+                <h6>Update details for <strong>{{ vendor.name }}</strong></h6>
+            {% else %}
+                <h4 class="fw-bold">Register New Vendor</h4>
+                <h6>Fill in the details to onboard a new vendor</h6>
+            {% endif %}
+        </div>
+    </div>
+    <div class="page-btn mt-0">
+        <a href="{% url 'vendor_list' %}" class="btn btn-secondary d-inline-flex align-items-center gap-2">
+            <i class="bi bi-arrow-left"></i> Back to Vendors
+        </a>
+    </div>
+</div>
+
+<!-- Form — action switches between create and edit -->
+<form method="POST"
+      action="{% if vendor %}{% url 'edit_vendor' vendor.id %}{% else %}{% url 'create_vendor' %}{% endif %}"
+      enctype="multipart/form-data"
+      id="vendorForm"
+      autocomplete="off">
+    {% csrf_token %}
+
+    <div class="accordions-items-seperate" id="vendorAccordion">
+
+        <!-- ══ ACCORDION 1 — Business Identity ══ -->
+        <div class="accordion-item border mb-4">
+            <h2 class="accordion-header">
+                <div class="accordion-button bg-white" data-bs-toggle="collapse" data-bs-target="#sec-identity" aria-expanded="true">
+                    <div class="d-flex align-items-center justify-content-between flex-fill">
+                        <h5 class="d-flex align-items-center mb-0">
+                            <i class="bi bi-building text-primary me-2 fs-5"></i> Business Identity
+                        </h5>
+                    </div>
+                </div>
+            </h2>
+            <div id="sec-identity" class="accordion-collapse collapse show">
+                <div class="accordion-body border-top">
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Legal Business Name</label>
+                            <input type="text" name="legal_name" class="form-control"
+                                   value="{% if vendor %}{{ vendor.legal_name }}{% endif %}"
+                                   placeholder="As per GST / PAN records">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Store Display Name <span class="text-danger ms-1">*</span></label>
+                            <input type="text" name="display_name" class="form-control"
+                                   value="{% if vendor %}{{ vendor.name }}{% endif %}"
+                                   placeholder="Public-facing store name" required>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Store URL Slug</label>
+                            <input type="text" name="store_slug" class="form-control font-monospace"
+                                   value="{% if vendor %}{{ vendor.store_slug }}{% endif %}"
+                                   placeholder="auto-generated-if-blank">
+                            <small class="text-muted">
+                                {% if vendor %}Leave blank to keep existing.{% else %}Leave blank to auto-generate.{% endif %}
+                                Lowercase, hyphens only.
+                            </small>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Business Category</label>
+                            <select name="business_category_id" class="form-select">
+                                <option value="">— Select Category —</option>
+                                {% for cat in business_categories %}
+                                    <option value="{{ cat.id }}"
+                                        {% if vendor and vendor.business_category_id == cat.id %}selected{% endif %}>
+                                        {{ cat.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-12">
+    <label class="form-label">Vendor Type <span class="text-danger ms-1">*</span></label>
+    <div class="d-flex gap-3 mt-1">
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="vendor_type" id="typeProduct" value="product" 
+                {% if not vendor or vendor.vendor_type == 'product' %}checked{% endif %} required>
+            <label class="form-check-label" for="typeProduct">
+                <i class="bi bi-cart3 text-primary me-1"></i> Products
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="vendor_type" id="typeService" value="service" 
+                {% if vendor and vendor.vendor_type == 'service' %}checked{% endif %}>
+            <label class="form-check-label" for="typeService">
+                <i class="bi bi-tools text-primary me-1"></i> Services
+            </label>
+        </div>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="vendor_type" id="typeBoth" value="both" 
+                {% if vendor and vendor.vendor_type == 'both' %}checked{% endif %}>
+            <label class="form-check-label" for="typeBoth">
+                <i class="bi bi-arrow-left-right text-primary me-1"></i> Both
+            </label>
+        </div>
+    </div>
+    <!-- <small class="text-muted">Determines if they manage inventory or appointments.</small> -->
+</div>
+
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Store Tagline / Motto</label>
+                            <input type="text" name="tagline" class="form-control"
+                                   value="{% if vendor %}{{ vendor.tagline }}{% endif %}"
+                                   placeholder="e.g. Fresh finds, every day." maxlength="300">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Business Logo</label>
+                            <div class="logo-upload-box" id="logoBox">
+                                <input type="file" name="logo" id="addLogoInput" accept="image/png,image/svg+xml,image/jpeg">
+                                {% if vendor and vendor.logo %}
+                                    <img id="logoPreview" class="logo-preview" src="{{ vendor.logo.url }}" alt="Current logo">
+                                    <div class="mt-1 text-muted" style="font-size:.82rem;" id="logoText">Current logo — click to replace</div>
+                                {% else %}
+                                    <img id="logoPreview" class="logo-preview" src="#" alt="logo preview" style="display:none;">
+                                    <i class="bi bi-plus-circle" id="logoIcon"></i>
+                                    <div class="mt-2 text-muted" style="font-size:.82rem;" id="logoText">Click to upload logo</div>
+                                {% endif %}
+                                <div class="mt-1 text-muted" style="font-size:.75rem;">
+                                    PNG / SVG / JPG &nbsp;·&nbsp; Exactly <strong>400×400 px</strong> · Min <strong>5 MB</strong>
+                                    {% if vendor %}&nbsp;·&nbsp; Leave blank to keep existing{% endif %}
+                                </div>
+                            </div>
+                            <div id="addLogoError" class="text-danger mt-1" style="font-size:.8rem;display:none;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Business Location -->
+                    <p class="section-label mt-4">Business Location</p>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Business Address</label>
+                            <textarea name="address" class="form-control" rows="2" placeholder="Building, Street, Area…">{% if vendor %}{{ vendor.address }}{% endif %}</textarea>
+                        </div>
+                        <div class="col-sm-4 col-12">
+                            <label class="form-label">City</label>
+                            <input type="text" name="city" class="form-control"
+                                   value="{% if vendor %}{{ vendor.city }}{% endif %}">
+                        </div>
+                        <div class="col-sm-5 col-12">
+                            <label class="form-label">State</label>
+                            <select name="state" class="form-select">
+                                <option value="">— Select State —</option>
+                                {% for code, label in india_states %}
+                                    <option value="{{ code }}"
+                                        {% if vendor and vendor.state == code %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-3 col-12">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="pincode" class="form-control"
+                                   value="{% if vendor %}{{ vendor.pincode }}{% endif %}"
+                                   maxlength="6" pattern="\d{6}" placeholder="6-digit">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ACCORDION 2 — Contact & Personal Address ══ -->
+        <div class="accordion-item border mb-4">
+            <h2 class="accordion-header">
+                <div class="accordion-button bg-white" data-bs-toggle="collapse" data-bs-target="#sec-contact" aria-expanded="true">
+                    <div class="d-flex align-items-center justify-content-between flex-fill">
+                        <h5 class="d-flex align-items-center mb-0">
+                            <i class="bi bi-telephone text-primary me-2 fs-5"></i> Contact Details
+                        </h5>
+                    </div>
+                </div>
+            </h2>
+            <div id="sec-contact" class="accordion-collapse collapse show">
+                <div class="accordion-body border-top">
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Vendor / Contact Person Name</label>
+                            <input type="text" name="contact_person" class="form-control"
+                                   value="{% if vendor %}{{ vendor.contact_person }}{% endif %}"
+                                   placeholder="Full name">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Login Email <span class="text-danger ms-1">*</span></label>
+                            <input type="email" name="email" class="form-control"
+                                   value="{% if vendor %}{{ vendor.email }}{% endif %}"
+                                   placeholder="Used for dashboard login" required>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Phone Number</label>
+                            <input type="text" name="phone" class="form-control"
+                                   value="{% if vendor %}{{ vendor.phone }}{% endif %}"
+                                   placeholder="+91…">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">WhatsApp Business Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-whatsapp text-success"></i></span>
+                                <input type="text" name="whatsapp" class="form-control"
+                                       value="{% if vendor %}{{ vendor.whatsapp }}{% endif %}"
+                                       placeholder="+91… (for order alerts)">
+                            </div>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Customer Support Email</label>
+                            <input type="email" name="support_email" class="form-control"
+                                   value="{% if vendor %}{{ vendor.support_email }}{% endif %}"
+                                   placeholder="Public-facing support email">
+                        </div>
+                    </div>
+
+                    <!-- Vendor Personal Address -->
+                    <p class="section-label mt-4">Vendor Personal Address</p>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Address</label>
+                            <textarea name="vendor_address" class="form-control" rows="2" placeholder="House / Flat, Street, Area…">{% if vendor %}{{ vendor.vendor_address }}{% endif %}</textarea>
+                        </div>
+                        <div class="col-sm-4 col-12">
+                            <label class="form-label">City</label>
+                            <input type="text" name="vendor_city" class="form-control"
+                                   value="{% if vendor %}{{ vendor.vendor_city }}{% endif %}">
+                        </div>
+                        <div class="col-sm-5 col-12">
+                            <label class="form-label">State</label>
+                            <select name="vendor_state" class="form-select">
+                                <option value="">— Select State —</option>
+                                {% for code, label in india_states %}
+                                    <option value="{{ code }}"
+                                        {% if vendor and vendor.vendor_state == code %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-3 col-12">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="vendor_pincode" class="form-control"
+                                   value="{% if vendor %}{{ vendor.vendor_pincode }}{% endif %}"
+                                   maxlength="6" pattern="\d{6}" placeholder="6-digit">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ACCORDION 3 — Finance & Banking ══ -->
+        <div class="accordion-item border mb-4">
+            <h2 class="accordion-header">
+                <div class="accordion-button bg-white" data-bs-toggle="collapse" data-bs-target="#sec-finance" aria-expanded="true">
+                    <div class="d-flex align-items-center justify-content-between flex-fill">
+                        <h5 class="d-flex align-items-center mb-0">
+                            <i class="bi bi-bank text-primary me-2 fs-5"></i> Finance &amp; Banking
+                        </h5>
+                    </div>
+                </div>
+            </h2>
+            <div id="sec-finance" class="accordion-collapse collapse show">
+                <div class="accordion-body border-top">
+
+                    <p class="section-label">Tax Information</p>
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">GSTIN</label>
+                            <input type="text" name="gstin" class="form-control font-monospace"
+                                   value="{% if vendor %}{{ vendor.gstin }}{% endif %}"
+                                   maxlength="15" placeholder="22AAAAA0000A1Z5">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">PAN Number</label>
+                            <input type="text" name="pan" class="form-control font-monospace"
+                                   value="{% if vendor %}{{ vendor.pan }}{% endif %}"
+                                   maxlength="10" placeholder="ABCDE1234F">
+                        </div>
+                    </div>
+
+                    <p class="section-label mt-4">Bank Details (for payouts)</p>
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Account Holder Name</label>
+                            <input type="text" name="bank_holder" class="form-control"
+                                   value="{% if vendor %}{{ vendor.bank_holder }}{% endif %}"
+                                   placeholder="Must match legal business name">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Account Number</label>
+                            <input type="text" name="bank_account" class="form-control"
+                                   value="{% if vendor %}{{ vendor.bank_account }}{% endif %}">
+                        </div>
+                        <div class="col-sm-4 col-12">
+                            <label class="form-label">IFSC Code</label>
+                            <input type="text" name="ifsc" class="form-control font-monospace"
+                                   value="{% if vendor %}{{ vendor.ifsc }}{% endif %}"
+                                   placeholder="SBIN0001234">
+                        </div>
+                        <div class="col-sm-4 col-12">
+                            <label class="form-label">Bank Name</label>
+                            <input type="text" name="bank_name" class="form-control"
+                                   value="{% if vendor %}{{ vendor.bank_name }}{% endif %}"
+                                   placeholder="e.g. State Bank of India">
+                        </div>
+                        <div class="col-sm-4 col-12">
+                            <label class="form-label">Branch Name</label>
+                            <input type="text" name="bank_branch" class="form-control"
+                                   value="{% if vendor %}{{ vendor.bank_branch }}{% endif %}"
+                                   placeholder="e.g. MG Road Branch">
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Preferred Currency</label>
+                            <select name="preferred_currency" class="form-select">
+                                <option value="INR" {% if not vendor or vendor.preferred_currency == 'INR' %}selected{% endif %}>🇮🇳 INR — Indian Rupee</option>
+                                <option value="USD" {% if vendor and vendor.preferred_currency == 'USD' %}selected{% endif %}>🇺🇸 USD — US Dollar</option>
+                                <option value="EUR" {% if vendor and vendor.preferred_currency == 'EUR' %}selected{% endif %}>🇪🇺 EUR — Euro</option>
+                                <option value="GBP" {% if vendor and vendor.preferred_currency == 'GBP' %}selected{% endif %}>🇬🇧 GBP — British Pound</option>
+                                <option value="AED" {% if vendor and vendor.preferred_currency == 'AED' %}selected{% endif %}>🇦🇪 AED — UAE Dirham</option>
+                                <option value="SGD" {% if vendor and vendor.preferred_currency == 'SGD' %}selected{% endif %}>🇸🇬 SGD — Singapore Dollar</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Cancelled Cheque</label>
+                            {% if vendor and vendor.cancelled_cheque %}
+                                <div class="mb-2 d-flex align-items-center gap-2">
+                                    <i class="bi bi-file-earmark-check text-success fs-5"></i>
+                                    <a href="{{ vendor.cancelled_cheque.url }}" target="_blank" class="small text-primary">View uploaded cheque</a>
+                                </div>
+                            {% endif %}
+                            <input type="file" name="cancelled_cheque" class="form-control"
+                                   accept="image/png,image/jpeg,application/pdf" id="chequeInput">
+                            <small class="text-muted">
+                                JPG, PNG or PDF &nbsp;·&nbsp; Max 5 MB
+                                {% if vendor %}&nbsp;·&nbsp; Leave blank to keep existing{% endif %}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ══ ACCORDION 4 — Plan & Settings ══ -->
+        <div class="accordion-item border mb-4">
+            <h2 class="accordion-header">
+                <div class="accordion-button bg-white" data-bs-toggle="collapse" data-bs-target="#sec-plan" aria-expanded="true">
+                    <div class="d-flex align-items-center justify-content-between flex-fill">
+                        <h5 class="d-flex align-items-center mb-0">
+                            <i class="bi bi-box-seam text-primary me-2 fs-5"></i> Plan &amp; Settings
+                        </h5>
+                    </div>
+                </div>
+            </h2>
+            <div id="sec-plan" class="accordion-collapse collapse show">
+                <div class="accordion-body border-top">
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Subscription Plan</label>
+                            <select name="plan_id" class="form-select" id="planSelect" onchange="syncPlanLimit(this)">
+                                <option value="">— No Plan (Manual) —</option>
+                                {% for plan in plans %}
+                                    <option value="{{ plan.id }}"
+                                            data-limit="{{ plan.product_limit }}"
+                                            {% if vendor and vendor.plan_id == plan.id %}selected{% endif %}>
+                                      {{ plan.name }} — ₹{{ plan.price }}/mo &nbsp;({{ plan.product_limit }} products)
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Product Limit</label>
+                            <input type="number" name="max_products" id="maxProductsInput" class="form-control"
+                                   value="{% if vendor %}{{ vendor.max_products }}{% else %}10{% endif %}"
+                                   min="1" readonly>
+                            <small class="text-muted">Auto-filled from selected plan.</small>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">Shipping / Service Scope</label>
+                            <select name="shipping_scope" class="form-select">
+                                <option value="local"         {% if vendor and vendor.shipping_scope == 'local' %}selected{% endif %}>Local (City / District)</option>
+                                <option value="state"         {% if vendor and vendor.shipping_scope == 'state' %}selected{% endif %}>State-wide</option>
+                                <option value="national"      {% if not vendor or vendor.shipping_scope == 'national' %}selected{% endif %}>Pan-India</option>
+                                <option value="international" {% if vendor and vendor.shipping_scope == 'international' %}selected{% endif %}>International</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-12">
+                            <label class="form-label">{% if vendor %}Status{% else %}Initial Status{% endif %}</label>
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" name="status" id="statusSwitch"
+                                       {% if not vendor or vendor.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="statusSwitch">
+                                    {% if vendor %}Active{% else %}Active on creation{% endif %}
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- TOS -->
+                        <div class="col-12 mt-2">
+                            <div class="tos-box d-flex align-items-start gap-3">
+                                <input class="form-check-input mt-1 flex-shrink-0" type="checkbox"
+                                       name="tos_agreed" id="tosCheck"
+                                       {% if vendor and vendor.tos_agreed %}checked{% endif %} required>
+                                <label for="tosCheck">
+                                    I confirm that the vendor has agreed to the
+                                    <a href="#" class="text-primary fw-medium">Terms of Service</a> and
+                                    <a href="#" class="text-primary fw-medium">Vendor Policy</a>.
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /accordions -->
+
+    <!-- Submit / Cancel -->
+    <div class="col-12">
+        <div class="d-flex align-items-center justify-content-end mb-4 gap-2">
+            <a href="{% url 'vendor_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary d-inline-flex align-items-center gap-2">
+                {% if vendor %}
+                    <i class="bi bi-check-lg"></i> Save Changes
+                {% else %}
+                    <i class="bi bi-person-plus"></i> Register Vendor
+                {% endif %}
+            </button>
+        </div>
+    </div>
+
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3500, timerProgressBar: true,
+});
+
+{% if messages %}
+{% for message in messages %}
+Toast.fire({
+    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+    title: '{{ message|escapejs }}'
+});
+{% endfor %}
+{% endif %}
+
+/* ── Plan → product limit sync ── */
+function syncPlanLimit(selectEl) {
+    const opt = selectEl.options[selectEl.selectedIndex];
+    const limit = opt.dataset.limit;
+    document.getElementById('maxProductsInput').value = limit || 0;
+}
+
+/* ── Logo upload preview + validation (create AND edit) ── */
+document.getElementById('addLogoInput').addEventListener('change', function () {
+    const file    = this.files[0];
+    const errorEl = document.getElementById('addLogoError');
+    const preview = document.getElementById('logoPreview');
+    const icon    = document.getElementById('logoIcon');
+    const text    = document.getElementById('logoText');
+
+    errorEl.style.display = 'none';
+    errorEl.textContent   = '';
+
+    if (!file) return;
+
+    /* Enforce min 5 MB */
+    const minBytes = 5 * 1024 * 1024;
+    if (file.size < minBytes) {
+        errorEl.textContent = `File too small (${(file.size/1024/1024).toFixed(2)} MB). Minimum size is 5 MB.`;
+        errorEl.style.display = 'block';
+        this.value = '';
+        return;
+    }
+
+    /* Enforce exactly 400×400 px */
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function () {
+        URL.revokeObjectURL(url);
+        if (img.width !== 400 || img.height !== 400) {
+            errorEl.textContent = `Invalid dimensions (${img.width}×${img.height}px). Logo must be exactly 400×400px.`;
+            errorEl.style.display = 'block';
+            document.getElementById('addLogoInput').value = '';
+        } else {
+            preview.src = URL.createObjectURL(file);
+            preview.style.display = 'block';
+            if (icon) icon.style.display = 'none';
+            if (text) text.textContent   = file.name;
+        }
+    };
+    img.src = url;
+});
+
+
+
+/* ── Cancelled cheque — max 5 MB ── */
+document.getElementById('chequeInput').addEventListener('change', function () {
+    const file = this.files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+        Toast.fire({ icon: 'error', title: `Cheque too large (${(file.size/1024/1024).toFixed(2)} MB). Max 5 MB.` });
+        this.value = '';
+    }
+});
+</script>
+
+{% endblock %}

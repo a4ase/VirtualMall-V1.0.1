@@ -1,0 +1,284 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Vendors - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+<style>
+.vendor-tabs .nav-link {
+    color: #6c757d;
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.vendor-tabs .nav-link.active {
+    background: #e8f0fe;
+    color: #3056d3;
+    font-weight: 600;
+}
+.vendor-tabs {
+    gap: 4px;
+    border-bottom: 1px solid #e9ecef;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+.modal-section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    color: #3056d3;
+    border-bottom: 1px solid #e8f0fe;
+    padding-bottom: 6px;
+    margin-bottom: 14px;
+}
+.btn-close { background-color: transparent !important; }
+.action-btn {
+    width: 32px; height: 32px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px; border: 1px solid #dee2e6;
+    background: #fff; color: #495057; font-size: 0.9rem;
+    transition: all .15s; text-decoration: none;
+}
+.action-btn:hover         { background: #f8f9fa; color: #212529; }
+.action-btn.view:hover    { border-color: #0dcaf0; color: #0dcaf0; background: #cff4fc; }
+.action-btn.edit:hover    { border-color: #3056d3; color: #3056d3; background: #e8f0fe; }
+.action-btn.del:hover     { border-color: #dc3545; color: #dc3545; background: #f8d7da; }
+.vendor-logo {
+    width: 38px; height: 38px; object-fit: cover;
+    border-radius: 50%; border: 2px solid #e9ecef;
+    background: #f8f9fa; flex-shrink: 0;
+}
+.vendor-logo-placeholder {
+    width: 38px; height: 38px; border-radius: 50%;
+    border: 2px solid #e9ecef; background: #f0f3ff;
+    display: flex; align-items: center; justify-content: center;
+    color: #3056d3; font-size: 1rem; font-weight: 700; flex-shrink: 0;
+}
+input[name="max_products"][readonly] {
+    background-color: #f8f9fa; cursor: not-allowed; color: #6c757d;
+}
+</style>
+
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4>Vendors</h4>
+            <h6>Manage Vendor Registrations</h6>
+        </div>
+    </div>
+    <div class="page-btn">
+        <a href="{% url 'create_vendor' %}" class="btn btn-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-plus-circle"></i> Add Vendor
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+        <div class="search-set">
+            <div class="search-input">
+                <input type="text" class="form-control" placeholder="Search vendors…" id="vendorSearch">
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <div class="dropdown">
+                <a href="#" class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown">
+                    <i class="bi bi-funnel"></i> Status
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end p-3">
+                    <li><a href="#" class="dropdown-item rounded-1" onclick="filterStatus('all')">All</a></li>
+                    <li><a href="#" class="dropdown-item rounded-1" onclick="filterStatus('active')">Active</a></li>
+                    <li><a href="#" class="dropdown-item rounded-1" onclick="filterStatus('inactive')">Inactive</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable" id="vendorTable">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Vendor</th>
+                        <th>Business Category</th>
+                        <th>Contact</th>
+                        <th>Location</th>
+                        <th>Plan / Limit</th>
+                        <th>Status</th>
+                        <th>Credentials</th>
+                        <th>Joined</th>
+                        <th class="no-sort">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for vendor in vendors %}
+                <tr data-status="{% if vendor.is_active %}active{% else %}inactive{% endif %}">
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if vendor.logo %}
+                                <img src="{{ vendor.logo.url }}" alt="{{ vendor.name }}" class="vendor-logo">
+                            {% else %}
+                                <div class="vendor-logo-placeholder">{{ vendor.name|slice:":1"|upper }}</div>
+                            {% endif %}
+                            <div>
+                                <div class="fw-bold">{{ vendor.name }}</div>
+                                {% if vendor.contact_person %}<small class="text-muted">{{ vendor.contact_person }}</small>{% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if vendor.business_category %}
+                            <span class="badge bg-light text-dark border" style="font-size:.71rem;">{{ vendor.business_category.name }}</span>
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        <div>{{ vendor.email }}</div>
+                        <small class="text-muted">{{ vendor.phone }}</small>
+                    </td>
+                    <td>
+                        {% if vendor.city %}{{ vendor.city }}{% if vendor.state %}, {{ vendor.state }}{% endif %}
+                        {% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if vendor.plan %}<span class="badge badge-soft-primary shadow-none">{{ vendor.plan.name }}</span><br>{% endif %}
+                        <small class="text-muted">{{ vendor.max_products }} products</small>
+                    </td>
+                    <td>
+                        {% if vendor.is_active %}<span class="badge badge-success">Active</span>
+                        {% else %}<span class="badge badge-soft-danger shadow-none">Inactive</span>{% endif %}
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+                                onclick="copyCredentials('{{ vendor.username }}', '{{ vendor.password }}')">
+                            <i class="bi bi-clipboard" style="font-size:.8rem;"></i> Copy
+                        </button>
+                    </td>
+                    <td>{{ vendor.created_at|date:"d M Y" }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-1">
+                            <a href="{% url 'vendor_detail' vendor.id %}" class="action-btn view" title="View vendor"><i class="bi bi-eye"></i></a>
+                            <a href="{% url 'edit_vendor' vendor.id %}" class="action-btn edit" title="Edit vendor"><i class="bi bi-pencil"></i></a>
+                            <a href="javascript:void(0);" onclick="setDeleteVendor('{% url 'delete_vendor' vendor.id %}', '{{ vendor.name|escapejs }}')" class="action-btn del" title="Delete vendor"><i class="bi bi-trash3"></i></a>
+                        </div>
+                    </td>
+                </tr>
+
+         
+
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- DELETE VENDOR MODAL -->
+<div class="modal fade" id="delete-vendor-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4 px-4">
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-3">
+                    <i class="bi bi-trash3 fs-24 text-danger"></i>
+                </span>
+                <h4 class="fs-20 fw-bold mb-2">Delete Vendor</h4>
+                <p class="fs-15 text-muted mb-4">
+                    Are you sure you want to delete <strong id="delete-vendor-name"></strong>?
+                    <!-- <br><small class="text-danger">This action cannot be undone.</small> -->
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-dark fs-13 fw-medium px-4 shadow-none" style="height:42px;" data-bs-dismiss="modal">Cancel</button>
+                    <form method="post" id="delete-vendor-form" action="">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary fs-13 fw-medium px-4" style="height:42px;">Yes, Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- /DELETE VENDOR MODAL -->
+
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+/* ── Edit modal: plan → limit sync ── */
+function syncPlanLimit(selectEl, targetId) {
+    const opt   = selectEl.options[selectEl.selectedIndex];
+    const limit = opt.dataset.limit;
+    document.getElementById(targetId).value = limit || 0;
+}
+
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3500, timerProgressBar: true,
+});
+
+{% if messages %}
+{% for message in messages %}
+Toast.fire({
+    icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+    title: '{{ message|escapejs }}'
+});
+{% endfor %}
+{% endif %}
+
+function setDeleteVendor(url, name) {
+    document.getElementById('delete-vendor-name').textContent = name;
+    document.getElementById('delete-vendor-form').action = url;
+    new bootstrap.Modal(document.getElementById('delete-vendor-modal')).show();
+}
+
+function copyCredentials(username, password) {
+    const text = `Username: ${username}\nPassword: ${password}`;
+    navigator.clipboard?.writeText(text).then(() => {
+        Toast.fire({ icon: 'success', title: 'Credentials copied!' });
+    }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        Toast.fire({ icon: 'success', title: 'Credentials copied!' });
+    });
+}
+
+let currentStatus = 'all';
+document.getElementById('vendorSearch').addEventListener('input', applyFilters);
+function filterStatus(status) { currentStatus = status; applyFilters(); }
+function applyFilters() {
+    const query = document.getElementById('vendorSearch').value.toLowerCase().trim();
+    document.querySelectorAll('#vendorTable tbody tr').forEach(row => {
+        const statusMatch = currentStatus === 'all' || row.dataset.status === currentStatus;
+        const textMatch   = query === '' || row.textContent.toLowerCase().includes(query);
+        row.style.display = (statusMatch && textMatch) ? '' : 'none';
+    });
+}
+
+/* Cancelled cheque — max 5MB (edit modals) */
+document.querySelectorAll('input[name="cancelled_cheque"]').forEach(function (input) {
+    input.addEventListener('change', function () {
+        const file = this.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            Toast.fire({ icon: 'error', title: `File too large (${(file.size/1024/1024).toFixed(2)} MB). Max 5 MB.` });
+            this.value = '';
+        }
+    });
+});
+</script>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+{% endblock %}

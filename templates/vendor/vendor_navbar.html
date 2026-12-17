@@ -1,0 +1,981 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>{% block title %}Dashboard{% endblock %} | Vendor Panel</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="{% static 'vendor/images/favicon.png' %}">
+    <link href="{% static 'vendor/css/vendor.min.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'vendor/css/icons.min.css' %}" rel="stylesheet" type="text/css" />
+    <link href="{% static 'vendor/css/app.min.css' %}" rel="stylesheet" type="text/css" />
+    <script src="{% static 'vendor/js/config.js' %}"></script>
+    <link href="https://unpkg.com/gridjs/dist/theme/mermaid.min.css" rel="stylesheet">
+
+
+    <style>
+        .logo-box .store-name {
+            font-size: 15px; font-weight: 700; white-space: nowrap;
+            overflow: hidden; text-overflow: ellipsis;
+            max-width: 155px; display: inline-block;
+            vertical-align: middle; line-height: 1.2;
+        }
+        .logo-dark .store-name { color: #333; }
+        .logo-light .store-name { color: #fff; }
+        .logo-box a { display: flex !important; align-items: center; gap: 8px; text-decoration: none; }
+
+        /* ── Global Search ── */
+        .gs-wrap {
+            position: relative;
+        }
+        .gs-wrap .form-control {
+            min-width: 220px;
+            padding-right: 36px;
+        }
+        .gs-dropdown {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            left: 0;
+            min-width: 360px;
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            box-shadow: 0 8px 32px rgba(0,0,0,.12);
+            z-index: 9999;
+            overflow: hidden;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+        [data-bs-theme="dark"] .gs-dropdown {
+            background: #2a2d3e;
+            border-color: #3a3f52;
+        }
+        .gs-dropdown.show { display: block; }
+        .gs-header {
+            padding: 10px 14px 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: #adb5bd;
+            border-bottom: 1px solid #f0f2f5;
+        }
+        [data-bs-theme="dark"] .gs-header { border-color: #3a3f52; }
+
+        .gs-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: background .15s;
+            border-bottom: 1px solid #f7f8fc;
+        }
+        .gs-item:last-child { border-bottom: none; }
+        .gs-item:hover, .gs-item:focus { background: #f0f4ff; outline: none; }
+        [data-bs-theme="dark"] .gs-item:hover { background: #343a52; }
+
+        .gs-icon {
+            width: 36px; height: 36px;
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .gs-icon.primary  { background: rgba(var(--bs-primary-rgb),.12);  color: var(--bs-primary);  }
+        .gs-icon.success  { background: rgba(var(--bs-success-rgb),.12);  color: var(--bs-success);  }
+        .gs-icon.info     { background: rgba(var(--bs-info-rgb),.12);     color: var(--bs-info);     }
+        .gs-icon.warning  { background: rgba(var(--bs-warning-rgb),.12);  color: var(--bs-warning);  }
+        .gs-icon.secondary{ background: rgba(var(--bs-secondary-rgb),.12);color: var(--bs-secondary);}
+        .gs-icon.danger   { background: rgba(var(--bs-danger-rgb),.12);   color: var(--bs-danger);   }
+
+        .gs-title {
+            font-size: 13px; font-weight: 600;
+            color: #1a1d23; line-height: 1.3;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        [data-bs-theme="dark"] .gs-title { color: #e2e8f0; }
+        .gs-subtitle {
+            font-size: 11px; color: #adb5bd;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .gs-badge {
+            font-size: 10px; font-weight: 700;
+            padding: 2px 7px; border-radius: 20px;
+            flex-shrink: 0; margin-left: auto;
+        }
+        .gs-empty, .gs-loading {
+            padding: 24px 14px;
+            text-align: center;
+            font-size: 13px;
+            color: #adb5bd;
+        }
+        .gs-empty iconify-icon { font-size: 32px; display: block; margin-bottom: 6px; }
+
+        /* Keyboard focus highlight */
+        .gs-item.gs-focused { background: #f0f4ff; }
+        [data-bs-theme="dark"] .gs-item.gs-focused { background: #343a52; }
+        /* Auto Dismiss Alert */
+        .auto-dismiss {
+            animation: hideAlert 0.5s ease 3s forwards;
+        }
+
+        @keyframes hideAlert {
+            to {
+                opacity: 0;
+                visibility: hidden;
+                height: 0;
+                padding: 0;
+                margin: 0;
+                overflow: hidden;
+            }
+        }
+
+/* KPI CARDS */
+.order-kpi-card {
+    position: relative;
+    height: 145px;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    background: #ffffff;
+    overflow: visible !important;
+    transition: all 0.3s ease;
+
+    /* Visible shadow */
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.04),
+        0 6px 15px rgba(0, 0, 0, 0.08) !important;
+}
+
+.order-kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        0 5px 10px rgba(0, 0, 0, 0.06),
+        0 12px 25px rgba(0, 0, 0, 0.12) !important;
+}
+/* TOP ACCENT LINE */
+.order-kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, #6366f1, #38bdf8);
+    opacity: 0.65;
+}
+
+/* CARD BODY */
+.order-kpi-card .card-body {
+    position: relative;
+    height: 100%;
+    padding: 55px 12px 12px;
+    text-align: center;
+}
+
+/* ICON BOX */
+.order-kpi-icon {
+    position: absolute;
+    top: 13px;
+    left: 14px;
+    width: 39px;
+    height: 39px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 23px;
+    background: #f1f4f9;
+    line-height: 1;
+}
+
+/* ICON COLORS */
+.order-kpi-icon.text-warning {
+    background: #fff7e6;
+}
+
+.order-kpi-icon.text-info {
+    background: #e8fafa;
+}
+
+.order-kpi-icon.text-primary {
+    background: #eef2ff;
+}
+
+.order-kpi-icon.text-success {
+    background: #e9f9ef;
+}
+
+.order-kpi-icon.text-danger {
+    background: #fff0f0;
+}
+
+/* STATUS NAME */
+.order-kpi-card h6 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 7px;
+    letter-spacing: 0.2px;
+}
+
+/* COUNT */
+.order-kpi-card h4 {
+    font-size: 25px;
+    font-weight: 700;
+    color: #26334d;
+    margin: 0;
+    line-height: 1.2;
+}
+
+/* HOVER EFFECT */
+.order-kpi-card:hover {
+    transform: translateY(-5px);
+    border-color: #d5deeb;
+    box-shadow: 0 9px 22px rgba(30, 50, 80, 0.10);
+    background: #ffffff;
+}
+
+.order-kpi-card:hover::before {
+    opacity: 1;
+    height: 4px;
+}
+
+/* MOBILE */
+@media (max-width: 575px) {
+    .order-kpi-card {
+        height: 130px;
+    }
+
+    .order-kpi-card .card-body {
+        padding-top: 50px;
+    }
+
+    .order-kpi-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 21px;
+    }
+
+    .order-kpi-card h4 {
+        font-size: 22px;
+    }
+}
+.order-list-card {
+    border: 1px solid #edf0f4;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.035);
+}
+
+#orderSearchForm .form-control,
+#orderSearchForm .form-select {
+    height: 36px;
+}
+
+#orderSearchForm .input-group-text {
+    background: #f8fafc;
+}
+/* Vendor Panel - Global Arial Font */
+body,
+body * {
+    font-family: Arial, Helvetica, sans-serif !important;
+}
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+<div class="wrapper">
+
+    <!-- ========== Topbar Start ========== -->
+    <header class="topbar">
+        <div class="container-fluid">
+            <div class="navbar-header">
+                <div class="d-flex align-items-center">
+                    <div class="topbar-item">
+                        <button type="button" class="button-toggle-menu me-2">
+                            <iconify-icon icon="solar:hamburger-menu-broken" class="fs-24 align-middle"></iconify-icon>
+                        </button>
+                    </div>
+                    <div class="topbar-item">
+                        <h4 class="fw-bold topbar-button pe-none text-uppercase mb-0">
+                            {% block page_title %}Welcome!{% endblock %}
+                        </h4>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-1">
+
+                    <div class="topbar-item">
+                        <button type="button" class="topbar-button" id="light-dark-mode">
+                            <iconify-icon icon="solar:moon-bold-duotone" class="fs-24 align-middle"></iconify-icon>
+                        </button>
+                    </div>
+
+                    <div class="dropdown topbar-item">
+                        <button type="button" class="topbar-button position-relative"
+                                id="page-header-notifications-dropdown"
+                                data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <iconify-icon icon="solar:bell-bing-bold-duotone" class="fs-24 align-middle"></iconify-icon>
+                            <span class="position-absolute topbar-badge fs-10 translate-middle badge bg-danger rounded-pill">3
+                                <span class="visually-hidden">unread messages</span>
+                            </span>
+                        </button>
+                        <div class="dropdown-menu py-0 dropdown-lg dropdown-menu-end"
+                             aria-labelledby="page-header-notifications-dropdown">
+                            <div class="p-3 border-top-0 border-start-0 border-end-0 border-dashed border">
+                                <div class="row align-items-center">
+                                    <div class="col">
+                                        <h6 class="m-0 fs-16 fw-semibold">Notifications</h6>
+                                    </div>
+                                    <div class="col-auto">
+                                        <a href="javascript:void(0);" class="text-dark text-decoration-underline"><small>Clear All</small></a>
+                                    </div>
+                                </div>
+                            </div>
+                            <div data-simplebar style="max-height: 280px;">
+                                <a href="javascript:void(0);" class="dropdown-item py-3 border-bottom text-wrap">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <img src="#" class="img-fluid me-2 avatar-sm rounded-circle" alt="avatar-1" />
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <p class="mb-0"><span class="fw-medium">Josephine Thompson </span>commented on admin panel</p>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="text-center py-3">
+                                <a href="javascript:void(0);" class="btn btn-primary btn-sm">View All Notifications <i class="bx bx-right-arrow-alt ms-1"></i></a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="topbar-item d-none d-md-flex">
+                        <button type="button" class="topbar-button" id="theme-settings-btn"
+                                data-bs-toggle="offcanvas" data-bs-target="#theme-settings-offcanvas">
+                            <iconify-icon icon="solar:settings-bold-duotone" class="fs-24 align-middle"></iconify-icon>
+                        </button>
+                    </div>
+
+                    <!-- <div class="topbar-item d-none d-md-flex">
+                        <button type="button" class="topbar-button" data-bs-toggle="offcanvas"
+                                data-bs-target="#theme-activity-offcanvas">
+                            <iconify-icon icon="solar:clock-circle-bold-duotone" class="fs-24 align-middle"></iconify-icon>
+                        </button>
+                    </div> -->
+
+                    <div class="dropdown topbar-item">
+                        <a type="button" class="topbar-button" id="page-header-user-dropdown"
+                        data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+
+                            <span class="d-flex align-items-center justify-content-center"
+                                style="width:32px; height:32px;">
+
+                                {% if request.vendor.logo %}
+                                    <img class="rounded-circle"
+                                        width="32"
+                                        height="32"
+                                        src="{{ request.vendor.logo.url }}"
+                                        alt="Vendor Logo"
+                                        style="object-fit:cover;">
+
+                                {% else %}
+                                    <i class="ti ti-user-circle"
+                                    style="font-size:32px;"></i>
+                                {% endif %}
+
+                            </span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <h6 class="dropdown-header">Welcome {{ vendor.name }}!</h6>
+                            <a class="dropdown-item" href="{% url 'vendor_profile'%}">
+                                <i class="bx bx-user-circle text-muted fs-18 align-middle me-1"></i>
+                                <span class="align-middle">Profile</span>
+                            </a>
+                            <a class="dropdown-item" href="#">
+                                <i class="bx bx-message-dots text-muted fs-18 align-middle me-1"></i>
+                                <span class="align-middle">Messages</span>
+                            </a>
+                            <a class="dropdown-item" href="#">
+                                <i class="bx bx-help-circle text-muted fs-18 align-middle me-1"></i>
+                                <span class="align-middle">Help</span>
+                            </a>
+                            <div class="dropdown-divider my-1"></div>
+                            <a class="dropdown-item text-danger" href="#" data-bs-target="#logoutConfirmModal" data-bs-toggle="modal">
+                                <i class="bx bx-log-out fs-18 align-middle me-1"></i>
+                                <span class="align-middle">Logout</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- ══════════════ GLOBAL SEARCH ══════════════ -->
+                    <div class="gs-wrap app-search d-none d-md-block ms-2">
+                        <div class="position-relative">
+                            <input type="search"
+                                   id="gs-input"
+                                   class="form-control"
+                                   placeholder="Search products, orders..."
+                                   autocomplete="off"
+                                   aria-label="Global search"
+                                   aria-autocomplete="list"
+                                   aria-controls="gs-dropdown">
+                            <iconify-icon icon="solar:magnifer-linear" class="search-widget-icon"></iconify-icon>
+                        </div>
+                        <div class="gs-dropdown" id="gs-dropdown" role="listbox"></div>
+                    </div>
+                    <!-- ══════════════════════════════════════════ -->
+
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- ========== Topbar End ========== -->
+
+    <!-- ========== Sidebar Start ========== -->
+    <div class="main-nav">
+        <div class="logo-box">
+            <a href="{% url 'vendor_dashboard' %}" class="logo-light">
+                <img src="{% static 'vendor/images/logo-sm.png' %}" class="logo-lg mt-3" alt="logo">
+                <span class="logo-lg store-name mt-4 mb-1">{{ vendor.shop_name|default:vendor.name }}</span>
+            </a>
+        </div>
+
+        <button type="button" class="button-sm-hover" aria-label="Show Full Sidebar">
+            <iconify-icon icon="solar:double-alt-arrow-right-bold-duotone" class="button-sm-hover-icon"></iconify-icon>
+        </button>
+
+        <div class="scrollbar" data-simplebar>
+            <ul class="navbar-nav" id="navbar-nav">
+
+                <li class="menu-title">General</li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_dashboard' %}active{% endif %}" href="{% url 'vendor_dashboard' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:widget-5-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Dashboard</span>
+                    </a>
+                </li>
+
+                <!-- Product-related Sales -->
+                {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+
+                    <li class="menu-title mt-2">Sales</li>
+
+                    <!-- Orders -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_orders' %}active{% endif %}"
+                        href="{% url 'vendor_orderss' %}">
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:bag-smile-bold-duotone"></iconify-icon>
+                            </span>
+                            <span class="nav-text">Orders</span>
+                        </a>
+                    </li>
+
+                    <!-- Refunded Orders -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_refunds' %}active{% endif %}"
+                        href="{% url 'vendor_refunds' %}">
+
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:cash-out-bold-duotone"></iconify-icon>
+                            </span>
+
+                            <span class="nav-text">Refunded Orders</span>
+                        </a>
+                    </li>
+
+                    <!-- Sales Return -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_sales_returns' %}active{% endif %}"
+                        href="{% url 'vendor_sales_returns' %}">
+
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:restart-bold-duotone"></iconify-icon>
+                            </span>
+
+                            <span class="nav-text">Sales Return</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_orders' %}active{% endif %}"
+                        href="{% url 'vendor_quotations' %}">
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:document-text-bold-duotone"></iconify-icon>
+                            </span>
+                            <span class="nav-text">Quotations</span>
+                        </a>
+                    </li>
+
+                {% endif %}
+
+                <!-- Service-related Sales -->
+                {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+
+                    <li class="menu-title mt-2">Service Management</li>
+
+                    <!-- Service Bookings -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_bookings' %}active{% endif %}"
+                        href="{% url 'vendor_bookings' %}">
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:calendar-mark-bold-duotone"></iconify-icon>
+                            </span>
+                            <span class="nav-text">Service Bookings</span>
+                        </a>
+                    </li>
+                    <!-- Refunded Service Bookings -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vendor_refunded_bookings' %}active{% endif %}"
+                        href="{% url 'vendor_refunded_bookings' %}">
+
+                            <span class="nav-icon">
+                                <iconify-icon icon="solar:wallet-money-bold-duotone"></iconify-icon>
+                            </span>
+
+                            <span class="nav-text">Refunded Bookings</span>
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="menu-title mt-2">Banners</li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_banner' %}active{% endif %}"
+                    href="{% url 'vendor_banner' %}">
+                        <span class="nav-icon">
+                            <iconify-icon icon="solar:gallery-bold-duotone"></iconify-icon>
+                        </span>
+                        <span class="nav-text">Banner Management</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Inventory</li>
+                
+                {# ── Product-related items (show for 'product' and 'both' vendors) ── #}
+                {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_products' %}active{% endif %}" href="{% url 'vendor_products' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:box-minimalistic-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Products</span>
+                    </a>
+                </li>
+
+                <!-- <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_product_add' %}active{% endif %}" href="{% url 'vendor_product_add' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:box-minimalistic-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Add Product</span>
+                    </a>
+                </li> -->
+                {% endif %}
+
+                
+                
+
+                {# ── Service-related items (show for 'service' and 'both' vendors) ── #}
+                {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_services' %}active{% endif %}" href="{% url 'vendor_services' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:hand-stars-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Services</span>
+                    </a>
+                </li>
+                <!-- <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_service_add' %}active{% endif %}" href="{% url 'vendor_service_add' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:pen-new-square-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Create Services</span>
+                    </a>
+                </li> -->
+                {% endif %}
+
+
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_collections' %}active{% endif %}" href="{% url 'vendor_collections' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:layers-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Collections</span>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_variants' %}active{% endif %}" href="{% url 'vendor_variants' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:box-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Variant Attributes</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Peoples</li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_customers' %}active{% endif %}" href="{% url 'vendor_customers' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:users-group-rounded-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Customers</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Promos</li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_coupons' %}active{% endif %}" href="{% url 'vendor_coupon_list' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:ticket-sale-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Coupons</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_gift_cards_list' %}active{% endif %}" href="{% url 'vendor_gift_cards_list' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:gift-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Gift Cards</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_discounts' %}active{% endif %}" href="{% url 'vendor_discounts' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:tag-price-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Discounts</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Reports</li>
+                
+                {# ── Show Product Report only for product/both vendors ── #}
+                {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_product_report' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:clipboard-list-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Product Report</span>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {# ── Show Service Report only for service/both vendors ── #}
+                {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_service_report' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:document-text-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Service Report</span>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {# ── Sales and Customer reports shown for all vendors ── #}
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_sales_report' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:chart-2-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Sales Report</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_customer_report' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:user-check-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Customer Report</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.resolver_match.url_name == 'vendor_invoices' %}active{% endif %}" href="{% url 'vendor_invoices' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:bill-list-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Invoice</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Extras</li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_wallet' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:wallet-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">My Wallet</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_reviews' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:star-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Reviews</span>
+                    </a>
+                </li>
+
+                <li class="menu-title mt-2">Settings</li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_profile' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:user-circle-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Profile</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'vendor_settings' %}">
+                        <span class="nav-icon"><iconify-icon icon="solar:shield-keyhole-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Security</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-bs-target="#logoutConfirmModal" data-bs-toggle="modal">
+                        <span class="nav-icon"><iconify-icon icon="solar:logout-bold-duotone"></iconify-icon></span>
+                        <span class="nav-text">Logout</span>
+                    </a>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+    <!-- ========== Sidebar End ========== -->
+
+    <!-- ========== Main Content Start ========== -->
+    <div class="page-content">
+        <div class="container-fluid">
+            {% block content %}{% endblock %}
+        </div>
+        <footer class="footer">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-12 text-center">
+                        <script>document.write(new Date().getFullYear())</script> &copy; {{ vendor.shop_name|default:vendor.name }}
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+    <!-- ========== Main Content End ========== -->
+
+    <!-- Theme Settings Offcanvas -->
+    <div class="offcanvas offcanvas-end border-0" tabindex="-1" id="theme-settings-offcanvas">
+        <div class="d-flex align-items-center bg-primary p-3 offcanvas-header">
+            <h5 class="text-white m-0">Theme Settings</h5>
+            <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body p-0">
+            <div data-simplebar class="h-100">
+                <div class="p-3 settings-bar">
+                    <h5 class="mb-3 font-16 fw-semibold">Color Scheme</h5>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="data-bs-theme" id="layout-color-light" value="light">
+                        <label class="form-check-label" for="layout-color-light">Light</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="data-bs-theme" id="layout-color-dark" value="dark">
+                        <label class="form-check-label" for="layout-color-dark">Dark</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="offcanvas-footer border-top p-3 text-center">
+            <button type="button" class="btn btn-danger w-100" id="reset-layout">Reset</button>
+        </div>
+    </div>
+
+</div><!-- /wrapper -->
+
+<!-- logout modal -->
+ <div class="modal fade" id="logoutConfirmModal" tabindex="-1"
+     aria-labelledby="logoutConfirmLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="logoutConfirmLabel">
+                    Confirm Logout
+                </h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center">
+                <i class="ti ti-alert-triangle text-warning"
+                   style="font-size: 45px;"></i>
+
+                <p class="mt-3">
+                    Are you sure you want to logout?
+                </p>
+            </div>
+
+            <div class="modal-footer justify-content-center">
+
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+
+                <form method="POST" action="{% url 'vendor_logout' %}">
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        Yes, Logout
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'vendor/js/vendor.js' %}"></script>
+<script src="{% static 'vendor/js/app.js' %}"></script>
+
+<!-- ══════════════════════════════════════════════════
+     GLOBAL SEARCH SCRIPT
+══════════════════════════════════════════════════ -->
+<script>
+(function () {
+    const input    = document.getElementById('gs-input');
+    const dropdown = document.getElementById('gs-dropdown');
+    const SEARCH_URL = '/vendor/search/';  // ← your search endpoint
+
+    let debounceTimer = null;
+    let focusedIndex  = -1;
+    let currentResults = [];
+
+    // ── Debounced input handler ──────────────────────────────────────────────
+    input.addEventListener('input', function () {
+        const q = this.value.trim();
+        clearTimeout(debounceTimer);
+        focusedIndex = -1;
+
+        if (q.length < 2) {
+            hideDropdown();
+            return;
+        }
+
+        showLoading();
+
+        debounceTimer = setTimeout(() => {
+            fetchResults(q);
+        }, 300);
+    });
+
+    // ── Keyboard navigation ──────────────────────────────────────────────────
+    input.addEventListener('keydown', function (e) {
+        const items = dropdown.querySelectorAll('.gs-item');
+        if (!items.length) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            focusedIndex = Math.min(focusedIndex + 1, items.length - 1);
+            updateFocus(items);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            focusedIndex = Math.max(focusedIndex - 1, 0);
+            updateFocus(items);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (focusedIndex >= 0 && items[focusedIndex]) {
+                window.location.href = items[focusedIndex].getAttribute('href');
+            }
+        } else if (e.key === 'Escape') {
+            hideDropdown();
+            input.blur();
+        }
+    });
+
+    function updateFocus(items) {
+        items.forEach((el, i) => {
+            el.classList.toggle('gs-focused', i === focusedIndex);
+        });
+        if (items[focusedIndex]) {
+            items[focusedIndex].scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    // ── Close on outside click ───────────────────────────────────────────────
+    document.addEventListener('click', function (e) {
+        if (!input.closest('.gs-wrap').contains(e.target)) {
+            hideDropdown();
+        }
+    });
+
+    // ── Fetch from backend ───────────────────────────────────────────────────
+    function fetchResults(q) {
+        fetch(`${SEARCH_URL}?q=${encodeURIComponent(q)}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(data => {
+            currentResults = data.results || [];
+            renderResults(currentResults, q);
+        })
+        .catch(() => {
+            dropdown.innerHTML = `
+                <div class="gs-empty">
+                    <iconify-icon icon="solar:wifi-router-broken"></iconify-icon>
+                    Could not connect. Try again.
+                </div>`;
+            showDropdown();
+        });
+    }
+
+    // ── Render results ───────────────────────────────────────────────────────
+    function renderResults(results, q) {
+        if (!results.length) {
+            dropdown.innerHTML = `
+                <div class="gs-empty">
+                    <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
+                    No results for <strong>"${escHtml(q)}"</strong>
+                </div>`;
+            showDropdown();
+            return;
+        }
+
+        // Group by type
+        const groups = {};
+        results.forEach(r => {
+            if (!groups[r.type]) groups[r.type] = [];
+            groups[r.type].push(r);
+        });
+
+        let html = '';
+        for (const [type, items] of Object.entries(groups)) {
+            html += `<div class="gs-header">${escHtml(type)}s</div>`;
+            items.forEach(item => {
+                const titleHL  = highlight(item.title,    q);
+                const subHL    = highlight(item.subtitle, q);
+                html += `
+                <a class="gs-item" href="${escHtml(item.url)}" role="option">
+                    <div class="gs-icon ${escHtml(item.color)}">
+                        <iconify-icon icon="${escHtml(item.icon)}"></iconify-icon>
+                    </div>
+                    <div style="min-width:0; flex:1;">
+                        <div class="gs-title">${titleHL}</div>
+                        <div class="gs-subtitle">${subHL}</div>
+                    </div>
+                    <span class="gs-badge bg-${escHtml(item.color)}-subtle text-${escHtml(item.color)}">${escHtml(item.type)}</span>
+                </a>`;
+            });
+        }
+
+        dropdown.innerHTML = html;
+        focusedIndex = -1;
+        showDropdown();
+    }
+
+    // ── Highlight matching text ──────────────────────────────────────────────
+    function highlight(text, q) {
+        if (!text) return '';
+        const safe = escHtml(text);
+        const safeQ = escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return safe.replace(new RegExp(`(${safeQ})`, 'gi'),
+            '<mark style="background:rgba(76,139,245,.2);color:inherit;padding:0 2px;border-radius:2px;">$1</mark>');
+    }
+
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function showLoading() {
+        dropdown.innerHTML = `
+            <div class="gs-loading">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Searching...
+            </div>`;
+        showDropdown();
+    }
+
+    function showDropdown() { dropdown.classList.add('show'); }
+    function hideDropdown() { dropdown.classList.remove('show'); focusedIndex = -1; }
+
+})();
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

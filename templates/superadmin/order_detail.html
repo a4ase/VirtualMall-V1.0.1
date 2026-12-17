@@ -1,0 +1,1460 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Order #{{ order.order_number }} — VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<style>
+:root {
+  --od-radius: 14px;
+  --od-radius-sm: 8px;
+  --od-border: 1px solid #f0eee8;
+  --od-shadow: 0 1px 3px rgba(0,0,0,.06);
+  --od-orange: #ff7a2f;
+  --od-orange-light: #fff4ef;
+  --od-green: #16a34a;
+  --od-green-light: #f0fdf4;
+  --od-red: #dc2626;
+  --od-red-light: #fef2f2;
+  --od-blue: #2563eb;
+  --od-blue-light: #eff6ff;
+  --od-yellow: #d97706;
+  --od-yellow-light: #fffbeb;
+  --od-purple: #7c3aed;
+  --od-purple-light: #f5f3ff;
+  --od-muted: #6b7280;
+  --od-text: #111827;
+  --od-surface: #fff;
+  --od-page: #f9f8f5;
+}
+
+.od-wrap { background: var(--od-page); min-height: 100vh; }
+
+/* Page header */
+.od-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.od-header-left h4 { font-size: 20px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-header-left p { font-size: 13px; color: var(--od-muted); margin: 0; }
+.od-header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.od-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border-radius: var(--od-radius-sm);
+  font-size: 13px; font-weight: 500; cursor: pointer;
+  border: 1px solid transparent; text-decoration: none; transition: all .15s;
+}
+.od-btn-ghost { background: var(--od-surface); border-color: #e5e3dc; color: var(--od-text); }
+.od-btn-ghost:hover { border-color: #ccc; color: var(--od-text); }
+.od-btn-primary { background: var(--od-orange); color: #fff; }
+.od-btn-primary:hover { background: #e8671e; color: #fff; }
+.od-btn-danger { background: var(--od-red-light); border-color: #fecaca; color: var(--od-red); }
+.od-btn-danger:hover { background: #fee2e2; color: var(--od-red); }
+.od-btn-sm { padding: 6px 12px; font-size: 12px; }
+
+/* Banner */
+.od-banner {
+  border-radius: var(--od-radius);
+  border: var(--od-border);
+  background: var(--od-surface);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  box-shadow: var(--od-shadow);
+}
+.od-banner-left { display: flex; align-items: center; gap: 16px; }
+.od-banner-icon {
+  width: 52px; height: 52px; border-radius: 12px;
+  background: var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.od-banner-icon i { font-size: 22px; color: var(--od-orange); }
+.od-banner-title { font-size: 17px; font-weight: 700; color: var(--od-text); margin: 0 0 3px; }
+.od-banner-sub { font-size: 13px; color: var(--od-muted); margin: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.od-banner-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Status badges */
+.od-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  letter-spacing: .3px; border: 1px solid transparent;
+}
+.od-badge-pending    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-confirmed  { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.od-badge-processing { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+.od-badge-shipped    { background: #f5f3ff; color: #5b21b6; border-color: #ddd6fe; }
+.od-badge-delivered  { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-cancelled  { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-returned   { background: #f9fafb; color: #374151; border-color: #e5e7eb; }
+.od-badge-refunded   { background: #fdf4ff; color: #581c87; border-color: #e9d5ff; }
+.od-badge-paid       { background: #f0fdf4; color: #14532d; border-color: #bbf7d0; }
+.od-badge-unpaid     { background: #fef2f2; color: #7f1d1d; border-color: #fecaca; }
+.od-badge-partial    { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.od-badge-info       { background: var(--od-blue-light); color: #1e40af; border-color: #bfdbfe; }
+.od-badge-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+/* Cards */
+.od-card {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  overflow: hidden; margin-bottom: 16px;
+}
+.od-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px; border-bottom: var(--od-border);
+  background: #fdfcfa;
+}
+.od-card-title {
+  font-size: 14px; font-weight: 600; color: var(--od-text);
+  display: flex; align-items: center; gap: 8px; margin: 0;
+}
+.od-card-title i { font-size: 16px; color: var(--od-orange); }
+.od-card-body { padding: 20px; }
+
+/* Items table */
+.od-table { width: 100%; border-collapse: collapse; }
+.od-table th {
+  text-align: left; font-size: 11px; font-weight: 600; color: var(--od-muted);
+  text-transform: uppercase; letter-spacing: .5px;
+  padding: 10px 16px; border-bottom: var(--od-border); background: #fdfcfa;
+}
+.od-table th:not(:first-child) { text-align: center; }
+.od-table th:last-child { text-align: right; }
+.od-table td { padding: 14px 16px; border-bottom: var(--od-border); vertical-align: middle; }
+.od-table tr:last-child td { border-bottom: none; }
+.od-table td:not(:first-child) { text-align: center; }
+.od-table td:last-child { text-align: right; }
+
+.od-product-cell { display: flex; align-items: center; gap: 12px; text-align: left !important; }
+.od-product-img {
+  width: 56px; height: 56px; border-radius: 10px;
+  object-fit: cover; border: var(--od-border); flex-shrink: 0;
+}
+.od-product-img-placeholder {
+  width: 56px; height: 56px; border-radius: 10px;
+  background: #f5f4f0; border: var(--od-border);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: #ccc;
+}
+.od-product-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 2px; }
+.od-product-sku { font-size: 11px; color: var(--od-muted); display: block; }
+.od-product-variant {
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  background: #f3f4f6; color: #374151; display: inline-block; margin-top: 3px;
+}
+.od-product-seller {
+  font-size: 11px; margin-top: 4px; display: flex; align-items: center; gap: 4px;
+}
+.od-seller-admin { color: var(--od-purple); }
+.od-seller-vendor { color: var(--od-muted); }
+
+.od-qty-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px;
+  background: var(--od-orange-light); color: var(--od-orange);
+  font-size: 13px; font-weight: 700;
+}
+.od-price { font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-price-discount { color: var(--od-green); }
+.od-price-muted { color: var(--od-muted); font-weight: 400; }
+
+/* Timeline */
+.od-timeline { position: relative; padding-left: 36px; }
+.od-timeline-item { position: relative; margin-bottom: 24px; }
+.od-timeline-item:last-child { margin-bottom: 0; }
+.od-timeline-item::before {
+  content: ''; position: absolute;
+  left: -27px; top: 34px;
+  width: 2px; height: calc(100% + 8px);
+  background: #f0eee8;
+}
+.od-timeline-item:last-child::before { display: none; }
+.od-timeline-dot {
+  position: absolute; left: -36px; top: 0;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--od-orange); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--od-orange-light);
+  display: flex; align-items: center; justify-content: center;
+}
+.od-timeline-dot i { font-size: 9px; color: #fff; }
+.od-timeline-dot.muted { background: #d1d5db; box-shadow: 0 0 0 2px #f3f4f6; }
+.od-timeline-label { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0 0 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.od-timeline-meta { font-size: 12px; color: var(--od-muted); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.od-timeline-note { margin-top: 8px; padding: 8px 12px; background: #f9f8f5; border-radius: 6px; font-size: 12px; color: var(--od-muted); border-left: 3px solid var(--od-orange); }
+
+/* Summary table */
+.od-summary { width: 100%; }
+.od-summary-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; font-size: 13px; }
+.od-summary-row .label { color: var(--od-muted); }
+.od-summary-row .value { font-weight: 500; color: var(--od-text); }
+.od-summary-row.discount .value { color: var(--od-green); }
+.od-summary-divider { border: none; border-top: var(--od-border); margin: 8px 0; }
+.od-summary-total { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 0; }
+.od-summary-total .label { font-size: 14px; font-weight: 700; color: var(--od-text); }
+.od-summary-total .value { font-size: 22px; font-weight: 800; color: var(--od-orange); }
+
+/* Info rows */
+.od-info-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: var(--od-border); font-size: 13px; gap: 12px; }
+.od-info-row:last-child { border-bottom: none; padding-bottom: 0; }
+.od-info-label { color: var(--od-muted); white-space: nowrap; }
+.od-info-value { font-weight: 500; color: var(--od-text); text-align: right; }
+
+/* Address block */
+.od-address-block { background: #fdfcfa; border-radius: 10px; padding: 14px 16px; border: var(--od-border); }
+.od-address-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 4px; }
+.od-address-line { font-size: 13px; color: var(--od-muted); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
+.od-address-line i { font-size: 13px; color: var(--od-orange); flex-shrink: 0; }
+
+/* Tracking */
+.od-tracking-box {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; background: #f9f8f5; border-radius: 8px;
+  padding: 10px 14px; border: var(--od-border); margin-top: 12px;
+}
+.od-tracking-number { font-family: monospace; font-size: 13px; font-weight: 600; color: var(--od-text); }
+.od-tracking-carrier { font-size: 11px; color: var(--od-muted); }
+
+/* Customer card */
+.od-customer-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--od-orange-light); color: var(--od-orange);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; flex-shrink: 0;
+}
+.od-customer-name { font-size: 14px; font-weight: 700; color: var(--od-text); margin: 0 0 2px; }
+.od-customer-sub { font-size: 12px; color: var(--od-muted); }
+
+/* Vendor avatar */
+.od-vendor-avatar {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: #f3f4f6; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; color: var(--od-text); flex-shrink: 0;
+}
+.od-vendor-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Order type indicator */
+.od-order-type {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.od-type-admin { background: var(--od-purple-light); color: var(--od-purple); border: 1px solid #ddd6fe; }
+.od-type-vendor { background: #f0fdf4; color: #14532d; border: 1px solid #bbf7d0; }
+.od-type-mixed { background: var(--od-orange-light); color: var(--od-orange); border: 1px solid #fcd9c0; }
+
+/* Notes */
+.od-note-box { border-radius: 8px; padding: 12px 16px; border-left: 3px solid; }
+.od-note-customer { background: #eff6ff; border-color: #3b82f6; }
+.od-note-admin { background: #fef2f2; border-color: #ef4444; }
+.od-note-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 6px; display: flex; align-items: center; gap: 5px; }
+.od-note-text { font-size: 13px; color: var(--od-text); margin: 0; line-height: 1.6; }
+
+/* Stat row */
+.od-stat-mini {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--od-muted); padding: 6px 0;
+  border-bottom: var(--od-border);
+}
+.od-stat-mini:last-child { border-bottom: none; }
+.od-stat-mini i { font-size: 14px; color: var(--od-orange); }
+
+/* Payment method icon */
+.od-pay-method {
+  display: flex; align-items: center; gap: 10px;
+  background: #fdfcfa; border: var(--od-border);
+  border-radius: 8px; padding: 10px 14px; margin-bottom: 12px;
+}
+.od-pay-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--od-orange-light); display: flex; align-items: center; justify-content: center; }
+.od-pay-icon i { font-size: 16px; color: var(--od-orange); }
+.od-pay-name { font-size: 13px; font-weight: 600; color: var(--od-text); margin: 0; }
+.od-pay-sub { font-size: 11px; color: var(--od-muted); }
+
+/* Section label */
+.od-section-label { font-size: 11px; font-weight: 700; color: var(--od-muted); text-transform: uppercase; letter-spacing: .5px; margin: 0 0 8px; }
+
+/* Action panel */
+.od-action-panel {
+  background: var(--od-surface); border-radius: var(--od-radius);
+  border: var(--od-border); box-shadow: var(--od-shadow);
+  padding: 16px; margin-bottom: 16px;
+}
+.od-action-panel-title { font-size: 13px; font-weight: 700; color: var(--od-text); margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.od-action-panel-title i { color: var(--od-orange); }
+
+/* Divider */
+.od-divider { border: none; border-top: var(--od-border); margin: 12px 0; }
+
+/* Shipping progress */
+.od-shipping-steps { display: flex; justify-content: space-between; gap: 4px; margin: 12px 0; }
+.od-step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.od-step-dot {
+  width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e5e3dc;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--od-muted); position: relative; z-index: 1;
+}
+.od-step-dot.active { border-color: var(--od-orange); background: var(--od-orange); color: #fff; }
+.od-step-dot.done { border-color: var(--od-green); background: var(--od-green-light); color: var(--od-green); }
+.od-step-label { font-size: 9px; color: var(--od-muted); text-align: center; }
+.od-step.active .od-step-label { color: var(--od-orange); font-weight: 600; }
+.od-step.done .od-step-label { color: var(--od-green); }
+
+/* Mixed order breakdown */
+.od-mixed-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.od-split-box { border-radius: 8px; padding: 12px 14px; border: var(--od-border); }
+.od-split-box.admin { background: var(--od-purple-light); border-color: #ddd6fe; }
+.od-split-box.vendor { background: #f0fdf4; border-color: #bbf7d0; }
+.od-split-label { font-size: 11px; font-weight: 600; margin: 0 0 4px; }
+.admin .od-split-label { color: var(--od-purple); }
+.vendor .od-split-label { color: var(--od-green); }
+.od-split-amount { font-size: 18px; font-weight: 800; margin: 0; }
+.admin .od-split-amount { color: var(--od-purple); }
+.vendor .od-split-amount { color: var(--od-green); }
+
+/* Empty state */
+.od-empty { text-align: center; padding: 32px 20px; color: var(--od-muted); }
+.od-empty i { font-size: 36px; display: block; margin-bottom: 8px; opacity: .4; }
+.od-empty p { font-size: 13px; margin: 0; }
+
+/* Link reset */
+a.od-btn, a.od-link { text-decoration: none; }
+.od-link { color: var(--od-orange); font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+.od-link:hover { text-decoration: underline; color: var(--od-orange); }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .od-banner { flex-direction: column; }
+  .od-mixed-split { grid-template-columns: 1fr; }
+  .od-table th:nth-child(3), .od-table th:nth-child(4), .od-table th:nth-child(5),
+  .od-table td:nth-child(3), .od-table td:nth-child(4), .od-table td:nth-child(5) {
+    display: none;
+  }
+}
+
+@media print {
+  .od-header-actions, .od-action-panel, #updateStatusModal, #updateShippingModal,
+  .table-top-head, .sidebar, .header, nav { display: none !important; }
+  .od-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+  body { background: white !important; }
+}
+</style>
+
+{% if messages %}
+  <div style="margin-bottom: 16px;">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" style="border-radius: 10px;">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<!-- Page Header -->
+<div class="od-header">
+  <div class="od-header-left">
+    <h4>Order #{{ order.order_number }}</h4>
+    <p><i class="ti ti-calendar me-1"></i>{{ order.ordered_at|date:"d M Y, h:i A" }}
+      {% if order.order_type %}
+        &nbsp;&middot;&nbsp;
+        <span class="od-order-type od-type-{{ order.order_type }}">
+          {% if order.order_type == 'admin' %}<i class="ti ti-shield-check" style="font-size:11px;"></i> Admin Order
+          {% elif order.order_type == 'vendor' %}<i class="ti ti-store" style="font-size:11px;"></i> Vendor Order
+          {% else %}<i class="ti ti-git-merge" style="font-size:11px;"></i> Mixed Order{% endif %}
+        </span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="od-header-actions">
+    <a href="javascript:window.print();" class="od-btn od-btn-ghost od-btn-sm">
+      <i class="ti ti-printer"></i> Print
+    </a>
+    {% if is_admin %}
+        <a href="{% url 'sales_list' %}" class="od-btn od-btn-ghost od-btn-sm">
+            <i class="ti ti-arrow-left"></i> Back
+        </a>
+    {% else %}
+        <a href="{% url 'vendor_orders' %}" class="od-btn od-btn-ghost od-btn-sm">
+            <i class="ti ti-arrow-left"></i> Back
+        </a>
+    {% endif %}
+{% if order.order_type == 'admin' %}
+    <button class="od-btn od-btn-primary od-btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#updateStatusModal">
+        <i class="ti ti-edit"></i> Update Status
+    </button>
+{% endif %}
+  </div>
+</div>
+
+<!-- Banner -->
+<div class="od-banner">
+  <div class="od-banner-left">
+    <div class="od-banner-icon"><i class="ti ti-shopping-bag"></i></div>
+    <div>
+      <h5 class="od-banner-title">{{ order.order_number }}</h5>
+      <p class="od-banner-sub">
+        <span><i class="ti ti-user" style="font-size:12px;"></i>
+          {% if order.customer %}{{ order.customer.full_name }}{% else %}Guest{% endif %}
+        </span>
+        <span><i class="ti ti-package" style="font-size:12px;"></i> {{ order.item_count }} item{{ order.item_count|pluralize }}</span>
+        {% if order.delivered_at %}
+          <span><i class="ti ti-circle-check" style="font-size:12px;color:#16a34a;"></i> Delivered {{ order.delivered_at|date:"d M Y" }}</span>
+        {% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="od-banner-right">
+    <span class="od-badge
+      {% if order.order_status == 'delivered' %}od-badge-delivered
+      {% elif order.order_status == 'pending' %}od-badge-pending
+      {% elif order.order_status == 'confirmed' %}od-badge-confirmed
+      {% elif order.order_status == 'processing' %}od-badge-processing
+      {% elif order.order_status == 'shipped' %}od-badge-shipped
+      {% elif order.order_status == 'cancelled' %}od-badge-cancelled
+      {% elif order.order_status == 'returned' %}od-badge-returned
+      {% elif order.order_status == 'refunded' %}od-badge-refunded
+      {% endif %}">
+      <i class="ti ti-point-filled" style="font-size:10px;"></i>
+      {{ order.get_order_status_display }}
+    </span>
+    <span class="od-badge
+      {% if order.payment_status == 'paid' %}od-badge-paid
+      {% elif order.payment_status == 'unpaid' %}od-badge-unpaid
+      {% elif order.payment_status == 'partial' %}od-badge-partial
+      {% else %}od-badge-info{% endif %}">
+      <i class="ti ti-credit-card" style="font-size:10px;"></i>
+      {{ order.get_payment_status_display }}
+    </span>
+  </div>
+</div>
+
+<div class="row g-0" style="gap:0;">
+  <div class="col-lg-8 pe-lg-3">
+
+    <!-- Order Items -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-package"></i>Order Items</h5>
+        <span class="od-badge od-badge-info">{{ items.count }} item{{ items.count|pluralize }}</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="od-table">
+          <thead>
+            <tr>
+              <th style="width:40%;">Product</th>
+              <th>Unit Price</th>
+              <th>Qty</th>
+              <th>Discount</th>
+              <th>Tax</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+<td>
+    <div class="od-product-img-placeholder">
+        {% if item.product and item.product.cover_image %}
+            <img src="{{ item.product.cover_image.url }}"
+                 alt="{{ item.product_name }}"
+                 class="od-product-img">
+        {% elif item.product and item.product.images.first %}
+            <img src="{{ item.product.images.first.image.url }}"
+                 alt="{{ item.product_name }}"
+                 class="od-product-img">
+        {% else %}
+            <i class="ti ti-photo-off" style="font-size:18px;"></i>
+        {% endif %}
+    </div>
+
+    <p class="od-product-name">{{ item.product_name }}</p>
+
+    {% if item.product_sku %}
+        <span class="od-product-sku">SKU: {{ item.product_sku }}</span>
+    {% endif %}
+
+    {% if item.variant_details %}
+        <span class="od-product-variant">{{ item.variant_details }}</span>
+    {% endif %}
+
+    <div class="od-product-seller">
+        {% if item.vendor %}
+            <span class="od-seller-vendor">
+                <i class="ti ti-store-front" style="font-size:11px;"></i>
+                {{ item.vendor.name }}
+            </span>
+        {% else %}
+            <span class="od-seller-admin">
+                <i class="ti ti-shield-check" style="font-size:11px;"></i>
+                Admin Product
+            </span>
+        {% endif %}
+    </div>
+</td>
+              <td><span class="od-price">₹{{ item.unit_price|floatformat:2 }}</span></td>
+              <td><span class="od-qty-badge">{{ item.quantity }}</span></td>
+              <td>
+                {% if item.discount_amount > 0 %}
+                  <span class="od-price od-price-discount">-₹{{ item.discount_amount|floatformat:2 }}</span>
+                {% else %}
+                  <span class="od-price-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if item.tax_amount > 0 %}
+                  <span class="od-price">₹{{ item.tax_amount|floatformat:2 }}</span>
+                {% else %}
+                  <span class="od-price-muted">—</span>
+                {% endif %}
+              </td>
+              <td><span class="od-price" style="font-size:14px;font-weight:700;">₹{{ item.line_total|floatformat:2 }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% if cancellation_requests %}
+    <!-- Cancellation Requests -->
+    <div class="od-card">
+
+        <div class="od-card-header">
+            <h5 class="od-card-title">
+                <i class="ti ti-alert-circle"></i>
+                Cancellation Requests
+            </h5>
+
+            <span class="od-badge od-badge-info">
+                {{ cancellation_requests.count }} Request{{ cancellation_requests.count|pluralize }}
+            </span>
+        </div>
+
+        <div class="od-card-body">
+
+            {% for cr in cancellation_requests %}
+
+                <div class="border rounded-3 p-3 mb-3">
+
+                    <!-- Product Details -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                        <div>
+                            <h6 class="mb-1 fw-bold">
+                                {{ cr.order_item.product_name }}
+                            </h6>
+
+                            <small class="text-muted">
+                                Quantity: {{ cr.order_item.quantity }}
+                            </small>
+                        </div>
+
+                        <span class="od-badge
+                            {% if cr.request_status == 'pending' %}od-badge-pending
+                            {% elif cr.request_status == 'accepted' %}od-badge-delivered
+                            {% else %}od-badge-cancelled{% endif %}">
+                            {{ cr.get_request_status_display }}
+                        </span>
+
+                    </div>
+
+                    <!-- Cancellation Reason -->
+                    <div class="od-note-box od-note-customer mb-3">
+
+                        <p class="od-note-label" style="color:#1d4ed8;">
+                            <i class="ti ti-message-circle"></i>
+                            Customer Cancellation Reason
+                        </p>
+
+                        <p class="od-note-text">
+                            {{ cr.reason }}
+                        </p>
+
+                    </div>
+
+                    <small class="text-muted d-block mb-3">
+                        Requested: {{ cr.requested_at|date:"d M Y, h:i A" }}
+                    </small>
+                    <!-- ADMIN PRODUCT -->
+                    {% if not cr.order_item.vendor %}
+
+                        <span class="od-badge od-badge-info mb-2">
+                            Admin Product
+                        </span>
+
+                        {% if cr.request_status == 'pending' %}
+
+                            <form method="POST"
+                                  action="{% url 'review_order_cancellation' cr.id %}">
+
+                                {% csrf_token %}
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">
+                                        Admin Review Note
+                                    </label>
+
+                                    <textarea name="review_note"
+                                              class="form-control"
+                                              rows="2"
+                                              placeholder="Enter review note (optional)"></textarea>
+                                </div>
+
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <button type="submit"
+                                            name="action"
+                                            value="accepted"
+                                            class="od-btn od-btn-primary">
+                                        <i class="ti ti-check"></i> Accept
+                                    </button>
+
+                                    <button type="submit"
+                                            name="action"
+                                            value="rejected"
+                                            class="od-btn od-btn-danger">
+                                        <i class="ti ti-x"></i> Reject
+                                    </button>
+
+                                </div>
+                            </form>
+
+                        {% endif %}
+
+                        <!-- REFUND BUTTON -->
+                        {% if cr.request_status == 'accepted' and not cr.refund_requested and order.payment_status == 'paid' %}
+
+                            <hr>
+
+                            <form method="POST"
+                                  action="{% url 'send_cancellation_refund_request' cr.id %}">
+                                {% csrf_token %}
+
+                                <button type="submit" class="od-btn od-btn-primary">
+                                    <i class="ti ti-wallet"></i>
+                                    Refund
+                                </button>
+                            </form>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <!-- VENDOR PRODUCT -->
+                        <span class="od-badge od-badge-info mb-2">
+                            Vendor Product
+                        </span>
+
+                        <p class="text-muted small mb-2">
+                            Cancellation is handled by the vendor.
+                        </p>
+
+                    {% endif %}
+                    <!-- Review Information -->
+                    {% if cr.reviewed_by %}
+
+                        <small class="text-muted d-block mt-2 mb-2">
+                            Reviewed by:
+                            {{ cr.reviewed_by.get_full_name|default:cr.reviewed_by.username }}
+                        </small>
+
+                    {% endif %}
+
+                    {% if cr.review_note %}
+
+                        <div class="od-note-box od-note-admin mt-2 mb-3">
+
+                            <p class="od-note-label" style="color:#b91c1c;">
+                                {% if cr.order_item.vendor %}
+                                    Vendor Review Note
+                                {% else %}
+                                    Admin Review Note
+                                {% endif %}
+                            </p>
+
+                            <p class="od-note-text">
+                                {{ cr.review_note }}
+                            </p>
+
+                        </div>
+
+                    {% endif %}
+
+                    <!-- REFUND REQUEST STATUS -->
+                    {% if cr.refund_requested %}
+
+                        <hr>
+
+                        <h6 class="fw-bold mb-3">
+                            <i class="ti ti-wallet"></i>
+                            Refund Information
+                        </h6>
+
+                        <span class="od-badge od-badge-info">
+                            Refund Requested
+                        </span>
+
+                        <div class="mt-3">
+
+                            <div class="row g-3">
+
+                                <div class="col-md-6">
+                                    <small class="text-muted d-block">Refund Status</small>
+
+                                    <span class="od-badge
+                                        {% if cr.refund_status == 'pending' %}od-badge-pending
+                                        {% elif cr.refund_status == 'processing' %}od-badge-info
+                                        {% elif cr.refund_status == 'completed' %}od-badge-delivered
+                                        {% elif cr.refund_status == 'failed' %}od-badge-cancelled
+                                        {% endif %}">
+                                        {{ cr.get_refund_status_display }}
+                                    </span>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <small class="text-muted d-block">Refund Amount</small>
+                                    <strong>
+                                        {% if cr.refund_amount %}
+                                            ₹{{ cr.refund_amount }}
+                                        {% else %}
+                                            Not updated
+                                        {% endif %}
+                                    </strong>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <small class="text-muted d-block">Transaction ID</small>
+                                    <strong>
+                                        {{ cr.refund_transaction_id|default:"Not available" }}
+                                    </strong>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <small class="text-muted d-block">Refund Date</small>
+                                    <strong>
+                                        {% if cr.refund_date %}
+                                            {{ cr.refund_date|date:"d M Y, h:i A" }}
+                                        {% else %}
+                                            Not completed
+                                        {% endif %}
+                                    </strong>
+                                </div>
+
+                            </div>
+
+                            {% if cr.refund_note %}
+                                <div class="od-note-box od-note-admin mt-3">
+                                    <p class="od-note-label" style="color:#b91c1c;">
+                                        Admin Refund Note
+                                    </p>
+                                    <p class="od-note-text">
+                                        {{ cr.refund_note }}
+                                    </p>
+                                </div>
+                            {% endif %}
+
+                        </div>
+
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- {% if cancellation_requests %}
+    <div class="od-card">
+        <div class="od-card-header">
+            <h5 class="od-card-title">
+                <i class="ti ti-alert-circle"></i>
+                Cancellation Requests
+            </h5>
+
+            <span class="od-badge od-badge-info">
+                {{ cancellation_requests.count }} Request{{ cancellation_requests.count|pluralize }}
+            </span>
+        </div>
+
+        <div class="od-card-body">
+
+            {% for cr in cancellation_requests %}
+
+                <div class="border rounded-3 p-3 mb-3">
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h6 class="mb-1 fw-bold">
+                                {{ cr.order_item.product_name }}
+                            </h6>
+                            <small class="text-muted">
+                                Quantity: {{ cr.order_item.quantity }}
+                            </small>
+                        </div>
+
+                        <span class="od-badge
+                            {% if cr.request_status == 'pending' %}od-badge-pending
+                            {% elif cr.request_status == 'accepted' %}od-badge-delivered
+                            {% else %}od-badge-cancelled{% endif %}">
+                            {{ cr.get_request_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="od-note-box od-note-customer mb-3">
+                        <p class="od-note-label" style="color:#1d4ed8;">
+                            <i class="ti ti-message-circle"></i>
+                            Customer Cancellation Reason
+                        </p>
+                        <p class="od-note-text">{{ cr.reason }}</p>
+                    </div>
+
+                    <small class="text-muted d-block mb-3">
+                        Requested: {{ cr.requested_at|date:"d M Y, h:i A" }}
+                    </small>
+
+                    {% if cr.request_status == 'pending' %}
+
+                        <form method="POST"
+                              action="{% url 'review_order_cancellation' cr.id %}">
+                            {% csrf_token %}
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">
+                                    Admin Review Note
+                                </label>
+                                <textarea name="review_note"
+                                          class="form-control"
+                                          rows="2"
+                                          placeholder="Enter review note (optional)"></textarea>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="submit"
+                                        name="action"
+                                        value="accepted"
+                                        class="od-btn od-btn-primary">
+                                    <i class="ti ti-check"></i> Accept
+                                </button>
+
+                                <button type="submit"
+                                        name="action"
+                                        value="rejected"
+                                        class="od-btn od-btn-danger">
+                                    <i class="ti ti-x"></i> Reject
+                                </button>
+                            </div>
+                        </form>
+
+                    {% else %}
+
+                    {% if cr.reviewed_by %}
+                        <small class="text-muted d-block mb-2">
+                            Reviewed by:
+                            {{ cr.reviewed_by.get_full_name|default:cr.reviewed_by.username }}
+                        </small>
+                    {% endif %}
+
+                    {% if cr.review_note %}
+                        <div class="od-note-box od-note-admin mb-3">
+                            <p class="od-note-label" style="color:#b91c1c;">
+                                Admin Review Note
+                            </p>
+                            <p class="od-note-text">{{ cr.review_note }}</p>
+                        </div>
+                    {% endif %}
+
+                {% endif %}
+                {% if cr.request_status == 'accepted' and not cr.refund_requested and order.payment_status == 'paid' %}
+
+                    <hr>
+
+                    <form method="POST"
+                          action="{% url 'send_cancellation_refund_request' cr.id %}">
+                        {% csrf_token %}
+
+                        <button type="submit" class="od-btn od-btn-primary">
+                            <i class="ti ti-refresh"></i>
+                            Send Refund Request
+                        </button>
+                    </form>
+
+                {% endif %}
+
+                </div>
+                {% endfor %}
+
+                </div>
+                </div>
+
+                {% endif %} -->
+                
+
+    {% if order.order_type == 'vendor' %}
+    <div class="od-card mt-3">
+        <div class="od-card-header">
+            <h5 class="od-card-title">
+                <i class="ti ti-percentage"></i> Commission Summary
+            </h5>
+        </div>
+
+        <div class="od-card-body p-3">
+            <div class="row">
+                <div class="col-md-4">
+                    <p class="text-muted mb-1">Commission Rate</p>
+                    <h5>{{ order.commission_rate }}%</h5>
+                </div>
+
+                <div class="col-md-4">
+                    <p class="text-muted mb-1">Admin Commission</p>
+                    <h5>₹{{ order.admin_commission|floatformat:2 }}</h5>
+                </div>
+
+                <div class="col-md-4">
+                    <p class="text-muted mb-1">Vendor Amount</p>
+                    <h5>₹{{ order.vendor_amount|floatformat:2 }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Mixed order breakdown -->
+    {% if order.is_mixed_order %}
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-git-merge"></i>Mixed Order Breakdown</h5>
+        <span class="od-order-type od-type-mixed">Mixed</span>
+      </div>
+      <div class="od-card-body">
+        <p style="font-size:13px;color:var(--od-muted);margin:0 0 12px;">This order contains products from both admin and vendor(s).</p>
+        <div class="od-mixed-split">
+          <div class="od-split-box admin">
+            <p class="od-split-label"><i class="ti ti-shield-check" style="font-size:12px;"></i> Admin Products</p>
+            <p class="od-split-amount">₹{{ admin_items_total|floatformat:2 }}</p>
+          </div>
+          <div class="od-split-box vendor">
+            <p class="od-split-label"><i class="ti ti-store" style="font-size:12px;"></i> Vendor Products</p>
+            <p class="od-split-amount">₹{{ vendor_items_total|floatformat:2 }}</p>
+          </div>
+        </div>
+        {% if vendors_involved %}
+        <p class="od-section-label" style="margin-top:16px;">Vendors Involved</p>
+        {% for v in vendors_involved %}
+        <div class="od-stat-mini">
+          <div class="od-vendor-avatar" style="width:28px;height:28px;font-size:12px;border-radius:6px;">
+            {% if v.logo %}<img src="{{ v.logo.url }}" alt="{{ v.name }}">{% else %}{{ v.name|first|upper }}{% endif %}
+          </div>
+          <span style="font-size:13px;font-weight:500;color:var(--od-text);">{{ v.name }}</span>
+          <span style="margin-left:auto;font-size:12px;color:var(--od-muted);">{{ v.email }}</span>
+        </div>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Order Timeline -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-timeline"></i>Order Timeline</h5>
+        {% if status_history %}
+          <span class="od-badge od-badge-info">{{ status_history.count }} event{{ status_history.count|pluralize }}</span>
+        {% endif %}
+      </div>
+      <div class="od-card-body">
+        {% if status_history %}
+        <div class="od-timeline">
+          {% for history in status_history %}
+          <div class="od-timeline-item">
+            <div class="od-timeline-dot {% if not forloop.first %}muted{% endif %}">
+              <i class="ti ti-{% if history.new_status == 'delivered' %}circle-check{% elif history.new_status == 'shipped' %}truck{% elif history.new_status == 'processing' %}loader{% elif history.new_status == 'cancelled' %}x{% elif history.new_status == 'confirmed' %}thumb-up{% else %}point-filled{% endif %}"></i>
+            </div>
+            <p class="od-timeline-label">
+              {% if history.old_status %}
+                <span class="od-badge od-badge-returned" style="font-size:11px;padding:2px 8px;">{{ history.old_status|title }}</span>
+                <i class="ti ti-arrow-right" style="font-size:11px;color:var(--od-muted);"></i>
+              {% endif %}
+              <span class="od-badge od-badge-{% if history.new_status == 'delivered' %}delivered{% elif history.new_status == 'cancelled' %}cancelled{% elif history.new_status == 'shipped' %}shipped{% else %}confirmed{% endif %}" style="font-size:11px;padding:2px 8px;">{{ history.new_status|title }}</span>
+            </p>
+            <div class="od-timeline-meta">
+              <span><i class="ti ti-clock" style="font-size:12px;"></i> {{ history.changed_at|date:"d M Y, h:i A" }}</span>
+              {% if history.changed_by %}
+                <span><i class="ti ti-user" style="font-size:12px;"></i> {{ history.changed_by.get_full_name|default:history.changed_by.username }}</span>
+              {% endif %}
+            </div>
+            {% if history.note %}
+              <div class="od-timeline-note">{{ history.note }}</div>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="od-empty">
+          <i class="ti ti-timeline-event-text"></i>
+          <p>No status history recorded yet.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Notes -->
+    {% if order.customer_note or order.admin_note %}
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-note"></i>Notes</h5>
+      </div>
+      <div class="od-card-body" style="display:flex;flex-direction:column;gap:12px;">
+        {% if order.customer_note %}
+        <div class="od-note-box od-note-customer">
+          <p class="od-note-label" style="color:#1d4ed8;"><i class="ti ti-user" style="font-size:12px;"></i> Customer Note</p>
+          <p class="od-note-text">{{ order.customer_note }}</p>
+        </div>
+        {% endif %}
+        {% if order.admin_note %}
+        <div class="od-note-box od-note-admin">
+          <p class="od-note-label" style="color:#b91c1c;"><i class="ti ti-shield-lock" style="font-size:12px;"></i> Admin Note (Internal)</p>
+          <p class="od-note-text">{{ order.admin_note }}</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div><!-- /col-lg-8 -->
+
+  <div class="col-lg-4">
+    {% if order.order_type == 'admin' %}
+    <!-- Shipping Info -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-truck-delivery"></i>Shipping</h5>
+        <span class="od-badge
+          {% if order.shipping_status == 'delivered' %}od-badge-delivered
+          {% elif order.shipping_status == 'in_transit' or order.shipping_status == 'out_for_delivery' %}od-badge-shipped
+          {% elif order.shipping_status == 'not_shipped' %}od-badge-returned
+          {% else %}od-badge-info{% endif %}" style="font-size:11px;padding:3px 10px;">
+          {{ order.get_shipping_status_display }}
+        </span>
+      </div>
+      <div class="od-card-body">
+        {% if order.shipping_address %}
+        <p class="od-section-label">Delivery Address</p>
+        <div class="od-address-block">
+          {% if order.shipping_name %}<p class="od-address-name">{{ order.shipping_name }}</p>{% endif %}
+          {% if order.shipping_phone %}<p class="od-address-line"><i class="ti ti-phone"></i>{{ order.shipping_phone }}</p>{% endif %}
+          {% if order.shipping_email %}<p class="od-address-line"><i class="ti ti-mail"></i>{{ order.shipping_email }}</p>{% endif %}
+          <p class="od-address-line" style="margin-top:6px;"><i class="ti ti-map-pin"></i>
+            {{ order.shipping_address }}{% if order.shipping_landmark %}, {{ order.shipping_landmark }}{% endif %},
+            {{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_pincode }}
+          </p>
+        </div>
+        {% endif %}
+
+        {% if order.tracking_number %}
+        <p class="od-section-label" style="margin-top:14px;">Tracking</p>
+        <div class="od-tracking-box">
+          <div>
+            <p class="od-tracking-number">{{ order.tracking_number }}</p>
+            {% if order.shipping_carrier %}<p class="od-tracking-carrier">{{ order.shipping_carrier }}</p>{% endif %}
+          </div>
+          <i class="ti ti-package" style="font-size:20px;color:var(--od-orange);"></i>
+        </div>
+        {% endif %}
+
+        <div style="margin-top:14px;">
+{% if order.order_status == 'shipped' %}
+    <button class="od-btn od-btn-ghost od-btn-sm"
+            style="width:100%;justify-content:center;"
+            data-bs-toggle="modal"
+            data-bs-target="#updateShippingModal">
+        <i class="ti ti-edit"></i> Update Shipping
+    </button>
+{% else %}
+    <button class="od-btn od-btn-ghost od-btn-sm"
+            style="width:100%;justify-content:center;opacity:0.6;cursor:not-allowed;"
+            disabled>
+        <i class="ti ti-lock"></i> Not Available
+    </button>
+{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <!-- Customer -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-user"></i>Customer</h5>
+        {% if order.customer %}
+          <a href="{% url 'customer_detail' order.customer.id %}" class="od-link">View Profile <i class="ti ti-external-link" style="font-size:11px;"></i></a>
+        {% endif %}
+      </div>
+      <div class="od-card-body">
+        {% if order.customer %}
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <div class="od-customer-avatar">{{ order.customer.full_name|first|upper }}</div>
+          <div>
+            <p class="od-customer-name">{{ order.customer.full_name }}</p>
+            <p class="od-customer-sub">@{{ order.customer.username }}</p>
+          </div>
+        </div>
+        <div class="od-info-row">
+          <span class="od-info-label"><i class="ti ti-mail" style="font-size:13px;"></i> Email</span>
+          <a href="mailto:{{ order.customer.email }}" class="od-info-value" style="color:var(--od-blue);font-size:12px;">{{ order.customer.email }}</a>
+        </div>
+        <div class="od-info-row">
+          <span class="od-info-label"><i class="ti ti-phone" style="font-size:13px;"></i> Phone</span>
+          <a href="tel:{{ order.customer.phone }}" class="od-info-value" style="color:var(--od-text);">{{ order.customer.phone }}</a>
+        </div>
+        {% else %}
+        <div class="od-empty" style="padding:16px 0;">
+          <i class="ti ti-user-off"></i>
+          <p>Guest Customer</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>  
+
+    <!-- Order Summary -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-receipt-2"></i>Order Summary</h5>
+      </div>
+      <div class="od-card-body">
+        <div class="od-summary-row">
+          <span class="label">Subtotal</span>
+          <span class="value">₹{{ order.subtotal|floatformat:2 }}</span>
+        </div>
+        {% if order.discount_amount > 0 %}
+        <div class="od-summary-row discount">
+          <span class="label">Discount</span>
+          <span class="value">-₹{{ order.discount_amount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if order.coupon_discount > 0 %}
+        <div class="od-summary-row discount">
+          <span class="label">Coupon{% if order.coupon %} ({{ order.coupon.code }}){% endif %}</span>
+          <span class="value">-₹{{ order.coupon_discount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if order.gift_card_amount > 0 %}
+        <div class="od-summary-row discount">
+          <span class="label">Gift Card{% if order.gift_card %} ({{ order.gift_card.code }}){% endif %}</span>
+          <span class="value">-₹{{ order.gift_card_amount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if order.tax_amount > 0 %}
+        <div class="od-summary-row">
+          <span class="label">Tax</span>
+          <span class="value">₹{{ order.tax_amount|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        {% if order.shipping_charge > 0 %}
+        <div class="od-summary-row">
+          <span class="label">Shipping</span>
+          <span class="value">₹{{ order.shipping_charge|floatformat:2 }}</span>
+        </div>
+        {% endif %}
+        <hr class="od-summary-divider">
+        <div class="od-summary-total">
+          <span class="label">Grand Total</span>
+          <span class="value">₹{{ order.total_amount|floatformat:2 }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Payment -->
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-credit-card"></i>Payment</h5>
+      </div>
+      <div class="od-card-body">
+        <div class="od-pay-method">
+          <div class="od-pay-icon">
+            <i class="ti ti-{% if order.payment_method == 'cod' %}cash{% elif order.payment_method == 'upi' %}qrcode{% elif order.payment_method == 'card' %}credit-card{% else %}wallet{% endif %}"></i>
+          </div>
+          <div>
+            <p class="od-pay-name">{{ order.get_payment_method_display }}</p>
+            <p class="od-pay-sub">Payment method</p>
+          </div>
+        </div>
+        <div class="od-info-row">
+          <span class="od-info-label">Status</span>
+          <span class="od-info-value">
+            <span class="od-badge
+              {% if order.payment_status == 'paid' %}od-badge-paid
+              {% elif order.payment_status == 'unpaid' %}od-badge-unpaid
+              {% else %}od-badge-partial{% endif %}">
+              {{ order.get_payment_status_display }}
+            </span>
+          </span>
+        </div>
+        {% if order.transaction_id %}
+        <div class="od-info-row">
+          <span class="od-info-label">Transaction ID</span>
+          <span class="od-info-value" style="font-family:monospace;font-size:12px;">{{ order.transaction_id }}</span>
+        </div>
+        {% endif %}
+        {% if order.is_gift %}
+        <div class="od-info-row">
+          <span class="od-info-label">Gift Order</span>
+          <span class="od-info-value"><span class="od-badge od-badge-info">Yes</span></span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Vendor (single vendor orders) -->
+    {% if order.vendor %}
+    <div class="od-card">
+      <div class="od-card-header">
+        <h5 class="od-card-title"><i class="ti ti-building-store"></i>Vendor</h5>
+        <a href="{% url 'vendor_detail' order.vendor.id %}" class="od-link">View <i class="ti ti-external-link" style="font-size:11px;"></i></a>
+      </div>
+      <div class="od-card-body">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <div class="od-vendor-avatar">
+            {% if order.vendor.logo %}<img src="{{ order.vendor.logo.url }}" alt="{{ order.vendor.name }}">{% else %}{{ order.vendor.name|first|upper }}{% endif %}
+          </div>
+          <div>
+            <p class="od-customer-name">{{ order.vendor.name }}</p>
+            <p class="od-customer-sub">{% if order.vendor.shop_name %}{{ order.vendor.shop_name }}{% else %}{{ order.vendor.email }}{% endif %}</p>
+          </div>
+        </div>
+        {% if order.vendor.email %}
+        <div class="od-info-row">
+          <span class="od-info-label"><i class="ti ti-mail" style="font-size:13px;"></i> Email</span>
+          <a href="mailto:{{ order.vendor.email }}" style="color:var(--od-blue);font-size:12px;">{{ order.vendor.email }}</a>
+        </div>
+        {% endif %}
+        {% if order.vendor.phone %}
+        <div class="od-info-row">
+          <span class="od-info-label"><i class="ti ti-phone" style="font-size:13px;"></i> Phone</span>
+          <span class="od-info-value">{{ order.vendor.phone }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Actions -->
+    <div class="od-action-panel">
+      <p class="od-action-panel-title"><i class="ti ti-bolt"></i>Quick Actions</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <!-- <button class="od-btn od-btn-primary" style="width:100%;justify-content:center;" data-bs-toggle="modal" data-bs-target="#updateStatusModal">
+          <i class="ti ti-refresh"></i> Update Order Status
+        </button>
+        <button class="od-btn od-btn-ghost" style="width:100%;justify-content:center;" data-bs-toggle="modal" data-bs-target="#updateShippingModal">
+          <i class="ti ti-truck"></i> Update Shipping
+        </button> -->
+        <a href="javascript:window.print();" class="od-btn od-btn-ghost" style="width:100%;justify-content:center;">
+          <i class="ti ti-printer"></i> Print Invoice
+        </a>
+      </div>
+    </div>
+
+  </div><!-- /col-lg-4 -->
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:var(--od-border);">
+      <div class="modal-header" style="border-bottom:var(--od-border);padding:18px 20px;">
+        <h5 class="modal-title" style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;">
+          <i class="ti ti-refresh" style="color:var(--od-orange);"></i>Update Order Status
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'update_order_status' order.id %}">
+        {% csrf_token %}
+<div class="modal-body" style="padding:20px;">
+
+    <!-- Current Status -->
+    <div class="mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Current Status
+        </label>
+
+        <div>
+            <span class="od-badge od-badge-{% if order.order_status == 'delivered' %}delivered{% elif order.order_status == 'pending' %}pending{% elif order.order_status == 'shipped' %}shipped{% else %}confirmed{% endif %}">
+                {{ order.get_order_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Next Status -->
+    <div class="mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Change Status To
+        </label>
+
+        <select name="order_status" class="form-select" style="font-size:13px;" required>
+
+            {% if order.order_status == 'pending' %}
+                <option value="confirmed">Confirmed</option>
+
+            {% elif order.order_status == 'confirmed' %}
+                <option value="processing">Processing</option>
+
+            {% elif order.order_status == 'processing' %}
+                <option value="shipped">Shipped</option>
+
+            {% elif order.order_status == 'shipped' and order.shipping_status == 'delivered' %}
+                <option value="delivered">Delivered</option>
+
+            {% endif %}
+
+        </select>
+
+        {% if order.order_status == 'shipped' and order.shipping_status != 'delivered' %}
+            <div class="alert alert-warning mt-2 mb-0" style="font-size:12px;">
+                <i class="ti ti-info-circle"></i>
+                Shipping is not completed yet. Update Shipping Status to Delivered before completing this order.
+            </div>
+        {% endif %}
+
+        {% if order.order_status == 'delivered' or order.order_status == 'cancelled' or order.order_status == 'returned' or order.order_status == 'refunded' %}
+            <div class="text-muted mt-2" style="font-size:12px;">
+                <i class="ti ti-info-circle"></i>
+                No further status updates are available.
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Note -->
+    <div class="mb-0">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Note <span style="font-weight:400;color:var(--od-muted);">(optional)</span>
+        </label>
+
+        <textarea name="note" class="form-control" rows="3"
+                  style="font-size:13px;"
+                  placeholder="Add a note about this status change..."></textarea>
+    </div>
+
+</div>
+<div class="modal-footer" style="border-top:var(--od-border);padding:14px 20px;gap:8px;">
+
+    <button type="button" class="od-btn od-btn-ghost" data-bs-dismiss="modal">
+        Cancel
+    </button>
+
+    {% if order.order_status == 'shipped' and order.shipping_status != 'delivered' %}
+        <button type="button" class="od-btn od-btn-primary" disabled
+                style="opacity:0.5;cursor:not-allowed;">
+            <i class="ti ti-lock"></i> Complete Shipping First
+        </button>
+
+    {% elif order.order_status == 'delivered' or order.order_status == 'cancelled' or order.order_status == 'returned' or order.order_status == 'refunded' %}
+        <button type="button" class="od-btn od-btn-primary" disabled
+                style="opacity:0.5;cursor:not-allowed;">
+            No Update Available
+        </button>
+
+    {% else %}
+        <button type="submit" class="od-btn od-btn-primary">
+            <i class="ti ti-check"></i> Save Status
+        </button>
+    {% endif %}
+
+</div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Update Shipping Modal -->
+<div class="modal fade" id="updateShippingModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:14px;border:var(--od-border);">
+      <div class="modal-header" style="border-bottom:var(--od-border);padding:18px 20px;">
+        <h5 class="modal-title" style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;">
+          <i class="ti ti-truck" style="color:var(--od-orange);"></i>Update Shipping
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="post" action="{% url 'update_shipping' order.id %}">
+        {% csrf_token %}
+<div class="modal-body" style="padding:20px;">
+
+    <!-- Current Shipping Status -->
+    <div class="mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Current Shipping Status
+        </label>
+        <div>
+            <span class="od-badge od-badge-shipped">
+                {{ order.get_shipping_status_display }}
+            </span>
+        </div>
+    </div>
+
+    <!-- Next Shipping Status -->
+    <div class="mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Change Status To
+        </label>
+
+{% if order.shipping_status != 'delivered' %}
+    <select name="shipping_status" class="form-select"
+            style="font-size:13px;" required>
+
+        {% if order.shipping_status == 'not_shipped' or order.shipping_status == 'processing' %}
+            <option value="dispatched">Dispatched</option>
+
+        {% elif order.shipping_status == 'dispatched' %}
+            <option value="in_transit">In Transit</option>
+
+        {% elif order.shipping_status == 'in_transit' %}
+            <option value="out_for_delivery">Out for Delivery</option>
+
+        {% elif order.shipping_status == 'out_for_delivery' %}
+            <option value="delivered">Delivered</option>
+
+        {% elif order.shipping_status == 'failed' %}
+            <option value="dispatched">Dispatched (Retry)</option>
+        {% endif %}
+
+    </select>
+{% else %}
+    <div class="alert alert-success mb-0" style="font-size:12px;">
+        <i class="ti ti-circle-check"></i>
+        Shipping successfully delivered. No further shipping updates available.
+    </div>
+{% endif %}
+    </div>
+
+    <!-- Tracking Number -->
+    <div class="mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Tracking Number
+        </label>
+        <input type="text" name="tracking_number"
+               class="form-control" style="font-size:13px;"
+               value="{{ order.tracking_number }}"
+               placeholder="e.g., 1Z999AA10123456784">
+    </div>
+
+    <!-- Shipping Carrier -->
+    <div class="mb-0">
+        <label class="form-label" style="font-size:13px;font-weight:600;">
+            Shipping Carrier
+        </label>
+        <input type="text" name="shipping_carrier"
+               class="form-control" style="font-size:13px;"
+               value="{{ order.shipping_carrier }}"
+               placeholder="e.g., Delhivery, BlueDart, DTDC">
+    </div>
+
+</div>
+        <div class="modal-footer" style="border-top:var(--od-border);padding:14px 20px;gap:8px;">
+          <button type="button" class="od-btn od-btn-ghost" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="od-btn od-btn-primary"><i class="ti ti-check"></i> Save Shipping</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

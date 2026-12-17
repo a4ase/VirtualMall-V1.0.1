@@ -1,0 +1,483 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ discount.name }} - Discount{% endblock %}
+
+{% block content %}
+
+<!-- BREADCRUMB -->
+<div class="rts-navigation-area-breadcrumb">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+
+                    <a href="{% url 'index' %}">Home</a>
+
+                    <i class="fa-regular fa-chevron-right"></i>
+
+                    <a href="{% url 'all_offers' %}">Discounts</a>
+
+                    <i class="fa-regular fa-chevron-right"></i>
+
+                    <span class="current">{{ discount.name }}</span>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-seperator bg_light-1">
+    <div class="container">
+        <hr class="section-seperator">
+    </div>
+</div>
+
+<!-- Discount Details -->
+<div class="category-feature-area rts-section-gapTop">
+    <div class="container">
+<div class="row g-3 align-items-stretch">
+
+    <!-- Discount Image -->
+    <div class="col-lg-6 d-flex">
+
+        <div class="discount-detail-image w-100">
+
+            {% if discount.image %}
+                <img src="{{ discount.image.url }}" alt="{{ discount.name }}">
+            {% else %}
+                <img src="{% static 'landing/images/01.jpg' %}" alt="{{ discount.name }}">
+            {% endif %}
+
+            <div class="discount-image-overlay">
+
+                <span class="discount-overlay-value">
+                    {% if discount.discount_type == 'percentage' %}
+                        {{ discount.value|floatformat:0 }}% OFF
+                    {% else %}
+                        ₹{{ discount.value|floatformat:0 }} OFF
+                    {% endif %}
+                </span>
+
+                <h2>{{ discount.name }}</h2>
+
+                <p>
+                    Get
+                    {% if discount.discount_type == 'percentage' %}
+                        {{ discount.value|floatformat:0 }}% OFF
+                    {% else %}
+                        ₹{{ discount.value|floatformat:2 }} OFF
+                    {% endif %}
+                    on selected
+                    {% if item_type == 'product' %}Products{% else %}Services{% endif %}
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Discount Information -->
+    <div class="col-lg-6 d-flex">
+
+        <div class="discount-detail-info w-100">
+                    <span class="discount-status">
+                        <i class="fa-solid fa-circle"></i> Active
+                    </span>
+
+                    <h2>{{ discount.name }}</h2>
+
+                    <h5>
+                        Get
+                        {% if discount.discount_type == 'percentage' %}
+                            {{ discount.value|floatformat:0 }}% OFF
+                        {% else %}
+                            ₹{{ discount.value|floatformat:2 }} OFF
+                        {% endif %}
+                        on selected
+                        {% if item_type == 'product' %}
+                            Products
+                        {% else %}
+                            Services
+                        {% endif %}
+                    </h5>
+
+<div class="discount-info-grid">
+
+    <div class="discount-info-item">
+        <i class="fa-solid fa-tag"></i>
+        <div>
+            <small>Discount Type</small>
+            <strong>{{ discount.get_discount_type_display }}</strong>
+        </div>
+    </div>
+
+    <div class="discount-info-item">
+        <i class="fa-solid fa-percent"></i>
+        <div>
+            <small>Value</small>
+            <strong>
+                {% if discount.discount_type == 'percentage' %}
+                    {{ discount.value|floatformat:2 }}%
+                {% else %}
+                    ₹{{ discount.value|floatformat:2 }}
+                {% endif %}
+            </strong>
+        </div>
+    </div>
+
+    <div class="discount-info-item">
+        <i class="fa-regular fa-calendar"></i>
+        <div>
+            <small>Valid From</small>
+            <strong>{{ discount.valid_from|date:"M d, Y" }}</strong>
+        </div>
+    </div>
+
+    <div class="discount-info-item">
+        <i class="fa-regular fa-calendar"></i>
+        <div>
+            <small>Valid Till</small>
+            <strong>{{ discount.valid_till|date:"M d, Y" }}</strong>
+        </div>
+    </div>
+
+    <div class="discount-info-item">
+        <i class="fa-regular fa-calendar-days"></i>
+        <div>
+            <small>Valid Days</small>
+            <strong>
+                {% if discount.get_valid_days_list %}
+                    {{ discount.get_valid_days_list|join:", " }}
+                {% else %}
+                    All Days
+                {% endif %}
+            </strong>
+        </div>
+    </div>
+
+    <div class="discount-info-item">
+        <i class="fa-solid fa-circle-check"></i>
+        <div>
+            <small>Applicable For</small>
+            <strong>
+                Selected
+                {% if item_type == 'product' %}
+                    Products
+                {% else %}
+                    Services
+                {% endif %}
+            </strong>
+        </div>
+    </div>
+
+</div>
+        </div>
+
+    </div>
+
+</div>
+    </div>
+</div>
+<!-- Eligible Items -->
+<div class="category-feature-area rts-section-gap">
+    <div class="container">
+
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="title-area-between">
+                    <h2 class="title-left">
+                        <!-- <i class="fa-solid fa-gift"></i> -->
+
+                        {% if item_type == 'product' %}
+                            Eligible Products
+                        {% else %}
+                            Eligible Services
+                        {% endif %}
+
+                        <small>({{ items.count }} Items)</small>
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+
+            {% for item in items %}
+
+            <div class="col-lg-20 col-lg-4 col-md-6 col-sm-12 col-12">
+
+                {% if item_type == 'product' %}
+
+                <!-- PRODUCT CARD - Same Shop Page Classes -->
+                <div class="single-shopping-card-one">
+
+                    <div class="image-and-action-area-wrapper">
+
+                        <a href="{% url 'product_detail' item.slug %}"
+                           class="thumbnail-preview">
+
+                            <div class="badge">
+                                <span>
+                                    {% if discount.discount_type == 'percentage' %}
+                                        {{ discount.value|floatformat:0 }}%
+                                    {% else %}
+                                        ₹{{ discount.value|floatformat:0 }}
+                                    {% endif %}
+                                    <br>Off
+                                </span>
+                                <i class="fa-solid fa-bookmark"></i>
+                            </div>
+
+                            {% if item.cover_image %}
+                                <img src="{{ item.cover_image.url }}"
+                                     alt="{{ item.name }}"
+                                     loading="lazy"
+                                     decoding="async">
+                            {% else %}
+                                <img src="{% static 'landing/images/01.jpg' %}"
+                                     alt="{{ item.name }}"
+                                     loading="lazy"
+                                     decoding="async">
+                            {% endif %}
+
+                        </a>
+
+                        <div class="action-share-option">
+
+                            <div class="single-action openuptip message-show-action wishlist-btn"
+                                 data-item-type="product"
+                                 data-item-id="{{ item.id }}"
+                                 data-flow="up"
+                                 title="Add To Wishlist">
+
+                                <i class="fa-light fa-heart"></i>
+                            </div>
+
+                            <a href="{% url 'add_to_compare' item.pk %}"
+                               class="single-action openuptip"
+                               data-flow="up"
+                               title="Compare">
+
+                                <i class="fa-solid fa-arrows-retweet"></i>
+                            </a>
+
+                            <div class="single-action openuptip cta-quickview product-details-popup-btn"
+                                 data-product-id="{{ item.product_id }}"
+                                 data-flow="up"
+                                 title="Quick View">
+
+                                <i class="fa-regular fa-eye"></i>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="body-content">
+
+                        <a href="{% url 'product_detail' item.slug %}">
+                            <h4 class="title">{{ item.name }}</h4>
+                        </a>
+
+                        <span class="availability">
+                            {% if item.unit %}
+                                {{ item.unit }}
+                            {% else %}
+                                {{ item.stock }} Available
+                            {% endif %}
+                        </span>
+<div class="price-area">
+    <span class="current">
+        ₹{{ item.final_price|floatformat:2 }}
+    </span>
+
+    <div class="previous">
+        ₹{{ item.price|floatformat:2 }}
+    </div>
+</div>
+                        <div class="cart-counter-action">
+
+                            <div class="quantity-edit">
+
+                                <input type="text" class="input" value="1" readonly>
+
+                                <div class="button-wrapper-action">
+
+                                    <button class="button">
+                                        <i class="fa-regular fa-chevron-down"></i>
+                                    </button>
+
+                                    <button class="button plus">
+                                        +<i class="fa-regular fa-chevron-up"></i>
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                            <a href="javascript:void(0);"
+                            class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+                            data-product-id="{{ item.id }}">
+
+                                <div class="btn-text">Add</div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-cart-shopping"></i>
+                                </div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-cart-shopping"></i>
+                                </div>
+
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+
+                <!-- SERVICE CARD - Same Shop Page Card Classes -->
+                <div class="single-shopping-card-one">
+
+                    <div class="image-and-action-area-wrapper">
+
+                        <a href="{% url 'service_detail' item.slug %}"
+                           class="thumbnail-preview">
+
+                            <div class="badge">
+                                <span>
+                                    {% if discount.discount_type == 'percentage' %}
+                                        {{ discount.value|floatformat:0 }}%
+                                    {% else %}
+                                        ₹{{ discount.value|floatformat:0 }}
+                                    {% endif %}
+                                    <br>Off
+                                </span>
+                                <i class="fa-solid fa-bookmark"></i>
+                            </div>
+
+                            {% if item.cover_image %}
+                                <img src="{{ item.cover_image.url }}"
+                                     alt="{{ item.name }}"
+                                     loading="lazy"
+                                     decoding="async">
+                            {% else %}
+                                <img src="{% static 'landing/images/03.jpg' %}"
+                                     alt="{{ item.name }}"
+                                     loading="lazy"
+                                     decoding="async">
+                            {% endif %}
+
+                        </a>
+
+                    </div>
+
+                    <div class="body-content">
+
+                        <a href="{% url 'service_detail' item.slug %}">
+                            <h4 class="title">{{ item.name }}</h4>
+                        </a>
+
+                        <span class="availability">
+                            {{ item.duration }}
+                            {{ item.get_duration_unit_display }}
+                        </span>
+<div class="price-area">
+    <span class="current">
+        ₹{{ item.final_price|floatformat:2 }}
+    </span>
+
+    <div class="previous">
+        ₹{{ item.price|floatformat:2 }}
+    </div>
+</div>
+
+
+                        <div class="cart-counter-action">
+
+                            <a href="{% url 'service_detail' item.slug %}"
+                               class="rts-btn btn-primary radious-sm with-icon">
+
+                                <div class="btn-text">Book Now</div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-calendar-check"></i>
+                                </div>
+
+                                <div class="arrow-icon">
+                                    <i class="fa-regular fa-calendar-check"></i>
+                                </div>
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+            {% empty %}
+
+            <div class="col-12 text-center">
+                <p>No items available for this discount.</p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</div>
+<!-- Bottom Offer Banner -->
+<!-- <div class="container rts-section-gapBottom">
+
+    <div class="discount-bottom-banner">
+
+        <div class="discount-bottom-content">
+
+            <i class="fa-solid fa-tags"></i>
+
+            <div>
+                <h5>Don't Miss This Deal!</h5>
+
+                <p>
+                    Grab
+                    {% if discount.discount_type == 'percentage' %}
+                        {{ discount.value|floatformat:0 }}% OFF
+                    {% else %}
+                        ₹{{ discount.value|floatformat:2 }} OFF
+                    {% endif %}
+                    on eligible
+                    {% if item_type == 'product' %}
+                        products
+                    {% else %}
+                        services
+                    {% endif %}.
+                    Explore more exciting offers!
+                </p>
+            </div>
+
+        </div>
+
+        <a href="{% url 'all_offers' %}"
+           class="rts-btn btn-primary radious-sm with-icon">
+
+            <div class="btn-text">Explore More Offers</div>
+
+            <i class="fa-regular fa-arrow-right"></i>
+
+        </a>
+
+    </div>
+
+</div> -->
+
+{% endblock %}

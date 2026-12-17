@@ -1,0 +1,1039 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Reviews - VIRTUAL MALL{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ── Star rating display ──────────────────────────────────────────────── */
+    .star-rating { display: inline-flex; gap: 2px; }
+    .star-rating .star { font-size: 14px; color: #e0e0e0; }
+    .star-rating .star.filled { color: #f4c430; }
+
+    /* ── Star rating input (add/edit form) ──────────────────────────────── */
+    .star-input-group { display: flex; flex-direction: row-reverse; gap: 4px; }
+    .star-input-group input[type="radio"] { display: none; }
+    .star-input-group label {
+        font-size: 28px;
+        color: #d1d5db;
+        cursor: pointer;
+        transition: color .15s;
+    }
+    .star-input-group input[type="radio"]:checked ~ label,
+    .star-input-group label:hover,
+    .star-input-group label:hover ~ label {
+        color: #f4c430;
+    }
+
+    /* ── Status badge colours ─────────────────────────────────────────────── */
+    .badge-published { background: #d1fae5; color: #065f46; }
+    .badge-pending   { background: #fef3c7; color: #92400e; }
+    .badge-rejected  { background: #fee2e2; color: #991b1b; }
+
+    /* ── Review body truncation ───────────────────────────────────────────── */
+    .review-body-cell {
+        max-width: 260px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* ── Modal scrollable fix ─────────────────────────────────────────────── */
+    #add-review-modal .modal-dialog,
+    #edit-review-modal .modal-dialog,
+    #view-review-modal .modal-dialog {
+        max-height: 95vh;
+        margin-top: 2.5vh;
+        margin-bottom: 2.5vh;
+    }
+    #add-review-modal .modal-content,
+    #edit-review-modal .modal-content,
+    #view-review-modal .modal-content {
+        max-height: 95vh;
+        display: flex;
+        flex-direction: column;
+    }
+    #add-review-modal .modal-body,
+    #edit-review-modal .modal-body,
+    #view-review-modal .modal-body {
+        overflow-y: auto;
+        flex: 1 1 auto;
+        max-height: calc(95vh - 130px);
+    }
+    #add-review-modal .modal-header,
+    #add-review-modal .modal-footer,
+    #edit-review-modal .modal-header,
+    #edit-review-modal .modal-footer,
+    #view-review-modal .modal-header,
+    #view-review-modal .modal-footer {
+        flex-shrink: 0;
+    }
+
+    /* ── Avg rating ring ─────────────────────────────────────────────────── */
+    .rating-ring {
+        width: 56px; height: 56px;
+        border-radius: 50%;
+        background: conic-gradient(#f4c430 var(--pct), #e5e7eb 0);
+        display: flex; align-items: center; justify-content: center;
+        position: relative;
+    }
+    .rating-ring::after {
+        content: '';
+        width: 40px; height: 40px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+    }
+    .rating-ring span {
+        position: relative;
+        z-index: 1;
+        font-weight: 700;
+        font-size: 13px;
+        color: #111;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Page Header ─────────────────────────────────────────────────────────── -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4 class="fw-bold">Reviews</h4>
+            <h6>Manage product reviews &amp; ratings</h6>
+        </div>
+    </div>
+    <ul class="table-top-head">
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Refresh"
+               href="{% url 'reviews_list' %}">
+                <i class="ti ti-refresh"></i>
+            </a>
+        </li>
+        <li>
+            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Collapse" id="collapse-header">
+                <i class="ti ti-chevron-up"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="page-btn">
+        <a href="#" class="btn btn-primary"
+           data-bs-toggle="modal" data-bs-target="#add-review-modal">
+            <i class="ti ti-circle-plus me-1"></i>Add Review
+        </a>
+    </div>
+</div>
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-3">
+    <!-- Total -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-primary-transparent">
+                    <i class="ti ti-message-star fs-22 text-primary"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Total Reviews</p>
+                    <h4 class="fw-bold mb-0">{{ total_reviews }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Published -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-success-transparent">
+                    <i class="ti ti-circle-check fs-22 text-success"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Published</p>
+                    <h4 class="fw-bold mb-0">{{ published_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <span class="rounded-circle p-3 bg-warning-transparent">
+                    <i class="ti ti-clock-pause fs-22 text-warning"></i>
+                </span>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Pending</p>
+                    <h4 class="fw-bold mb-0">{{ pending_count }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Avg Rating -->
+    <div class="col-xl-3 col-sm-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="rating-ring"
+                     style="--pct: {{ avg_rating|floatformat:1 }}0%;">
+                    <span>{{ avg_rating }}</span>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-13">Avg Rating</p>
+                    <div class="star-rating mt-1">
+                        {% for i in "12345" %}
+                            <span class="star {% if forloop.counter <= avg_rating %}filled{% endif %}">★</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Bulk Action Bar ─────────────────────────────────────────────────────── -->
+<form method="POST" action="{% url 'bulk_review_action' %}" id="bulk-form">
+    {% csrf_token %}
+
+    <!-- ── Table Card ─────────────────────────────────────────────────────── -->
+    <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+
+            <!-- Filters -->
+            <div class="d-flex align-items-center gap-2 flex-wrap w-100">
+
+                <!-- Search -->
+                <div class="search-set">
+                    <div class="search-input">
+                        <input type="text" id="search-input" name="search_val"
+                               value="{{ search }}"
+                               class="form-control" placeholder="Search reviewer, product, title...">
+                        <span class="btn-searchset">
+                            <!-- <i class="ti ti-search fs-14"></i> -->
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Product Filter -->
+                <div class="dropdown me-2">
+                    <a href="javascript:void(0);"
+                       class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                       data-bs-toggle="dropdown">
+                        {% if selected_product %}
+                            {% for p in products %}{% if p.id|stringformat:"s" == selected_product %}{{ p.name|truncatechars:18 }}{% endif %}{% endfor %}
+                        {% else %}Product{% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end p-3"
+                        style="max-height:240px;overflow-y:auto;min-width:220px;">
+                        <li>
+                            <a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_rating %}rating={{ selected_rating }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}"
+                               class="dropdown-item rounded-1">All Products</a>
+                        </li>
+                        {% for p in products %}
+                        <li>
+                            <a href="?product={{ p.id }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                               class="dropdown-item rounded-1 {% if p.id|stringformat:'s' == selected_product %}active{% endif %}">
+                                {{ p.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Rating Filter -->
+                <div class="dropdown me-2">
+                    <a href="javascript:void(0);"
+                       class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                       data-bs-toggle="dropdown">
+                        {% if selected_rating %}{{ selected_rating }}★{% else %}Rating{% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end p-3">
+                        <li><a href="?{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_product %}product={{ selected_product }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}" class="dropdown-item rounded-1">All</a></li>
+                        {% for r in "54321" %}
+                        <li>
+                            <a href="?rating={{ r }}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_product %}&product={{ selected_product }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}"
+                               class="dropdown-item rounded-1 {% if r == selected_rating %}active{% endif %}">
+                                {% for i in "12345" %}{% if forloop.counter <= r|add:"0" %}★{% else %}☆{% endif %}{% endfor %} {{ r }} Star
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Status Filter -->
+                <div class="dropdown me-2">
+                    <a href="javascript:void(0);"
+                       class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                       data-bs-toggle="dropdown">
+                        {% if selected_status == 'published' %}Published
+                        {% elif selected_status == 'pending' %}Pending
+                        {% elif selected_status == 'rejected' %}Rejected
+                        {% else %}Status{% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end p-3">
+                        <li><a href="?{% if selected_product %}product={{ selected_product }}&{% endif %}{% if selected_rating %}rating={{ selected_rating }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if search %}search={{ search }}{% endif %}" class="dropdown-item rounded-1">All</a></li>
+                        <li><a href="?status=published{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if selected_status == 'published' %}active{% endif %}">Published</a></li>
+                        <li><a href="?status=pending{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if selected_status == 'pending' %}active{% endif %}">Pending</a></li>
+                        <li><a href="?status=rejected{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if selected_status == 'rejected' %}active{% endif %}">Rejected</a></li>
+                    </ul>
+                </div>
+
+                <!-- Sort -->
+                <div class="dropdown me-2">
+                    <a href="javascript:void(0);"
+                       class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                       data-bs-toggle="dropdown">
+                        Sort By{% if sort == 'rating_high' %}: Rating ↑
+                        {% elif sort == 'rating_low' %}: Rating ↓
+                        {% elif sort == 'last_7' %}: Last 7 Days
+                        {% elif sort == 'last_month' %}: Last Month
+                        {% elif sort == 'asc' %}: Oldest{% endif %}
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end p-3">
+                        <li><a href="?{% if selected_product %}product={{ selected_product }}&{% endif %}{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_rating %}rating={{ selected_rating }}&{% endif %}{% if search %}search={{ search }}{% endif %}" class="dropdown-item rounded-1">Newest First</a></li>
+                        <li><a href="?sort=asc{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if sort == 'asc' %}active{% endif %}">Oldest First</a></li>
+                        <li><a href="?sort=rating_high{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if sort == 'rating_high' %}active{% endif %}">Rating: High → Low</a></li>
+                        <li><a href="?sort=rating_low{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if sort == 'rating_low' %}active{% endif %}">Rating: Low → High</a></li>
+                        <li><a href="?sort=last_7{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if sort == 'last_7' %}active{% endif %}">Last 7 Days</a></li>
+                        <li><a href="?sort=last_month{% if selected_product %}&product={{ selected_product }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}{% if selected_rating %}&rating={{ selected_rating }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="dropdown-item rounded-1 {% if sort == 'last_month' %}active{% endif %}">Last Month</a></li>
+                    </ul>
+                </div>
+
+                <!-- Search submit -->
+                <a href="?search={{ search }}&{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_product %}product={{ selected_product }}&{% endif %}{% if selected_rating %}rating={{ selected_rating }}&{% endif %}{% if sort %}sort={{ sort }}{% endif %}"
+                   class="btn btn-primary">
+                    <i class="ti ti-search me-1"></i>Search
+                </a>
+                {% if search or selected_product or selected_status or selected_rating or sort %}
+                <a href="{% url 'reviews_list' %}" class="btn btn-secondary">
+                    <i class="ti ti-x me-1"></i>Clear
+                </a>
+                {% endif %}
+
+                <!-- Bulk actions (right side) -->
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <select name="bulk_action" class="form-select form-select-sm" style="width:160px;">
+                        <option value="">Bulk Action</option>
+                        <option value="publish">Publish Selected</option>
+                        <option value="reject">Reject Selected</option>
+                        <option value="delete">Delete Selected</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"
+                            onclick="return collectBulkIds()">Apply</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table datatable">
+                    <thead class="thead-light">
+                        <tr>
+                            <th class="no-sort">
+                                <label class="checkboxs">
+                                    <input type="checkbox" id="select-all">
+                                    <span class="checkmarks"></span>
+                                </label>
+                            </th>
+                            <th>Product</th>
+                            <th>Reviewer</th>
+                            <th>Rating</th>
+                            <th>Review</th>
+                            <th>Status</th>
+                            <th>Reply</th>
+                            <th>Date</th>
+                            <th class="no-sort">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for review in reviews %}
+                        <tr>
+                            <!-- Checkbox -->
+                            <td>
+                                <label class="checkboxs">
+                                    <input type="checkbox" class="review-cb" value="{{ review.pk }}">
+                                    <span class="checkmarks"></span>
+                                </label>
+                            </td>
+
+                            <!-- Product -->
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if review.product.cover_image %}
+                                        <img src="{{ review.product.cover_image.url }}"
+                                             alt="{{ review.product.name }}"
+                                             style="width:36px;height:36px;object-fit:cover;border-radius:6px;flex-shrink:0;">
+                                    {% else %}
+                                        <span class="rounded bg-primary-transparent d-flex align-items-center
+                                                     justify-content-center fw-bold"
+                                              style="width:36px;height:36px;font-size:13px;color:var(--bs-primary);flex-shrink:0;">
+                                            {{ review.product.name|first|upper }}
+                                        </span>
+                                    {% endif %}
+                                    <span class="fw-medium" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                        {{ review.product.name }}
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Reviewer -->
+                            <td>
+                                <span class="fw-medium d-block">{{ review.reviewer_name|default:"Anonymous" }}</span>
+                                <small class="text-muted">{{ review.reviewer_email|default:"—" }}</small>
+                            </td>
+
+                            <!-- Rating -->
+                            <td>
+                                <div class="star-rating">
+                                    {% for i in "12345" %}
+                                        <span class="star {% if forloop.counter <= review.rating %}filled{% endif %}">★</span>
+                                    {% endfor %}
+                                </div>
+                                <small class="text-muted">{{ review.rating }}/5</small>
+                            </td>
+
+                            <!-- Review Text -->
+                            <td>
+                                {% if review.title %}
+                                    <span class="fw-medium d-block">{{ review.title|truncatechars:30 }}</span>
+                                {% endif %}
+                                <span class="text-muted review-body-cell d-block">
+                                    {{ review.body|default:"—"|truncatechars:50 }}
+                                </span>
+                            </td>
+
+                            <!-- Status -->
+                            <td>
+                                {% if review.status == 'published' %}
+                                    <span class="badge badge-published fw-medium fs-10 px-2 py-1 rounded-pill">
+                                        <i class="ti ti-circle-check me-1"></i>Published
+                                    </span>
+                                {% elif review.status == 'pending' %}
+                                    <span class="badge badge-pending fw-medium fs-10 px-2 py-1 rounded-pill">
+                                        <i class="ti ti-clock me-1"></i>Pending
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-rejected fw-medium fs-10 px-2 py-1 rounded-pill">
+                                        <i class="ti ti-x me-1"></i>Rejected
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Reply indicator -->
+                            <td class="text-center">
+                                {% if review.admin_reply %}
+                                    <span class="text-success" title="Admin reply added">
+                                        <i class="ti ti-message-check fs-18"></i>
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- Date -->
+                            <td class="text-muted">{{ review.created_at|date:"d M Y" }}</td>
+
+                            <!-- Actions -->
+                            <td class="action-table-data">
+                                <div class="edit-delete-action">
+                                    <!-- View -->
+                                    <a class="me-2 p-2" href="javascript:void(0);"
+                                       title="View" onclick="openViewModal({{ review.pk }})">
+                                        <i data-feather="eye" class="feather-eye"></i>
+                                    </a>
+                                    <!-- Edit -->
+                                    <a class="me-2 p-2" href="javascript:void(0);"
+                                       title="Edit" onclick="openEditModal({{ review.pk }})">
+                                        <i data-feather="edit" class="feather-edit"></i>
+                                    </a>
+                                    <!-- Delete -->
+                                    <a class="p-2" href="javascript:void(0);"
+                                       title="Delete"
+                                       onclick="openDeleteModal({{ review.pk }}, '{{ review.reviewer_name|default:'Anonymous'|escapejs }}')">
+                                        <i data-feather="trash-2" class="feather-trash-2"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-5">
+                                <div class="d-flex flex-column align-items-center gap-2">
+                                    <i class="ti ti-message-off fs-48 text-muted"></i>
+                                    <h6 class="text-muted mb-0">No Reviews Found</h6>
+                                    <p class="text-muted fs-13 mb-0">
+                                        {% if search or selected_product or selected_status or selected_rating %}
+                                            No reviews match your filters.
+                                            <a href="{% url 'reviews_list' %}">Clear filters</a>
+                                        {% else %}
+                                            No reviews yet. Add the first one above.
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <!-- hidden field populated by JS before bulk submit -->
+    <div id="bulk-ids-container"></div>
+</form>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- ADD REVIEW MODAL                                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="add-review-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title"><h4>Add Review</h4></div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" action="{% url 'add_review' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <!-- Product -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Product <span class="text-danger">*</span></label>
+                            <select name="product_id" class="form-select" required>
+                                <option value="">-- Select Product --</option>
+                                {% for p in products %}
+                                    <option value="{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Customer (optional) -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Customer <span class="text-muted fs-12">(optional)</span></label>
+                            <select name="customer_id" class="form-select" id="add-customer-select"
+                                    onchange="fillCustomerFields('add')">
+                                <option value="">-- Select Customer --</option>
+                                {% for c in customers %}
+                                    <option value="{{ c.id }}"
+                                            data-name="{{ c.full_name }}"
+                                            data-email="{{ c.email }}">
+                                        {{ c.full_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Reviewer name -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Reviewer Name</label>
+                            <input type="text" name="reviewer_name" id="add-reviewer-name"
+                                   class="form-control" placeholder="e.g. John Doe">
+                        </div>
+
+                        <!-- Reviewer email -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Reviewer Email</label>
+                            <input type="email" name="reviewer_email" id="add-reviewer-email"
+                                   class="form-control" placeholder="e.g. john@email.com">
+                        </div>
+
+                        <!-- Star Rating -->
+                        <div class="col-12">
+                            <label class="form-label">Rating <span class="text-danger">*</span></label>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="star-input-group" id="add-star-group">
+                                    {% for val in "54321" %}
+                                    <input type="radio" name="rating" id="add-star-{{ val }}" value="{{ val }}"
+                                           {% if val == "5" %}checked{% endif %}>
+                                    <label for="add-star-{{ val }}" title="{{ val }} Star">★</label>
+                                    {% endfor %}
+                                </div>
+                                <span class="text-muted fs-13" id="add-rating-label">5 Stars</span>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="col-12">
+                            <label class="form-label">Review Title</label>
+                            <input type="text" name="title" class="form-control"
+                                   placeholder="e.g. Great product!">
+                        </div>
+
+                        <!-- Body -->
+                        <div class="col-12">
+                            <label class="form-label">Review Body</label>
+                            <textarea name="body" class="form-control" rows="4"
+                                      placeholder="Write the full review..."></textarea>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Status <span class="text-danger">*</span></label>
+                            <select name="status" class="form-select" required>
+                                <option value="pending">Pending</option>
+                                <option value="published">Published</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+
+                        <!-- Admin Reply -->
+                        <div class="col-12">
+                            <label class="form-label">Admin Reply <span class="text-muted fs-12">(optional)</span></label>
+                            <textarea name="admin_reply" class="form-control" rows="3"
+                                      placeholder="Write a reply to this review..."></textarea>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Review</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- EDIT REVIEW MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="edit-review-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title"><h4>Edit / Moderate Review</h4></div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="POST" id="edit-review-form" action="">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <!-- Product -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Product <span class="text-danger">*</span></label>
+                            <select name="product_id" id="edit-product-id" class="form-select" required>
+                                <option value="">-- Select Product --</option>
+                                {% for p in products %}
+                                    <option value="{{ p.id }}">{{ p.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Customer -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Customer <span class="text-muted fs-12">(optional)</span></label>
+                            <select name="customer_id" id="edit-customer-id" class="form-select"
+                                    onchange="fillCustomerFields('edit')">
+                                <option value="">-- Select Customer --</option>
+                                {% for c in customers %}
+                                    <option value="{{ c.id }}"
+                                            data-name="{{ c.full_name }}"
+                                            data-email="{{ c.email }}">
+                                        {{ c.full_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Reviewer name -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Reviewer Name</label>
+                            <input type="text" name="reviewer_name" id="edit-reviewer-name"
+                                   class="form-control">
+                        </div>
+
+                        <!-- Reviewer email -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Reviewer Email</label>
+                            <input type="email" name="reviewer_email" id="edit-reviewer-email"
+                                   class="form-control">
+                        </div>
+
+                        <!-- Star Rating -->
+                        <div class="col-12">
+                            <label class="form-label">Rating <span class="text-danger">*</span></label>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="star-input-group" id="edit-star-group">
+                                    {% for val in "54321" %}
+                                    <input type="radio" name="rating" id="edit-star-{{ val }}" value="{{ val }}">
+                                    <label for="edit-star-{{ val }}" title="{{ val }} Star">★</label>
+                                    {% endfor %}
+                                </div>
+                                <span class="text-muted fs-13" id="edit-rating-label">5 Stars</span>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="col-12">
+                            <label class="form-label">Review Title</label>
+                            <input type="text" name="title" id="edit-title" class="form-control">
+                        </div>
+
+                        <!-- Body -->
+                        <div class="col-12">
+                            <label class="form-label">Review Body</label>
+                            <textarea name="body" id="edit-body" class="form-control" rows="4"></textarea>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="col-lg-6">
+                            <label class="form-label">Status <span class="text-danger">*</span></label>
+                            <select name="status" id="edit-status" class="form-select" required>
+                                <option value="pending">Pending</option>
+                                <option value="published">Published</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                        </div>
+
+                        <!-- Admin Reply -->
+                        <div class="col-12">
+                            <label class="form-label">
+                                Admin Reply
+                                <span class="text-muted fs-12">(optional — shown below the review)</span>
+                            </label>
+                            <textarea name="admin_reply" id="edit-admin-reply"
+                                      class="form-control" rows="3"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- VIEW REVIEW MODAL                                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="view-review-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title"><h4>Review Detail</h4></div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="view-modal-body">
+                <!-- Populated by JS -->
+                <div class="text-center py-5 text-muted">
+                    <div class="spinner-border spinner-border-sm me-2"></div>
+                    Loading...
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="view-edit-btn"
+                        onclick="openEditFromView()">
+                    <i class="ti ti-edit me-1"></i>Edit This Review
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- DELETE CONFIRM MODAL                                                     -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="delete-review-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+                <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Review</h4>
+                <p class="mb-0 fs-16">
+                    Are you sure you want to delete the review by
+                    <strong id="delete-review-name"></strong>?
+                </p>
+                <div class="mt-3 d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" id="delete-review-form" action="">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Yes, Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// URL helpers
+// ─────────────────────────────────────────────────────────────────────────────
+function getReviewDataUrl(pk) { return "{% url 'get_review_data' pk=99999 %}".replace('99999', pk); }
+function getEditUrl(pk)       { return "{% url 'edit_review' pk=99999 %}".replace('99999', pk); }
+function getDeleteUrl(pk)     { return "{% url 'delete_review' pk=99999 %}".replace('99999', pk); }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Select-all
+// ─────────────────────────────────────────────────────────────────────────────
+const selectAllCb = document.getElementById('select-all');
+if (selectAllCb) {
+    selectAllCb.addEventListener('change', function () {
+        document.querySelectorAll('.review-cb').forEach(cb => cb.checked = this.checked);
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Bulk action — collect checked IDs into hidden inputs before submit
+// ─────────────────────────────────────────────────────────────────────────────
+function collectBulkIds() {
+    const action = document.querySelector('[name="bulk_action"]').value;
+    if (!action) { alert('Please select a bulk action.'); return false; }
+
+    const ids = [...document.querySelectorAll('.review-cb:checked')].map(cb => cb.value);
+    if (!ids.length) { alert('Please select at least one review.'); return false; }
+
+    const container = document.getElementById('bulk-ids-container');
+    container.innerHTML = '';
+    ids.forEach(id => {
+        const inp = document.createElement('input');
+        inp.type  = 'hidden';
+        inp.name  = 'review_ids[]';
+        inp.value = id;
+        container.appendChild(inp);
+    });
+    return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Star rating label update
+// ─────────────────────────────────────────────────────────────────────────────
+function bindStarLabel(prefix) {
+    const labels = { 1:'1 Star', 2:'2 Stars', 3:'3 Stars', 4:'4 Stars', 5:'5 Stars' };
+    document.querySelectorAll(`#${prefix}-star-group input`).forEach(radio => {
+        radio.addEventListener('change', function () {
+            document.getElementById(`${prefix}-rating-label`).textContent = labels[this.value] || '';
+        });
+    });
+}
+bindStarLabel('add');
+bindStarLabel('edit');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Auto-fill reviewer name/email when a customer is selected
+// ─────────────────────────────────────────────────────────────────────────────
+function fillCustomerFields(prefix) {
+    const sel   = document.getElementById(`${prefix}-customer-select`) ||
+                  document.getElementById(`${prefix}-customer-id`);
+    const opt   = sel.options[sel.selectedIndex];
+    const name  = document.getElementById(`${prefix}-reviewer-name`);
+    const email = document.getElementById(`${prefix}-reviewer-email`);
+    if (opt && opt.value) {
+        if (!name.value)  name.value  = opt.dataset.name  || '';
+        if (!email.value) email.value = opt.dataset.email || '';
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stars HTML helper (for view modal)
+// ─────────────────────────────────────────────────────────────────────────────
+function starsHtml(rating) {
+    let html = '';
+    for (let i = 1; i <= 5; i++) {
+        html += `<span class="star ${i <= rating ? 'filled' : ''}" style="font-size:20px;">★</span>`;
+    }
+    return html;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Status badge helper
+// ─────────────────────────────────────────────────────────────────────────────
+function statusBadge(status) {
+    const map = {
+        published: ['badge-published', 'ti-circle-check', 'Published'],
+        pending:   ['badge-pending',   'ti-clock',        'Pending'],
+        rejected:  ['badge-rejected',  'ti-x',            'Rejected'],
+    };
+    const [cls, icon, label] = map[status] || ['bg-secondary text-white', 'ti-question-mark', status];
+    return `<span class="badge ${cls} fw-medium fs-11 px-2 py-1 rounded-pill">
+                <i class="ti ${icon} me-1"></i>${label}
+            </span>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open VIEW Modal
+// ─────────────────────────────────────────────────────────────────────────────
+let currentViewPk = null;
+
+function openViewModal(pk) {
+    currentViewPk = pk;
+    const body = document.getElementById('view-modal-body');
+    body.innerHTML = `<div class="text-center py-5 text-muted">
+        <div class="spinner-border spinner-border-sm me-2"></div>Loading...</div>`;
+    new bootstrap.Modal(document.getElementById('view-review-modal')).show();
+
+    fetch(getReviewDataUrl(pk))
+        .then(r => r.json())
+        .then(d => {
+            body.innerHTML = `
+            <div class="row g-4">
+                <!-- Left: product + reviewer info -->
+                <div class="col-md-5">
+                    <div class="card border-0 bg-light rounded-3 p-3 mb-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Product</p>
+                        <p class="fw-bold mb-0">${d.product_name}</p>
+                    </div>
+                    <div class="card border-0 bg-light rounded-3 p-3 mb-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Reviewer</p>
+                        <p class="fw-bold mb-1">${d.reviewer_name || 'Anonymous'}</p>
+                        <p class="text-muted fs-13 mb-0">${d.reviewer_email || '—'}</p>
+                        ${d.customer_name ? `<p class="text-primary fs-12 mb-0 mt-1"><i class="ti ti-user me-1"></i>${d.customer_name}</p>` : ''}
+                    </div>
+                    <div class="card border-0 bg-light rounded-3 p-3 mb-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Rating</p>
+                        <div class="star-rating">${starsHtml(d.rating)}</div>
+                        <p class="text-muted fs-13 mb-0 mt-1">${d.rating} out of 5</p>
+                    </div>
+                    <div class="card border-0 bg-light rounded-3 p-3 mb-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Status</p>
+                        ${statusBadge(d.status)}
+                    </div>
+                    <div class="card border-0 bg-light rounded-3 p-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Date</p>
+                        <p class="fw-medium mb-0">${d.created_at}</p>
+                    </div>
+                </div>
+
+                <!-- Right: review content + reply -->
+                <div class="col-md-7">
+                    ${d.title ? `
+                    <div class="mb-3">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Title</p>
+                        <h5 class="fw-bold">${d.title}</h5>
+                    </div>` : ''}
+                    <div class="mb-4">
+                        <p class="text-muted fs-12 mb-1 text-uppercase fw-bold">Review</p>
+                        <p class="lh-lg">${d.body || '<em class="text-muted">No review body.</em>'}</p>
+                    </div>
+
+                    <div class="border-top pt-3">
+                        <p class="text-muted fs-12 mb-2 text-uppercase fw-bold">
+                            <i class="ti ti-message-reply me-1"></i>Admin Reply
+                        </p>
+                        ${d.admin_reply
+                            ? `<div class="bg-primary-transparent rounded-3 p-3">
+                                   <p class="mb-0 lh-lg">${d.admin_reply}</p>
+                               </div>`
+                            : `<p class="text-muted fst-italic">No reply added yet.</p>`
+                        }
+                    </div>
+                </div>
+            </div>`;
+
+            if (typeof feather !== 'undefined') feather.replace();
+        })
+        .catch(() => {
+            body.innerHTML = `<div class="text-center py-4 text-danger">Failed to load review.</div>`;
+        });
+}
+
+function openEditFromView() {
+    // Close view modal then open edit modal
+    bootstrap.Modal.getInstance(document.getElementById('view-review-modal')).hide();
+    setTimeout(() => openEditModal(currentViewPk), 350);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open EDIT Modal
+// ─────────────────────────────────────────────────────────────────────────────
+function openEditModal(pk) {
+    fetch(getReviewDataUrl(pk))
+        .then(r => r.json())
+        .then(d => {
+            document.getElementById('edit-review-form').action  = getEditUrl(pk);
+            document.getElementById('edit-product-id').value    = d.product_id;
+            document.getElementById('edit-customer-id').value   = d.customer_id;
+            document.getElementById('edit-reviewer-name').value  = d.reviewer_name;
+            document.getElementById('edit-reviewer-email').value = d.reviewer_email;
+            document.getElementById('edit-title').value          = d.title;
+            document.getElementById('edit-body').value           = d.body;
+            document.getElementById('edit-status').value         = d.status;
+            document.getElementById('edit-admin-reply').value    = d.admin_reply;
+
+            // Set star rating
+            const starInput = document.getElementById(`edit-star-${d.rating}`);
+            if (starInput) starInput.checked = true;
+            const labels = { 1:'1 Star', 2:'2 Stars', 3:'3 Stars', 4:'4 Stars', 5:'5 Stars' };
+            document.getElementById('edit-rating-label').textContent = labels[d.rating] || '';
+
+            new bootstrap.Modal(document.getElementById('edit-review-modal')).show();
+        })
+        .catch(() => alert('Failed to load review data.'));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Open DELETE Modal
+// ─────────────────────────────────────────────────────────────────────────────
+function openDeleteModal(pk, name) {
+    document.getElementById('delete-review-name').textContent = name;
+    document.getElementById('delete-review-form').action      = getDeleteUrl(pk);
+    new bootstrap.Modal(document.getElementById('delete-review-modal')).show();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Reset add modal on close
+// ─────────────────────────────────────────────────────────────────────────────
+document.getElementById('add-review-modal').addEventListener('hidden.bs.modal', function () {
+    this.querySelector('form').reset();
+    document.getElementById('add-rating-label').textContent = '5 Stars';
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Init feather icons
+// ─────────────────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof feather !== 'undefined') feather.replace();
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SweetAlert Toast
+// ─────────────────────────────────────────────────────────────────────────────
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3500, timerProgressBar: true,
+    didOpen: t => {
+        t.addEventListener('mouseenter', Swal.stopTimer);
+        t.addEventListener('mouseleave', Swal.resumeTimer);
+    }
+});
+
+{% if messages %}
+    {% for message in messages %}
+        Toast.fire({
+            icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+            title: '{{ message|escapejs }}'
+        });
+    {% endfor %}
+{% endif %}
+</script>
+{% endblock %}

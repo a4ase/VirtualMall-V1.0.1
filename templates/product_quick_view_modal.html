@@ -1,0 +1,196 @@
+{% load static %}
+<div class="product-details-popup-wrapper" id="common-product-quick-view">
+
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+
+        <div class="product-details-popup">
+
+            <button type="button" class="product-details-close-btn">
+                <i class="fal fa-times"></i>
+            </button>
+
+            <div class="details-product-area">
+
+                <!-- PRODUCT IMAGE -->
+                <div class="product-thumb-area">
+
+                    <div class="cursor"></div>
+
+                    <div class="thumb-wrapper one filterd-items figure">
+                        <div class="product-thumb zoom"
+                             id="quick-product-image-wrapper"
+                             onmousemove="zoom(event)">
+
+                            <img id="quick-product-image"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+                    </div>
+
+                    <div class="thumb-wrapper two filterd-items hide">
+                        <div class="product-thumb zoom">
+                            <img id="quick-product-image-two"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+                    </div>
+
+                    <div class="thumb-wrapper three filterd-items hide">
+                        <div class="product-thumb zoom">
+                            <img id="quick-product-image-three"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+                    </div>
+
+                    <div class="product-thumb-filter-group">
+
+                        <div class="thumb-filter filter-btn active" data-show=".one">
+                            <img id="quick-product-thumb-one"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+
+                        <div class="thumb-filter filter-btn" data-show=".two">
+                            <img id="quick-product-thumb-two"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+
+                        <div class="thumb-filter filter-btn" data-show=".three">
+                            <img id="quick-product-thumb-three"
+                                 src="{% static 'landing/images/product-details.jpg' %}"
+                                 alt="Product">
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PRODUCT CONTENT -->
+                <div class="contents">
+
+                    <div class="product-status">
+                        <span class="product-catagory" id="quick-product-category"></span>
+                    </div>
+
+                    <h2 class="product-title">
+
+                        <span id="quick-product-name"></span>
+
+                        <span class="stock" id="quick-product-stock"></span>
+
+                    </h2>
+
+                    <span class="product-price">
+                        <span class="old-price" id="quick-product-old-price"></span>
+                        <span id="quick-product-price"></span>
+                    </span>
+
+                    <p id="quick-product-description"></p>
+
+                    <!-- QUANTITY AND CART -->
+                    <div class="product-bottom-action">
+
+                        <div class="cart-edit">
+                            <div class="quantity-edit action-item">
+
+                                <button type="button" class="button">
+                                    <i class="fal fa-minus minus"></i>
+                                </button>
+
+                                <input type="text"
+                                       class="input"
+                                       id="quick-product-quantity"
+                                       value="01"
+                                       readonly>
+
+                                <button type="button" class="button plus">
+                                    +<i class="fal fa-plus plus"></i>
+                                </button>
+
+                            </div>
+                        </div>
+
+                        <a href="#"
+                           class="rts-btn btn-primary radious-sm with-icon"
+                           id="quick-product-add-cart">
+
+                            <div class="btn-text">Add To Cart</div>
+
+                            <div class="arrow-icon">
+                                <i class="fa-regular fa-cart-shopping"></i>
+                            </div>
+
+                            <div class="arrow-icon">
+                                <i class="fa-regular fa-cart-shopping"></i>
+                            </div>
+
+                        </a>
+
+                        <a href="javascript:void(0);"
+                           class="rts-btn btn-primary ml--20"
+                           id="quick-product-wishlist">
+
+                            <i class="fa-light fa-heart"></i>
+
+                        </a>
+
+                    </div>
+
+                    <!-- PRODUCT INFORMATION -->
+                    <div class="product-uniques">
+
+                        <span class="sku product-unipue">
+                            <span>SKU: </span>
+                            <span id="quick-product-sku"></span>
+                        </span>
+
+                        <span class="catagorys product-unipue">
+                            <span>Categories: </span>
+                            <span id="quick-product-categories"></span>
+                        </span>
+
+                        <span class="tags product-unipue">
+                            <span>Tags: </span>
+                            <span id="quick-product-tags"></span>
+                        </span>
+
+                    </div>
+
+                    <!-- SHARE -->
+                    <div class="share-social">
+
+                        <span>Share:</span>
+
+                        <a class="platform" href="https://facebook.com" target="_blank">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+
+                        <a class="platform" href="https://twitter.com" target="_blank">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+
+                        <a class="platform" href="https://behance.net" target="_blank">
+                            <i class="fab fa-behance"></i>
+                        </a>
+
+                        <a class="platform" href="https://youtube.com" target="_blank">
+                            <i class="fab fa-youtube"></i>
+                        </a>
+
+                        <a class="platform" href="https://linkedin.com" target="_blank">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

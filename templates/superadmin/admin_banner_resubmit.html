@@ -1,0 +1,868 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+
+{% load static %}
+
+{% block page_title %}Add Banner{% endblock %}
+
+{% block content %}
+
+<style>
+
+.upload-box {
+    width: 70%;
+    height: 220px;
+    aspect-ratio: 1950 / 750;
+    border: 2px dashed #dee2e6;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+    overflow: hidden;
+    position: relative;
+}
+
+.upload-inner {
+    text-align: center;
+    padding: 15px;
+}
+
+.upload-preview {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+
+</style>
+
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+
+    <div class="add-item d-flex align-items-center gap-2">
+        <div class="page-title">
+            <h4>Add New Banner</h4>
+            <h6>Create a new promotional banner for the mall</h6>
+        </div>
+    </div>
+
+    <div class="page-btn d-flex gap-2">
+
+        <a href="{% url 'admin_banner' %}" class="btn btn-cancel">
+            <i class="ti ti-arrow-left me-1"></i>
+            Back to Banner Management
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- MAIN FORM -->
+<form method="POST"
+      action="{% url 'admin_banner_resubmit' banner.id %}"
+      enctype="multipart/form-data"
+      id="banner-form">
+
+    {% csrf_token %}
+
+    <div class="row g-4">
+        <!-- LEFT COLUMN -->
+        <div class="col-lg-8">
+            <!-- BASIC INFORMATION -->
+            <div class="card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>
+                        Basic Information
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="row g-3">
+
+                        <!-- Banner Title -->
+                        <div class="col-md-12">
+
+                            <label class="form-label">
+                                Banner Title
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   name="title"
+                                   class="form-control"
+                                   placeholder="Enter banner title"
+                                   value="{{ banner.title|default:'' }}"
+                                   required>
+
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-md-12">
+                            <label class="form-label">
+                                Description <span class="text-danger">*</span>
+                            </label>
+
+                            <textarea name="description"
+                                    class="form-control"
+                                    rows="5"
+                                    placeholder="Describe your banner offer..."
+                                    required>{{ banner.description|default:'' }}</textarea>
+                        </div>
+
+
+                        <!-- Offer Type -->
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Offer Type <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="offer_type" class="form-select" required>
+                                <option value="">Select Offer Type</option>
+
+                                <option value="percentage"
+                                        {% if banner.offer_type == 'percentage' %}selected{% endif %}>
+                                    Percentage (%)
+                                </option>
+
+                                <option value="flat"
+                                        {% if banner.offer_type == 'flat' %}selected{% endif %}>
+                                    Flat Amount (₹)
+                                </option>
+                            </select>
+                        </div>
+
+
+                        <!-- Offer Amount -->
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Offer Amount <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="number"
+                                name="offer_amount"
+                                class="form-control"
+                                placeholder="Enter offer amount"
+                                min="0.01"
+                                step="0.01"
+                                value="{{ banner.offer_amount|default:'' }}"
+                                required>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+            <!-- BANNER IMAGE -->
+            <div class="card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-photo me-2 text-primary"></i>
+                        Banner Image
+                    </h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+
+                            <label class="form-label">
+                                Banner Image
+                            </label>
+
+                            <div class="upload-box"
+                                onclick="document.getElementById('banner-image-input').click()">
+
+                                <div id="banner-image-placeholder"
+                                    class="upload-inner d-none">
+
+                                    <i class="ti ti-camera-plus fs-2 text-muted"></i>
+
+                                    <p class="text-muted mb-1">
+                                        Click to upload banner image
+                                    </p>
+
+                                    <small class="text-muted">
+                                        Required size: 1950 × 750 px | Maximum: 5 MB
+                                    </small>
+
+                                </div>
+
+                                <img id="banner-image-preview"
+                                    src="{{ banner.image.url }}"
+                                    class="upload-preview"
+                                    alt="Banner Image Preview">
+
+                            </div>
+
+                            <input type="file"
+                                name="image"
+                                id="banner-image-input"
+                                class="d-none"
+                                accept="image/jpeg,image/png,image/webp">
+
+                            <small class="text-muted d-block mt-2">
+                                Supported formats: JPG, PNG, WEBP.
+                                Leave empty to keep the current image.
+                            </small>
+
+                            <div id="banner-image-error"
+                                class="text-danger small mt-2"></div>
+
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- PRODUCTS / SERVICES SELECTION -->
+            <div class="card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-package me-2 text-primary"></i>
+                        Products / Services Selection
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- SELECTION TYPE -->
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="radio"
+                                name="selection_type"
+                                id="select_products"
+                                value="products"
+                                {% if selection_type == 'products' %}checked{% endif %}
+                                required>
+
+                            <label class="form-check-label" for="select_products">
+                                Products
+                            </label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="radio"
+                                name="selection_type"
+                                id="select_services"
+                                value="services"
+                                {% if selection_type == 'services' %}checked{% endif %}>
+
+                            <label class="form-check-label" for="select_services">
+                                Services
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                    <!-- PRODUCTS SECTION -->
+                    <div id="products-section"
+                        style="{% if selection_type == 'products' %}display:block;{% else %}display:none;{% endif %}">
+
+                        <label class="form-label">Search Products</label>
+
+                        <input type="text"
+                            id="product-search"
+                            class="form-control mb-3"
+                            placeholder="Search product name...">
+
+                        <div class="border rounded p-3"
+                            id="product-list"
+                            style="max-height:250px; overflow-y:auto;">
+
+                            {% for product in products %}
+                                <div class="form-check product-item mb-2 p-2 border rounded">
+
+                                    <div class="d-flex align-items-center gap-3">
+
+                                        <input class="form-check-input mt-0"
+                                            type="checkbox"
+                                            name="products"
+                                            value="{{ product.id }}"
+                                            id="product_{{ product.id }}"
+                                            {% if product.id in selected_product_ids %}checked{% endif %}>
+
+                                        {% if product.cover_image %}
+                                            <img src="{{ product.cover_image.url }}"
+                                                alt="{{ product.name }}"
+                                                width="55"
+                                                height="55"
+                                                class="rounded"
+                                                style="object-fit:cover;">
+                                        {% else %}
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                                style="width:55px;height:55px;">
+                                                <i class="ti ti-photo text-muted fs-3"></i>
+                                            </div>
+                                        {% endif %}
+
+                                        <label class="form-check-label flex-grow-1"
+                                            for="product_{{ product.id }}">
+                                            {{ product.name }}
+                                        </label>
+
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-muted mb-0">No products available.</p>
+                            {% endfor %}
+
+                        </div>
+
+                        <small class="text-muted d-block mt-2">
+                            You can select multiple products.
+                        </small>
+                    </div>
+
+                    <!-- SERVICES SECTION -->
+                    <div id="services-section"
+                        style="{% if selection_type == 'services' %}display:block;{% else %}display:none;{% endif %}">
+
+                        <label class="form-label">Search Services</label>
+
+                        <input type="text"
+                            id="service-search"
+                            class="form-control mb-3"
+                            placeholder="Search service name...">
+
+                        <div class="border rounded p-3"
+                            id="service-list"
+                            style="max-height:250px; overflow-y:auto;">
+
+                            {% for service in services %}
+                                <div class="form-check service-item mb-2 p-2 border rounded">
+
+                                    <div class="d-flex align-items-center gap-3">
+
+                                        <input class="form-check-input mt-0"
+                                            type="radio"
+                                            name="services"
+                                            value="{{ service.id }}"
+                                            id="service_{{ service.id }}"
+                                            {% if service.id == selected_service_id %}checked{% endif %}>
+
+                                        {% if service.cover_image %}
+                                            <img src="{{ service.cover_image.url }}"
+                                                alt="{{ service.name }}"
+                                                width="55"
+                                                height="55"
+                                                class="rounded"
+                                                style="object-fit:cover;">
+                                        {% else %}
+                                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                                style="width:55px;height:55px;">
+                                                <i class="ti ti-photo text-muted fs-3"></i>
+                                            </div>
+                                        {% endif %}
+
+                                        <label class="form-check-label flex-grow-1"
+                                            for="service_{{ service.id }}">
+                                            {{ service.name }}
+                                        </label>
+
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-muted mb-0">No services available.</p>
+                            {% endfor %}
+
+                        </div>
+
+                        <small class="text-muted d-block mt-2">
+                            You can select only one service.
+                        </small>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+        <!-- RIGHT SIDEBAR -->
+        <!-- ═══════════════════════════════════════════════════════════════ -->
+        <div class="col-lg-4">
+            <!-- BANNER INFORMATION -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-info-circle me-2 text-primary"></i>
+                        Banner Information
+                    </h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="alert alert-success mb-0">
+                        <i class="ti ti-circle-check me-1"></i>
+                        Admin banners are automatically approved and displayed
+                        according to the selected banner type and display period.
+                    </div>
+                </div>
+            </div>
+            <!-- BANNER TYPE -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-layout-dashboard me-2 text-primary"></i>
+                        Banner Type
+                    </h5>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="d-flex flex-wrap gap-4 mb-3">
+
+                        <!-- NORMAL BANNER -->
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="radio"
+                                name="banner_type"
+                                id="banner_normal"
+                                value="normal"
+                                {% if banner.banner_type == 'normal' %}checked{% endif %}>
+
+                            <label class="form-check-label" for="banner_normal">
+                                Normal Banner
+                                <small class="text-muted d-block">
+                                    Regular banner display
+                                </small>
+                            </label>
+                        </div>
+
+                        <!-- PRIORITY BANNER -->
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                type="radio"
+                                name="banner_type"
+                                id="banner_priority"
+                                value="priority"
+                                {% if banner.banner_type == 'priority' %}checked{% endif %}>
+
+                            <label class="form-check-label" for="banner_priority">
+                                Priority Banner
+                                <small class="text-muted d-block">
+                                    Higher visibility banner
+                                </small>
+                            </label>
+                        </div>
+
+                    </div>
+
+                    <hr class="my-3">
+
+                    <!-- PRIORITY DETAILS -->
+                    <div id="priority-section"
+                        style="{% if banner.banner_type == 'priority' %}display:block;{% else %}display:none;{% endif %}">
+
+                        <!-- DISPLAY POSITION -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Display Position <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="order_id"
+                                    id="order_id"
+                                    class="form-select">
+
+                                <option value="">Select Position</option>
+
+                                {% for value, label in position_choices %}
+                                    <option value="{{ value }}"
+                                            {% if banner.order_id|stringformat:"s" == value|stringformat:"s" %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <!-- PRIORITY LEVEL -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                Priority Level <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="priority"
+                                    id="priority"
+                                    class="form-select">
+
+                                <option value="">Select Priority</option>
+
+                                {% for value, label in priority_choices %}
+                                    <option value="{{ value }}"
+                                            {% if banner.priority == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            <!-- BANNER DISPLAY PERIOD -->
+            <div class="card mb-4">
+
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="ti ti-calendar me-2 text-primary"></i>
+                        Banner Display Period
+                    </h5>
+                </div>
+
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <!-- START DATE -->
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Start Date <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="date"
+                                name="start_date"
+                                id="start_date"
+                                class="form-control"
+                                value="{{ banner.start_date|date:'Y-m-d' }}"
+                                required>
+                        </div>
+
+                        <!-- END DATE -->
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                End Date <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="date"
+                                name="end_date"
+                                id="end_date"
+                                min="{{ today|date:'Y-m-d' }}"
+                                class="form-control"
+                                value="{{ banner.end_date|date:'Y-m-d' }}"
+                                required>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBMIT BUTTON -->
+            <div class="d-grid">
+                <button type="submit" class="btn btn-primary">
+                    <i class="ti ti-refresh me-1"></i>
+                    Resubmit Banner
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const normal = document.getElementById('banner_normal');
+    const priority = document.getElementById('banner_priority');
+    const prioritySection = document.getElementById('priority-section');
+    const prioritySelect = document.getElementById('priority');
+    const orderIdInput = document.getElementById('order_id');
+
+    function togglePriority() {
+
+        if (priorityRadio.checked) {
+            prioritySection.style.display = 'block';
+            prioritySelect.required = true;
+            orderIdInput.required = true;
+
+        } else {
+            prioritySection.style.display = 'none';
+            prioritySelect.required = false;
+            prioritySelect.value = '';
+
+            orderIdInput.required = false;
+            orderIdInput.value = '';
+        }
+    }
+    normal.addEventListener('change', togglePriority);
+    priority.addEventListener('change', togglePriority);
+
+    togglePriority();
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const productRadio = document.getElementById('select_products');
+    const serviceRadio = document.getElementById('select_services');
+
+    const productsSection = document.getElementById('products-section');
+    const servicesSection = document.getElementById('services-section');
+
+    const productsSelect = document.getElementById('products-select');
+    const servicesSelect = document.getElementById('services-select');
+
+    function toggleSelection() {
+
+        if (productRadio.checked) {
+            productsSection.style.display = 'block';
+            servicesSection.style.display = 'none';
+
+            productsSelect.required = true;
+            servicesSelect.required = false;
+            servicesSelect.selectedIndex = -1;
+
+        } else if (serviceRadio.checked) {
+            servicesSection.style.display = 'block';
+            productsSection.style.display = 'none';
+
+            servicesSelect.required = true;
+            productsSelect.required = false;
+            productsSelect.selectedIndex = -1;
+        }
+    }
+
+    productRadio.addEventListener('change', toggleSelection);
+    serviceRadio.addEventListener('change', toggleSelection);
+
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    
+// BANNER IMAGE PREVIEW AND VALIDATION
+const imageInput = document.getElementById('banner-image-input');
+const imagePreview = document.getElementById('banner-image-preview');
+const imagePlaceholder = document.getElementById('banner-image-placeholder');
+const imageError = document.getElementById('banner-image-error');
+
+imageInput.addEventListener('change', function () {
+
+    const file = this.files[0];
+
+    imageError.textContent = '';
+    imagePreview.classList.add('d-none');
+    imagePlaceholder.classList.remove('d-none');
+
+    if (!file) return;
+
+    // Maximum 5 MB
+    const maxSize = 5 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+        imageError.textContent = 'Image size must not exceed 5 MB.';
+        this.value = '';
+        return;
+    }
+
+    // Allowed image formats
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedTypes.includes(file.type)) {
+        imageError.textContent = 'Only JPG, PNG and WEBP images are allowed.';
+        this.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function (e) {
+
+        const img = new Image();
+
+        img.onload = function () {
+
+            // Exact dimension validation
+            if (img.width !== 1950 || img.height !== 750) {
+
+                imageError.textContent =
+                    'Image dimensions must be exactly 1950 × 750 pixels.';
+
+                imageInput.value = '';
+                return;
+            }
+
+            // Show preview
+            imagePreview.src = e.target.result;
+            imagePreview.classList.remove('d-none');
+            imagePlaceholder.classList.add('d-none');
+        };
+
+        img.onerror = function () {
+            imageError.textContent = 'Unable to load this image.';
+            imageInput.value = '';
+        };
+
+        img.src = e.target.result;
+    };
+
+    reader.readAsDataURL(file);
+});
+
+
+
+    // 2. BANNER TYPE - PRIORITY SHOW / HIDE
+    const normalRadio = document.getElementById('banner_normal');
+    const priorityRadio = document.getElementById('banner_priority');
+    const prioritySection = document.getElementById('priority-section');
+    const prioritySelect = document.getElementById('priority');
+
+    function togglePriority() {
+
+        if (priorityRadio.checked) {
+            prioritySection.style.display = 'block';
+            prioritySelect.required = true;
+
+        } else {
+            prioritySection.style.display = 'none';
+            prioritySelect.required = false;
+            prioritySelect.value = '';
+        }
+    }
+
+    normalRadio.addEventListener('change', togglePriority);
+    priorityRadio.addEventListener('change', togglePriority);
+
+    togglePriority();
+
+
+    // 3. PRODUCTS / SERVICES SELECTION
+    const productRadio = document.getElementById('select_products');
+    const serviceRadio = document.getElementById('select_services');
+
+    const productsSection = document.getElementById('products-section');
+    const servicesSection = document.getElementById('services-section');
+
+    const productsSelect = document.getElementById('products-select');
+    const servicesSelect = document.getElementById('services-select');
+
+    function toggleSelection() {
+
+        if (productRadio.checked) {
+
+            productsSection.style.display = 'block';
+            servicesSection.style.display = 'none';
+
+            productsSelect.required = true;
+            servicesSelect.required = false;
+            servicesSelect.selectedIndex = -1;
+
+        } else if (serviceRadio.checked) {
+
+            servicesSection.style.display = 'block';
+            productsSection.style.display = 'none';
+
+            servicesSelect.required = true;
+            productsSelect.required = false;
+            productsSelect.selectedIndex = -1;
+        }
+    }
+
+    productRadio.addEventListener('change', toggleSelection);
+    serviceRadio.addEventListener('change', toggleSelection);
+
+
+    // 4. START DATE / END DATE VALIDATION
+    const startDate = document.getElementById('start_date');
+    const endDate = document.getElementById('end_date');
+
+    startDate.addEventListener('change', function () {
+        endDate.min = this.value;
+
+        if (endDate.value && endDate.value <= this.value) {
+            endDate.value = '';
+        }
+    });
+
+    endDate.addEventListener('change', function () {
+        if (startDate.value && this.value <= startDate.value) {
+            alert('End date must be after start date.');
+            this.value = '';
+        }
+    });
+
+});
+
+
+const productRadio = document.getElementById('select_products');
+const serviceRadio = document.getElementById('select_services');
+
+const productsSection = document.getElementById('products-section');
+const servicesSection = document.getElementById('services-section');
+
+const productSearch = document.getElementById('product-search');
+const serviceSearch = document.getElementById('service-search');
+
+function toggleSelection() {
+
+    if (productRadio.checked) {
+
+        productsSection.style.display = 'block';
+        servicesSection.style.display = 'none';
+
+        // Clear selected service
+        document.querySelectorAll('input[name="services"]')
+            .forEach(input => input.checked = false);
+
+    } else if (serviceRadio.checked) {
+
+        servicesSection.style.display = 'block';
+        productsSection.style.display = 'none';
+
+        // Clear selected products
+        document.querySelectorAll('input[name="products"]')
+            .forEach(input => input.checked = false);
+    }
+}
+
+productRadio.addEventListener('change', toggleSelection);
+serviceRadio.addEventListener('change', toggleSelection);
+
+
+// Product Search
+productSearch.addEventListener('input', function () {
+
+    const searchValue = this.value.toLowerCase();
+
+    document.querySelectorAll('.product-item').forEach(item => {
+
+        const productName = item.textContent.toLowerCase();
+
+        item.style.display = productName.includes(searchValue)
+            ? 'block'
+            : 'none';
+    });
+});
+
+
+// Service Search
+serviceSearch.addEventListener('input', function () {
+
+    const searchValue = this.value.toLowerCase();
+
+    document.querySelectorAll('.service-item').forEach(item => {
+
+        const serviceName = item.textContent.toLowerCase();
+
+        item.style.display = serviceName.includes(searchValue)
+            ? 'block'
+            : 'none';
+    });
+});
+
+</script>
+{% endblock %}

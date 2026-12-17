@@ -1,0 +1,1865 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static custom_filters %}
+
+{% block title %}Discounts - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4>
+                {% if selected_owner == 'vendor' %}
+                    Vendor Discounts
+                {% else %}
+                    Admin Discounts
+                {% endif %}
+            </h4>
+            <h6>
+                {% if selected_owner == 'vendor' %}
+                    Discounts created by vendors
+                {% else %}
+                    Discounts created directly by the admin team
+                {% endif %}
+            </h6>
+        </div>
+    </div>
+<div class="page-btn d-flex gap-2">
+
+    {% if selected_owner == 'vendor' %}
+        <a href="{% url 'discounts_list' %}?owner=admin"
+           class="btn btn-outline-secondary">
+            <i class="ti ti-shield-lock me-1"></i>Admin Discounts
+        </a>
+    {% else %}
+        <a href="{% url 'discounts_list' %}?owner=vendor"
+           class="btn btn-outline-secondary">
+            <i class="ti ti-building-store me-1"></i>Vendor Discounts
+        </a>
+    {% endif %}
+
+{% if selected_owner != 'vendor' %}
+    <button type="button"
+            class="btn btn-primary"
+            data-bs-toggle="modal"
+            data-bs-target="#add-discount">
+        <i class="ti ti-circle-plus me-1"></i>Add Discount
+    </button>
+{% endif %}
+
+</div>
+</div>
+
+{% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+{% endif %}
+
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+    <form method="GET" id="discount-filter-form"
+          class="d-flex align-items-center gap-2 flex-wrap">
+
+        <!-- Search -->
+        <div class="search-input">
+            <input type="text"
+                   name="search"
+                   id="discount-search"
+                   class="form-control"
+                   placeholder="Search discounts..."
+                   value="{{ search }}">
+        </div>
+
+        <!-- Status Filter -->
+        <div class="dropdown">
+            <select name="status"
+                    class="form-select"
+                    onchange="document.getElementById('discount-filter-form').submit()">
+                <option value="">All Status</option>
+                <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+                    Active
+                </option>
+                <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>
+                    Inactive
+                </option>
+            </select>
+        </div>
+
+        <!-- Admin / Vendor Filter -->
+        <div class="dropdown">
+            <select name="owner"
+                    class="form-select"
+                    onchange="document.getElementById('discount-filter-form').submit()">
+
+                <option value="">All Created By</option>
+
+                <option value="admin"
+                    {% if selected_owner == 'admin' %}selected{% endif %}>
+                    Admin
+                </option>
+
+                <option value="vendor"
+                    {% if selected_owner == 'vendor' %}selected{% endif %}>
+                    Vendor
+                </option>
+            </select>
+        </div>
+
+        <a href="{% url 'discounts_list' %}"
+           class="btn btn-light btn-md">
+            <i class="ti ti-refresh"></i> Reset
+        </a>
+
+    </form>
+</div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+<table class="table datatable">
+    <thead class="thead-light">
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Value</th>
+            <th>Validity</th>
+            <th>Items</th>
+            <th>Status</th>
+            {% if selected_owner == 'vendor' %}
+                <th>Vendor</th>
+            {% endif %}
+            <th class="no-sort"></th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for discount in discounts %}
+        <tr>
+<td class="text-gray-9">
+    <div class="d-flex align-items-center gap-2">
+
+        {% if discount.image %}
+            <img src="{{ discount.image.url }}"
+                 alt="{{ discount.name }}"
+                 style="width: 35px; height: 35px; object-fit: cover; border-radius: 4px;">
+        {% else %}
+            <div style="width: 35px; height: 35px; background: #f1f1f1; border-radius: 4px;"></div>
+        {% endif %}
+
+        <span>{{ discount.name }}</span>
+
+    </div>
+</td>
+            <td>{{ discount.get_discount_type_display }}</td>
+
+            <td>
+                {% if discount.discount_type == 'percentage' %}
+                    {{ discount.value }}%
+                {% else %}
+                    ₹{{ discount.value }}
+                {% endif %}
+            </td>
+
+            <td>
+                {{ discount.valid_from|date:"d M Y" }}
+                –
+                {{ discount.valid_till|date:"d M Y" }}
+            </td>
+
+            <td>
+                {% if discount.applicable_for == 'all' %}
+                    <span class="badge bg-info text-white">All Products & Services</span>
+
+                {% elif discount.products.exists %}
+                    <span class="badge bg-primary">
+                        {{ discount.products.count }} Product{{ discount.products.count|pluralize }}
+                    </span>
+
+                {% elif discount.services.exists %}
+                    <span class="badge bg-success">
+                        {{ discount.services.count }} Service{{ discount.services.count|pluralize }}
+                    </span>
+
+                {% else %}
+                    <span class="badge bg-secondary">No Items</span>
+                {% endif %}
+            </td>
+
+            <td>
+                {% if discount.is_active %}
+                    <span class="badge table-badge bg-success fw-medium fs-10">Active</span>
+                {% else %}
+                    <span class="badge table-badge bg-danger fw-medium fs-10">Inactive</span>
+                {% endif %}
+            </td>
+
+            {% if selected_owner == 'vendor' %}
+            <td>
+                {{ discount.vendor.name }}
+            </td>
+            {% endif %}
+
+<td class="action-table-data">
+    <div class="edit-delete-action">
+
+        <!-- View - Both Admin & Vendor -->
+        <a class="me-2 p-2 btn-view-discount"
+           href="#"
+           data-id="{{ discount.pk }}"
+           data-bs-toggle="modal"
+           data-bs-target="#view-discount"
+           >
+            <i data-feather="eye" class="feather-eye"></i>
+        </a>
+{% if selected_owner != 'vendor' %}
+
+            <!-- Edit -->
+            <a href="#"
+               class="me-2 p-2 btn-edit-discount"
+               data-bs-toggle="modal"
+               data-bs-target="#edit-discount"
+               data-id="{{ discount.pk }}"
+               data-edit-url="{% url 'edit_discount' discount.pk %}"
+               data-name="{{ discount.name }}"
+               data-type="{{ discount.discount_type }}"
+               data-value="{{ discount.value }}"
+               data-from="{{ discount.valid_from|date:'Y-m-d' }}"
+               data-till="{{ discount.valid_till|date:'Y-m-d' }}"
+               data-active="{{ discount.is_active }}"
+               data-days="{{ discount.valid_days }}"
+               data-products="{% for product in discount.products.all %}{{ product.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
+               data-services="{% for service in discount.services.all %}{{ service.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
+               title="Edit"
+               {% if discount.image %}
+                    data-image="{{ discount.image.url }}"
+                {% else %}
+                    data-image=""
+                {% endif %}>
+                <i data-feather="edit" class="feather-edit"></i>
+            </a>
+
+            <!-- Delete -->
+            <a class="p-2 btn-delete-discount"
+               href="#"
+               data-id="{{ discount.pk }}"
+               data-bs-toggle="modal"
+               data-bs-target="#delete-modal">
+                <i data-feather="trash-2" class="feather-trash-2"></i>
+            </a>
+
+        {% endif %}
+
+    </div>
+</td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="{% if selected_owner == 'vendor' %}7{% else %}6{% endif %}"
+                class="text-center text-muted py-4">
+                No discounts found.
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+        </div>
+    </div>
+</div>
+
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     VIEW DISCOUNT MODAL
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="view-discount">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header py-2">
+                <h5 class="modal-title fw-bold">Discount Details</h5>
+
+                <button type="button"
+                        class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body p-3">
+
+                <!-- Discount Image & Name -->
+                <div class="d-flex align-items-center gap-3 p-2 bg-light rounded mb-3">
+
+                    <div style="width:60px;height:60px;flex-shrink:0;">
+
+                        <img id="view-image"
+                             src=""
+                             alt="Discount Image"
+                             style="width:60px;height:60px;object-fit:cover;border-radius:6px;display:none;">
+
+                        <div id="view-image-placeholder"
+                             class="align-items-center justify-content-center bg-white rounded"
+                             style="width:60px;height:60px;border:1px solid #e5e5e5;display:flex;">
+                            <i data-feather="image" class="text-muted"></i>
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <small class="text-muted d-block">Discount Name</small>
+                        <h6 class="fw-bold mb-1" id="view-name">Loading...</h6>
+                        <span id="view-status"></span>
+                    </div>
+
+                </div>
+
+                <!-- Discount Information -->
+                <h6 class="fw-bold mb-2">Discount Information</h6>
+
+                <div class="row row-cols-2 row-cols-md-5 g-2 mb-3">
+
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <small class="text-muted d-block mb-1">Discount Type</small>
+                            <span class="fw-semibold fs-13" id="view-type">—</span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <small class="text-muted d-block mb-1">Value</small>
+                            <span class="fw-semibold fs-13" id="view-value">—</span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <small class="text-muted d-block mb-1">Applicable For</small>
+                            <span class="fw-semibold fs-13" id="view-applicable">—</span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <small class="text-muted d-block mb-1">Valid From</small>
+                            <span class="fw-semibold fs-13" id="view-valid-from">—</span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="border rounded p-2 h-100">
+                            <small class="text-muted d-block mb-1">Valid Till</small>
+                            <span class="fw-semibold fs-13" id="view-valid-till">—</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Valid Days & Applied To -->
+                <div class="row g-2">
+
+                    <div class="col-md-4">
+                        <div class="border rounded p-3 h-100">
+
+                            <h6 class="fw-bold mb-2">Valid on Days</h6>
+
+                            <div id="view-days" class="d-flex flex-wrap gap-1">
+                                —
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="col-md-8">
+                        <div class="border rounded p-3 h-100">
+
+                            <h6 class="fw-bold mb-2">Applied To</h6>
+
+                            <div id="view-all-items"
+                                 class="badge bg-info text-white fs-12 d-none">
+                                All Products & Services
+                            </div>
+
+                            <!-- Products -->
+                            <div id="view-products-section" class="d-none mb-2">
+
+                                <span class="badge bg-primary mb-1">Products</span>
+
+                                <div id="view-product-list"
+                                     class="border rounded px-2"
+                                     style="max-height:120px;overflow-y:auto;">
+                                </div>
+
+                            </div>
+
+                            <!-- Services -->
+                            <div id="view-services-section" class="d-none">
+
+                                <span class="badge bg-success mb-1">Services</span>
+
+                                <div id="view-service-list"
+                                     class="border rounded px-2"
+                                     style="max-height:120px;overflow-y:auto;">
+                                </div>
+
+                            </div>
+
+                            <div id="view-no-items"
+                                 class="text-muted small d-none">
+                                No products or services selected.
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer py-2">
+                <button type="button"
+                        class="btn btn-secondary fs-13 fw-medium p-2 px-3 shadow-none"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ADD DISCOUNT MODAL
+══════════════════════════════════════════════════════════ -->
+
+<div class="modal fade" id="add-discount">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div class="page-title">
+                    <h4>Add Discount</h4>
+                </div>
+                <button type="button" class="close bg-danger text-white fs-16"
+                        data-bs-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <form method="POST"
+                  action="{% url 'add_discount' %}"
+                  enctype="multipart/form-data">
+
+                {% csrf_token %}
+
+                <div class="modal-body">
+                    <div class="row">
+
+                        <!-- DISCOUNT NAME -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Discount Name <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" name="name"
+                                       class="form-control"
+                                       placeholder="e.g. Weekend Deal"
+                                       required>
+                            </div>
+                        </div>
+
+                        <!-- DISCOUNT TYPE -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Discount Type <span class="text-danger">*</span>
+                                </label>
+                                <select name="discount_type"
+                                        class="form-select" required>
+                                    <option value="">Select Type</option>
+                                    <option value="percentage">Percentage (%)</option>
+                                    <option value="flat">Flat (₹)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- VALUE -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Value <span class="text-danger">*</span>
+                                </label>
+                                <input type="number" name="value"
+                                       class="form-control"
+                                       step="0.01" min="0"
+                                       placeholder="e.g. 20" required>
+                            </div>
+                        </div>
+
+                        <!-- DISCOUNT IMAGE -->
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Discount Image</label>
+                                <input type="file"
+                                       name="image"
+                                       id="add-discount-image"
+                                       class="form-control"
+                                       accept="image/*">
+
+                                <div class="mt-2">
+                                    <img id="add-discount-image-preview"
+                                         src=""
+                                         alt="Discount Preview"
+                                         class="img-thumbnail"
+                                         style="display:none; max-width:150px; max-height:120px;">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VALID FROM -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Valid From <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" name="valid_from"
+                                       class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- VALID TILL -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Valid Till <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" name="valid_till"
+                                       class="form-control" required>
+                            </div>
+                        </div>
+
+                        <!-- STATUS -->
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input"
+                                           type="checkbox"
+                                           name="status"
+                                           id="add-status" checked>
+                                    <label class="form-check-label"
+                                           for="add-status">Active</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VALID DAYS -->
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Valid on Following Days
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <div class="d-flex align-items-center flex-wrap row-gap-3">
+                                    {% for day in "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday"|split:"," %}
+                                    <div class="form-check form-check-md d-flex align-items-center me-3">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="valid_days"
+                                               value="{{ day }}"
+                                               id="add-day-{{ forloop.counter }}">
+                                        <label class="form-check-label ms-1"
+                                               for="add-day-{{ forloop.counter }}">
+                                            {{ day }}
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- DISCOUNT APPLICABLE FOR -->
+                        <div class="col-12">
+
+                            <label class="form-label fw-medium">
+                                Apply Discount To
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="d-flex gap-4 mb-3">
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="item_type"
+                                           id="discount-product"
+                                           value="product"
+                                           checked
+                                           required>
+
+                                    <label class="form-check-label"
+                                           for="discount-product">
+                                        Product
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="item_type"
+                                           id="discount-service"
+                                           value="service">
+
+                                    <label class="form-check-label"
+                                           for="discount-service">
+                                        Service
+                                    </label>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- PRODUCT SECTION -->
+                        <div class="col-12" id="product-selection-section">
+
+                            <label class="form-label fw-medium">
+                                Select Product
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="add-product-search"
+                                   class="form-control form-control-sm mb-2"
+                                   placeholder="Search products...">
+
+                            <div class="border rounded p-3"
+                                 style="max-height:230px; overflow-y:auto;">
+
+                                <div id="add-product-list">
+
+                                    {% for p in products %}
+                                    <label class="form-check d-flex align-items-center gap-2 mb-2 add-product-item"
+                                           data-name="{{ p.name|lower }}">
+<input type="checkbox"
+       name="product_id"
+       value="{{ p.pk }}"
+       class="form-check-input m-0 add-product-check">
+
+                                        <span>{{ p.name }}</span>
+
+                                    </label>
+                                    {% empty %}
+                                    <p class="text-muted mb-0">
+                                        No active products found.
+                                    </p>
+                                    {% endfor %}
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SERVICE SECTION -->
+                        <div class="col-12"
+                             id="service-selection-section"
+                             style="display:none;">
+
+                            <label class="form-label fw-medium">
+                                Select Service
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="text"
+                                   id="add-service-search"
+                                   class="form-control form-control-sm mb-2"
+                                   placeholder="Search services...">
+
+                            <div class="border rounded p-3"
+                                 style="max-height:230px; overflow-y:auto;">
+
+                                <div id="add-service-list">
+
+                                    {% for s in services %}
+                                    <label class="form-check d-flex align-items-center gap-2 mb-2 add-service-item"
+                                           data-name="{{ s.name|lower }}">
+
+<input type="checkbox"
+       name="service_id"
+       value="{{ s.pk }}"
+       class="form-check-input m-0 add-service-check"
+       disabled>
+                                        <span>{{ s.name }}</span>
+
+                                    </label>
+                                    {% empty %}
+                                    <p class="text-muted mb-0">
+                                        No active services found.
+                                    </p>
+                                    {% endfor %}
+
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary fs-13 fw-medium p-2 px-3 shadow-none me-2"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary fs-13 fw-medium p-2 px-3">
+                        Add Discount
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     EDIT DISCOUNT MODAL
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="edit-discount">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="page-title"><h4>Edit Discount</h4></div>
+                <button type="button" class="close bg-danger text-white fs-16" data-bs-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <form method="POST" id="edit-discount-form" action="" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Discount Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" id="edit-name" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Discount Type <span class="text-danger">*</span></label>
+                                <select name="discount_type" id="edit-discount-type" class="form-select" required>
+                                    <option value="percentage">Percentage (%)</option>
+                                    <option value="flat">Flat (₹)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Value <span class="text-danger">*</span></label>
+                                <input type="number" name="value" id="edit-value" class="form-control" step="0.01" min="0" required>
+                            </div>
+                        </div>
+<div class="col-lg-4">
+    <div class="mb-3">
+        <label class="form-label">Discount Image</label>
+
+        <input type="file"
+               name="image"
+               id="edit-discount-image"
+               class="form-control"
+               accept="image/*">
+
+        <div class="mt-2">
+            <img id="edit-discount-image-preview"
+                 src=""
+                 alt="Discount Image Preview"
+                 style="width:100px;height:100px;object-fit:cover;display:none;">
+        </div>
+    </div>
+</div>
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Valid From <span class="text-danger">*</span></label>
+                                <input type="date" name="valid_from" id="edit-valid-from" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Valid Till <span class="text-danger">*</span></label>
+                                <input type="date" name="valid_till" id="edit-valid-till" class="form-control" required>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="mb-3">
+                                <label class="form-label">Status</label>
+                                <div class="form-check form-switch mt-2">
+                                    <input class="form-check-input" type="checkbox" name="status" id="edit-status">
+                                    <label class="form-check-label" for="edit-status">Active</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div class="mb-3">
+                                <label class="form-label">Valid on Following Days <span class="text-danger">*</span></label>
+                                <div class="d-flex align-items-center flex-wrap row-gap-3">
+                                    {% for day in "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday"|split:"," %}
+                                    <div class="form-check form-check-md d-flex align-items-center me-3">
+                                        <input class="form-check-input edit-day-check" type="checkbox"
+                                               name="valid_days" value="{{ day }}" id="edit-day-{{ forloop.counter }}">
+                                        <label class="form-check-label ms-1" for="edit-day-{{ forloop.counter }}">{{ day }}</label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+
+<!-- APPLY DISCOUNT TO -->
+<div class="col-12">
+
+    <label class="form-label fw-medium">
+        Apply Discount To <span class="text-danger">*</span>
+    </label>
+
+    <div class="d-flex gap-4 mb-3">
+
+        <div class="form-check">
+            <input class="form-check-input"
+                   type="radio"
+                   name="item_type"
+                   id="edit-discount-product"
+                   value="product"
+                   required>
+
+            <label class="form-check-label"
+                   for="edit-discount-product">
+                Product
+            </label>
+        </div>
+
+        <div class="form-check">
+            <input class="form-check-input"
+                   type="radio"
+                   name="item_type"
+                   id="edit-discount-service"
+                   value="service"
+                   required>
+
+            <label class="form-check-label"
+                   for="edit-discount-service">
+                Service
+            </label>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- PRODUCT SECTION -->
+<div class="col-12" id="edit-product-selection-section">
+
+    <label class="form-label fw-medium">
+        Select Product <span class="text-danger">*</span>
+    </label>
+
+    <input type="text"
+           id="edit-product-search"
+           class="form-control form-control-sm mb-2"
+           placeholder="Search products...">
+
+    <div class="border rounded p-3"
+         style="max-height:230px; overflow-y:auto;">
+
+        <div id="edit-product-list">
+
+            {% for product in products %}
+
+            <label class="form-check d-flex align-items-center gap-2 mb-2 edit-product-item"
+                   data-name="{{ product.name|lower }}">
+<input type="checkbox"
+       name="product_id"
+       value="{{ product.pk }}"
+       class="form-check-input m-0 edit-product-radio"
+       disabled>
+
+                <span>
+                    {{ product.name }}
+                    <small class="text-muted">
+                        ({{ product.product_id }} — ₹{{ product.price }})
+                    </small>
+                </span>
+
+            </label>
+
+            {% empty %}
+
+            <p class="text-muted mb-0">
+                No active admin products found.
+            </p>
+
+            {% endfor %}
+
+        </div>
+    </div>
+</div>
+
+
+<!-- SERVICE SECTION -->
+<div class="col-12"
+     id="edit-service-selection-section"
+     style="display:none;">
+
+    <label class="form-label fw-medium">
+        Select Service <span class="text-danger">*</span>
+    </label>
+
+    <input type="text"
+           id="edit-service-search"
+           class="form-control form-control-sm mb-2"
+           placeholder="Search services...">
+
+    <div class="border rounded p-3"
+         style="max-height:230px; overflow-y:auto;">
+
+        <div id="edit-service-list">
+
+            {% for service in services %}
+
+            <label class="form-check d-flex align-items-center gap-2 mb-2 edit-service-item"
+                   data-name="{{ service.name|lower }}">
+
+                <input type="checkbox"
+                       name="service_id"
+                       value="{{ service.pk }}"
+                       class="form-check-input m-0 edit-service-radio"
+                       disabled>
+
+                <span>{{ service.name }}</span>
+
+            </label>
+
+            {% empty %}
+
+            <p class="text-muted mb-0">
+                No active admin services found.
+            </p>
+
+            {% endfor %}
+
+        </div>
+    </div>
+</div>
+
+                    </div>
+                </div>
+<div class="col-12">
+    <small id="edit-item-error" class="text-danger d-none">
+        Please select at least one Product or Service.
+    </small>
+</div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary fs-13 fw-medium p-2 px-3 shadow-none me-2"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fs-13 fw-medium p-2 px-3">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════
+     DELETE MODAL
+══════════════════════════════════════════════════════════ -->
+<div class="modal fade" id="delete-modal">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+                <h4 class="fs-18 fw-bold mb-1 mt-2">Delete Discount</h4>
+                <p class="mb-3 fs-14 text-muted">Are you sure you want to delete this discount?</p>
+                <form method="POST" id="delete-discount-form" action="">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button"
+                                class="btn btn-secondary fs-13 fw-medium p-2 px-4 shadow-none"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit"
+                                class="btn btn-primary fs-13 fw-medium p-2 px-4">Yes, Delete</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+// ======================================
+// ADD DISCOUNT - PRODUCT / SERVICE
+// ======================================
+
+    const productRadio = document.getElementById('discount-product');
+    const serviceRadio = document.getElementById('discount-service');
+
+    const productSection = document.getElementById('product-selection-section');
+    const serviceSection = document.getElementById('service-selection-section');
+
+    const productInputs = document.querySelectorAll(
+        '#add-product-list input[name="product_id"]'
+    );
+
+    const serviceInputs = document.querySelectorAll(
+        '#add-service-list input[name="service_id"]'
+    );
+
+    const addForm = document.querySelector(
+        '#add-discount form'
+    );
+
+    // PRODUCT / SERVICE TOGGLE
+    function toggleDiscountTarget() {
+
+        if (productRadio.checked) {
+
+            productSection.style.display = 'block';
+            serviceSection.style.display = 'none';
+
+            productInputs.forEach(input => {
+                input.disabled = false;
+            });
+
+            serviceInputs.forEach(input => {
+                input.disabled = true;
+                input.checked = false;
+            });
+
+        } else {
+
+            productSection.style.display = 'none';
+            serviceSection.style.display = 'block';
+
+            serviceInputs.forEach(input => {
+                input.disabled = false;
+            });
+
+            productInputs.forEach(input => {
+                input.disabled = true;
+                input.checked = false;
+            });
+        }
+    }
+
+    productRadio.addEventListener('change', toggleDiscountTarget);
+    serviceRadio.addEventListener('change', toggleDiscountTarget);
+
+    toggleDiscountTarget();
+
+
+    // PRODUCT SEARCH
+    document.getElementById('add-product-search').addEventListener('input', function () {
+
+        const q = this.value.toLowerCase().trim();
+
+        document.querySelectorAll('.add-product-item').forEach(item => {
+            const name = (item.dataset.name || '').toLowerCase();
+            item.style.display = name.includes(q) ? '' : 'none';
+        });
+
+    });
+
+
+    // SERVICE SEARCH
+    document.getElementById('add-service-search').addEventListener('input', function () {
+
+        const q = this.value.toLowerCase().trim();
+
+        document.querySelectorAll('.add-service-item').forEach(item => {
+            const name = (item.dataset.name || '').toLowerCase();
+            item.style.display = name.includes(q) ? '' : 'none';
+        });
+
+    });
+
+
+    // MULTIPLE SELECTION VALIDATION
+    addForm.addEventListener('submit', function (e) {
+
+        let selectedItems = [];
+
+        if (productRadio.checked) {
+            selectedItems = [...productInputs].filter(input =>
+                input.checked && !input.disabled
+            );
+        } else {
+            selectedItems = [...serviceInputs].filter(input =>
+                input.checked && !input.disabled
+            );
+        }
+
+        if (selectedItems.length === 0) {
+            e.preventDefault();
+            alert('Please select at least one Product or Service.');
+        }
+
+    });
+
+
+    // DISCOUNT IMAGE PREVIEW
+    const discountImageInput = document.getElementById('add-discount-image');
+    const discountImagePreview = document.getElementById('add-discount-image-preview');
+
+    discountImageInput.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        if (file) {
+            discountImagePreview.src = URL.createObjectURL(file);
+            discountImagePreview.style.display = 'block';
+        } else {
+            discountImagePreview.src = '';
+            discountImagePreview.style.display = 'none';
+        }
+
+    });
+
+
+    // ── ADD MODAL: Select All ─────────────────────────────────────────
+    // const addSelectAll = document.getElementById('add-select-all-products');
+    // const addChecks    = () => document.querySelectorAll('.add-product-check');
+
+    // addSelectAll.addEventListener('change', function () {
+    //     addChecks().forEach(cb => cb.checked = this.checked);
+    // });
+
+    // document.getElementById('add-product-list').addEventListener('change', function (e) {
+    //     if (e.target.classList.contains('add-product-check')) {
+    //         const all     = addChecks();
+    //         const checked = document.querySelectorAll('.add-product-check:checked');
+    //         addSelectAll.checked = all.length === checked.length;
+    //     }
+    // });
+
+    // ── ADD MODAL: Product Search ─────────────────────────────────────
+    // document.getElementById('add-product-search').addEventListener('input', function () {
+    //     const q = this.value.toLowerCase();
+    //     document.querySelectorAll('.add-product-item').forEach(function (item) {
+    //         item.style.display = item.dataset.name.includes(q) ? '' : 'none';
+    //     });
+    // });
+
+
+// ======================================
+// EDIT DISCOUNT MODAL
+// ======================================
+
+const editModal = document.getElementById('edit-discount');
+
+if (editModal) {
+
+    const editForm = document.getElementById('edit-discount-form');
+
+    const productRadio = document.getElementById('edit-discount-product');
+    const serviceRadio = document.getElementById('edit-discount-service');
+
+    const productSection = document.getElementById('edit-product-selection-section');
+    const serviceSection = document.getElementById('edit-service-selection-section');
+
+    const productInputs = document.querySelectorAll('.edit-product-radio');
+    const serviceInputs = document.querySelectorAll('.edit-service-radio');
+
+    const imageInput = document.getElementById('edit-discount-image');
+    const imagePreview = document.getElementById('edit-discount-image-preview');
+
+
+    // TOGGLE PRODUCT / SERVICE
+    function toggleEditDiscountTarget() {
+
+        const isProduct = productRadio.checked;
+        const isService = serviceRadio.checked;
+
+        productSection.style.display = isProduct ? '' : 'none';
+        serviceSection.style.display = isService ? '' : 'none';
+
+        productInputs.forEach(input => {
+            input.disabled = !isProduct;
+            input.required = false;
+
+            if (!isProduct) {
+                input.checked = false;
+            }
+        });
+
+        serviceInputs.forEach(input => {
+            input.disabled = !isService;
+            input.required = false;
+
+            if (!isService) {
+                input.checked = false;
+            }
+        });
+    }
+
+
+    // OPEN EDIT MODAL
+    editModal.addEventListener('show.bs.modal', function (event) {
+
+        const btn = event.relatedTarget;
+
+        if (!btn) return;
+
+        // Form URL
+        editForm.action = btn.dataset.editUrl;
+
+        // Reset form
+        editForm.reset();
+
+        // Basic fields
+        document.getElementById('edit-name').value = btn.dataset.name || '';
+
+        document.getElementById('edit-discount-type').value =
+            btn.dataset.type || 'percentage';
+
+        document.getElementById('edit-value').value =
+            btn.dataset.value || '';
+
+        document.getElementById('edit-valid-from').value =
+            btn.dataset.from || '';
+
+        document.getElementById('edit-valid-till').value =
+            btn.dataset.till || '';
+
+        // Status
+        document.getElementById('edit-status').checked =
+            btn.dataset.active?.toLowerCase() === 'true';
+
+
+        // VALID DAYS
+        const selectedDays = (btn.dataset.days || '')
+            .split(',')
+            .map(day => day.trim())
+            .filter(Boolean);
+
+        document.querySelectorAll('.edit-day-check').forEach(cb => {
+            cb.checked = selectedDays.includes(cb.value);
+        });
+
+
+        // SELECTED PRODUCT IDS
+        const selectedProducts = (btn.dataset.products || '')
+            .split(',')
+            .map(id => id.trim())
+            .filter(Boolean);
+
+
+        // SELECTED SERVICE IDS
+        const selectedServices = (btn.dataset.services || '')
+            .split(',')
+            .map(id => id.trim())
+            .filter(Boolean);
+
+
+        // RESET PREVIOUS SELECTIONS
+        productInputs.forEach(input => {
+            input.checked = false;
+        });
+
+        serviceInputs.forEach(input => {
+            input.checked = false;
+        });
+
+
+        // SELECT PRODUCT OR SERVICE
+        if (selectedProducts.length > 0) {
+
+            productRadio.checked = true;
+            serviceRadio.checked = false;
+
+            productInputs.forEach(input => {
+                input.checked = selectedProducts.includes(input.value);
+            });
+
+        } else if (selectedServices.length > 0) {
+
+            serviceRadio.checked = true;
+            productRadio.checked = false;
+
+            serviceInputs.forEach(input => {
+                input.checked = selectedServices.includes(input.value);
+            });
+
+        } else {
+
+            productRadio.checked = false;
+            serviceRadio.checked = false;
+        }
+
+
+        // TOGGLE SECTIONS
+        toggleEditDiscountTarget();
+
+
+        // EXISTING IMAGE PREVIEW
+        imageInput.value = '';
+
+        if (btn.dataset.image) {
+            imagePreview.src = btn.dataset.image;
+            imagePreview.style.display = 'block';
+        } else {
+            imagePreview.src = '';
+            imagePreview.style.display = 'none';
+        }
+
+
+        // RESET SEARCH
+        document.getElementById('edit-product-search').value = '';
+        document.getElementById('edit-service-search').value = '';
+
+        document.querySelectorAll(
+            '.edit-product-item, .edit-service-item'
+        ).forEach(item => {
+            item.style.display = '';
+        });
+
+    });
+
+
+    // PRODUCT / SERVICE RADIO CHANGE
+    productRadio.addEventListener('change', toggleEditDiscountTarget);
+    serviceRadio.addEventListener('change', toggleEditDiscountTarget);
+
+
+    // NEW IMAGE PREVIEW
+    imageInput.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        if (file) {
+            imagePreview.src = URL.createObjectURL(file);
+            imagePreview.style.display = 'block';
+        }
+    });
+
+
+    // FORM VALIDATION
+    editForm.addEventListener('submit', function (e) {
+
+        const selectedProducts = document.querySelectorAll(
+            '.edit-product-radio:checked:not(:disabled)'
+        );
+
+        const selectedServices = document.querySelectorAll(
+            '.edit-service-radio:checked:not(:disabled)'
+        );
+
+        let valid = false;
+
+        if (productRadio.checked && selectedProducts.length > 0) {
+            valid = true;
+        }
+
+        if (serviceRadio.checked && selectedServices.length > 0) {
+            valid = true;
+        }
+
+        if (!valid) {
+            e.preventDefault();
+
+            const errorElement = document.getElementById('edit-item-error');
+
+            if (errorElement) {
+                errorElement.classList.remove('d-none');
+            } else {
+                console.warn('Please select at least one Product or Service.');
+            }
+        }
+    });
+
+
+    // HIDE VALIDATION ERROR ON SELECTION
+    [...productInputs, ...serviceInputs].forEach(input => {
+        input.addEventListener('change', function () {
+            const errorElement = document.getElementById('edit-item-error');
+
+            if (errorElement) {
+                errorElement.classList.add('d-none');
+            }
+        });
+    });
+
+}
+
+
+    // ── EDIT MODAL: Select All ────────────────────────────────────────
+    // const editSelectAll = document.getElementById('edit-select-all-products');
+    // const editChecks    = () => document.querySelectorAll('.edit-product-check');
+
+    // editSelectAll.addEventListener('change', function () {
+    //     editChecks().forEach(cb => cb.checked = this.checked);
+    // });
+
+    // document.getElementById('edit-product-list').addEventListener('change', function (e) {
+    //     if (e.target.classList.contains('edit-product-check')) {
+    //         const all     = editChecks();
+    //         const checked = document.querySelectorAll('.edit-product-check:checked');
+    //         editSelectAll.checked = all.length === checked.length;
+    //     }
+    // });
+
+    // ── EDIT MODAL: Product Search ────────────────────────────────────
+    // document.getElementById('edit-product-search').addEventListener('input', function () {
+    //     const q = this.value.toLowerCase();
+    //     document.querySelectorAll('.edit-product-item').forEach(function (item) {
+    //         item.style.display = item.dataset.name.includes(q) ? '' : 'none';
+    //     });
+    // });
+    // document.getElementById('edit-product-search').addEventListener('input', function () {
+    //     const q = this.value.toLowerCase().trim();
+
+    //     document.querySelectorAll('.edit-product-item').forEach(item => {
+    //         const productName = (item.dataset.name || '').toLowerCase();
+
+    //         // Don't show products already hidden by vendor filter
+    //         const vendorHidden = item.dataset.vendorHidden === 'true';
+
+    //         item.style.display =
+    //             !vendorHidden && productName.includes(q) ? '' : 'none';
+    //     });
+    // });
+
+
+    // ── BUILD PRODUCT MAP from edit modal checkboxes ──────────────────
+    // (used by both edit and view handlers)
+    // function buildProductMap() {
+    //     const map = {};
+    //     document.querySelectorAll('.edit-product-check').forEach(cb => {
+    //         map[parseInt(cb.dataset.productId)] = {
+    //             name:  cb.dataset.productName,
+    //             pid:   cb.dataset.productPid,
+    //             price: cb.dataset.productPrice,
+    //         };
+    //     });
+    //     return map;
+    // }
+// ======================================
+// VIEW DISCOUNT MODAL
+// ======================================
+const viewModal = document.getElementById('view-discount');
+
+if (viewModal) {
+
+    viewModal.addEventListener('show.bs.modal', function (event) {
+
+        const btn = event.relatedTarget;
+
+        if (!btn) return;
+
+        const id = btn.dataset.id;
+
+        // Reset modal
+        document.getElementById('view-name').textContent = 'Loading...';
+
+        document.getElementById('view-image').style.display = 'none';
+        document.getElementById('view-image-placeholder').style.display = 'flex';
+
+        document.getElementById('view-product-list').innerHTML = '';
+        document.getElementById('view-service-list').innerHTML = '';
+
+        document.getElementById('view-products-section').classList.add('d-none');
+        document.getElementById('view-services-section').classList.add('d-none');
+        document.getElementById('view-all-items').classList.add('d-none');
+        document.getElementById('view-no-items').classList.add('d-none');
+
+        document.getElementById('view-days').innerHTML = '—';
+
+        fetch(`/web/discounts/data/${id}/`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Failed to fetch discount data');
+                }
+
+                return response.json();
+            })
+            .then(data => {
+
+                // Discount Name
+                document.getElementById('view-name').textContent =
+                    data.name || '—';
+
+                // Discount Image
+                const image = document.getElementById('view-image');
+                const placeholder = document.getElementById('view-image-placeholder');
+
+                if (data.image) {
+
+                    image.src = data.image;
+                    image.style.display = 'block';
+                    placeholder.style.display = 'none';
+
+                    image.onerror = function () {
+                        image.style.display = 'none';
+                        placeholder.style.display = 'flex';
+                    };
+
+                } else {
+
+                    image.src = '';
+                    image.style.display = 'none';
+                    placeholder.style.display = 'flex';
+
+                }
+
+                // Discount Type
+                document.getElementById('view-type').textContent =
+                    data.discount_type === 'percentage'
+                        ? 'Percentage (%)'
+                        : 'Flat (₹)';
+
+                // Discount Value
+                document.getElementById('view-value').textContent =
+                    data.discount_type === 'percentage'
+                        ? data.value + '%'
+                        : '₹' + data.value;
+
+                // Applicable For
+                document.getElementById('view-applicable').textContent =
+                    data.applicable_for === 'all'
+                        ? 'All Products & Services'
+                        : 'Selected Items';
+
+                // Date Format
+                function formatDate(dateString) {
+
+                    if (!dateString) return '—';
+
+                    const parts = dateString.split('-');
+
+                    if (parts.length !== 3) return dateString;
+
+                    const date = new Date(
+                        Number(parts[0]),
+                        Number(parts[1]) - 1,
+                        Number(parts[2])
+                    );
+
+                    return date.toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                }
+
+                document.getElementById('view-valid-from').textContent =
+                    formatDate(data.valid_from);
+
+                document.getElementById('view-valid-till').textContent =
+                    formatDate(data.valid_till);
+
+                // Status
+                const statusEl = document.getElementById('view-status');
+
+                statusEl.innerHTML = data.is_active
+                    ? '<span class="badge bg-success">Active</span>'
+                    : '<span class="badge bg-danger">Inactive</span>';
+
+                // Valid Days
+                const daysEl = document.getElementById('view-days');
+
+                daysEl.innerHTML = '';
+
+                if (data.valid_days && data.valid_days.length > 0) {
+
+                    data.valid_days.forEach(day => {
+
+                        const badge = document.createElement('span');
+
+                        badge.className = 'badge bg-primary';
+                        badge.textContent = day;
+
+                        daysEl.appendChild(badge);
+
+                    });
+
+                } else {
+
+                    const badge = document.createElement('span');
+
+                    badge.className = 'badge bg-success';
+                    badge.textContent = 'All Days';
+
+                    daysEl.appendChild(badge);
+
+                }
+
+                // Products & Services
+                const products = data.products || [];
+                const services = data.services || [];
+
+                const productSection =
+                    document.getElementById('view-products-section');
+
+                const serviceSection =
+                    document.getElementById('view-services-section');
+
+                const productList =
+                    document.getElementById('view-product-list');
+
+                const serviceList =
+                    document.getElementById('view-service-list');
+
+                // Product List
+                if (products.length > 0) {
+
+                    productSection.classList.remove('d-none');
+
+                    products.forEach(product => {
+
+                        const item = document.createElement('div');
+
+                        item.className =
+                            'd-flex justify-content-between align-items-center py-2 border-bottom';
+
+                        const name = document.createElement('span');
+                        name.className = 'fs-13 fw-medium';
+                        name.textContent = product.name;
+
+                        const idText = document.createElement('small');
+                        idText.className = 'text-muted';
+                        idText.textContent = 'ID: ' + product.id;
+
+                        item.appendChild(name);
+                        item.appendChild(idText);
+
+                        productList.appendChild(item);
+
+                    });
+
+                }
+
+                // Service List
+                if (services.length > 0) {
+
+                    serviceSection.classList.remove('d-none');
+
+                    services.forEach(service => {
+
+                        const item = document.createElement('div');
+
+                        item.className =
+                            'd-flex justify-content-between align-items-center py-2 border-bottom';
+
+                        const name = document.createElement('span');
+                        name.className = 'fs-13 fw-medium';
+                        name.textContent = service.name;
+
+                        const idText = document.createElement('small');
+                        idText.className = 'text-muted';
+                        idText.textContent = 'ID: ' + service.id;
+
+                        item.appendChild(name);
+                        item.appendChild(idText);
+
+                        serviceList.appendChild(item);
+
+                    });
+
+                }
+
+                // No selected items
+                if (products.length === 0 && services.length === 0) {
+
+                    if (data.applicable_for === 'all') {
+
+                        document.getElementById('view-all-items')
+                            .classList.remove('d-none');
+
+                    } else {
+
+                        document.getElementById('view-no-items')
+                            .classList.remove('d-none');
+
+                    }
+
+                }
+
+                // Refresh feather icons
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
+
+            })
+            .catch(error => {
+
+                console.error('Failed to load discount details:', error);
+
+                document.getElementById('view-name').textContent =
+                    'Unable to load discount details';
+
+            });
+
+    });
+
+}
+/*
+    // ── EDIT BUTTON: Load data via AJAX ──────────────────────────────
+    document.querySelectorAll('.btn-edit-discount').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const id = this.dataset.id;
+
+            // Reset search & show all items
+            document.getElementById('edit-product-search').value = '';
+            document.querySelectorAll('.edit-product-item').forEach(i => i.style.display = '');
+
+            fetch(`/web/discounts/data/${id}/`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('edit-name').value          = data.name;
+                    document.getElementById('edit-discount-type').value = data.discount_type;
+                    document.getElementById('edit-value').value         = data.value;
+                    document.getElementById('edit-valid-from').value    = data.valid_from;
+                    document.getElementById('edit-valid-till').value    = data.valid_till;
+                    document.getElementById('edit-status').checked      = data.is_active;
+
+                    // Tick correct product checkboxes
+                    editChecks().forEach(cb => {
+                        cb.checked = data.product_ids.includes(parseInt(cb.dataset.productId));
+                    });
+
+                    // Update Select All state
+                    const all     = editChecks();
+                    const checked = document.querySelectorAll('.edit-product-check:checked');
+                    editSelectAll.checked = all.length > 0 && all.length === checked.length;
+
+                    // Tick correct days
+                    document.querySelectorAll('.edit-day-check').forEach(cb => {
+                        cb.checked = data.valid_days.includes(cb.value);
+                    });
+
+                    document.getElementById('edit-discount-form').action = `/web/discounts/edit/${id}/`;
+                })
+                .catch(err => console.error('Failed to load discount data:', err));
+        });
+    });
+*/
+
+
+
+    // EDIT DISCOUNT MODAL
+
+    // const editModal = document.getElementById('edit-discount');
+
+    // editModal.addEventListener('show.bs.modal', function (event) {
+
+
+    //     const btn = event.relatedTarget;
+    //     const id = btn.dataset.id;
+    //     const discountVendorId = btn.dataset.vendorId || '';
+
+        
+    //     const editUrl = "{% url 'edit_discount' 9999 %}".replace('9999', id);
+    //     document.getElementById('edit-discount-form').action = editUrl;
+
+
+    //     document.getElementById('edit-discount-form').reset();
+
+    //     document.getElementById('edit-name').value = btn.dataset.name || '';
+    //     document.getElementById('edit-discount-type').value = btn.dataset.type || '';
+    //     document.getElementById('edit-value').value = btn.dataset.value || '';
+    //     document.getElementById('edit-valid-from').value = btn.dataset.from || '';
+    //     document.getElementById('edit-valid-till').value = btn.dataset.till || '';
+
+    //     document.getElementById('edit-status').checked =
+    //         btn.dataset.active === 'True';
+
+    //     const selectedDays = btn.dataset.days
+    //         ? btn.dataset.days.split(',').map(day => day.trim())
+    //         : [];
+
+    //     document.querySelectorAll('.edit-day-check').forEach(cb => {
+    //         cb.checked = selectedDays.includes(cb.value);
+    //     });
+
+    //     const selectedProducts = btn.dataset.products
+    //         ? btn.dataset.products.split(',').map(id => id.trim())
+    //         : [];
+
+    //     document.querySelectorAll('.edit-product-item').forEach(function (item) {
+
+    //         const productVendorId = item.dataset.vendorId || '';
+    //         const checkbox = item.querySelector('.edit-product-check');
+
+    //         const vendorHidden =
+    //             discountVendorId !== '' &&
+    //             productVendorId !== discountVendorId;
+
+    //         item.dataset.vendorHidden = vendorHidden ? 'true' : 'false';
+
+    //         item.style.display = vendorHidden ? 'none' : '';
+
+    //         checkbox.checked =
+    //             !vendorHidden && selectedProducts.includes(checkbox.value);
+    //     });
+
+
+    //     const searchInput = document.getElementById('edit-product-search');
+    //     searchInput.value = '';
+
+    //     const visibleChecks = Array.from(editChecks()).filter(cb =>
+    //         cb.closest('.edit-product-item').style.display !== 'none'
+    //     );
+
+    //     editSelectAll.checked =
+    //         visibleChecks.length > 0 &&
+    //         visibleChecks.every(cb => cb.checked);
+
+    // });
+
+    
+
+    // ── DELETE BUTTON: Set form action ────────────────────────────────
+    document.querySelectorAll('.btn-delete-discount').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('delete-discount-form').action = `/web/discounts/delete/${this.dataset.id}/`;
+        });
+    });
+
+});
+
+// Discount list automatic search
+const discountSearch = document.getElementById('discount-search');
+const discountFilterForm = document.getElementById('discount-filter-form');
+
+if (discountSearch && discountFilterForm) {
+    let searchTimer;
+
+    discountSearch.addEventListener('input', function () {
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            discountFilterForm.submit();
+        }, 400);
+    });
+}
+</script>
+{% endblock %}

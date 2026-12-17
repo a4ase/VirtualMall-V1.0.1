@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<!-- BREADCRUMB -->
+<div class="rts-navigation-area-breadcrumb">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+
+                    <a href="{% url 'index' %}">Home</a>
+                    <i class="fa-regular fa-chevron-right"></i>
+                    <span class="current">All Offers & Discounts</span>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    <div class="section-seperator ">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+
+<!-- ALL OFFERS -->
+<div class="mt-5">
+    <div class="container">
+
+        <div class="row ">
+            <div class="col-lg-12">
+                <div class="title-area-between">
+
+                    <h2 class="title-left">
+                        All Offers & Discounts
+                    </h2>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4  bg_light-1">
+
+            {% for discount in discounts %}
+
+<div class="col-lg-3 col-md-6 col-sm-12 col-12">
+
+    <div class="single-feature-card bg_image one"
+        {% if discount.image %}
+        style="background-image: url('{{ discount.image.url }}');
+                background-size: cover;
+                background-position: center;"
+        {% endif %}>
+
+        <div class="content-area">
+
+            <!-- Discount Name Link -->
+            <a href="{% if discount.products.exists %}
+                        {% url 'discount_items' discount.id 'product' %}
+                     {% elif discount.services.exists %}
+                        {% url 'discount_items' discount.id 'service' %}
+                     {% else %}
+                        {% url 'all_offers' %}
+                     {% endif %}"
+               class="rts-btn btn-primary">
+
+                {{ discount.name }}
+
+            </a>
+
+
+            <!-- Discount Offer Details Link -->
+            <a href="{% if discount.products.exists %}
+                        {% url 'discount_items' discount.id 'product' %}
+                     {% elif discount.services.exists %}
+                        {% url 'discount_items' discount.id 'service' %}
+                     {% else %}
+                        {% url 'all_offers' %}
+                     {% endif %}"
+               class="discount-feature-details-link">
+
+                <h3 class="title">
+
+                    {% if discount.discount_type == 'percentage' %}
+                        {{ discount.value|floatformat:0 }}% OFF
+                    {% else %}
+                        ₹{{ discount.value|floatformat:2 }} OFF
+                    {% endif %}
+
+                    <br>
+
+                    <span>
+
+                        {% if discount.products.exists %}
+
+                            {% with items=discount.products.all %}
+
+                                {% for product in items|slice:":2" %}
+                                    {{ product.name }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+
+                                {% if items.count > 2 %}
+                                    + {{ items.count|add:"-2" }} more
+                                {% endif %}
+
+                            {% endwith %}
+
+                        {% elif discount.services.exists %}
+
+                            {% with items=discount.services.all %}
+
+                                {% for service in items|slice:":2" %}
+                                    {{ service.name }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+
+                                {% if items.count > 2 %}
+                                    + {{ items.count|add:"-2" }} more
+                                {% endif %}
+
+                            {% endwith %}
+
+                        {% else %}
+                            Special Offer
+                        {% endif %}
+
+                    </span>
+
+                </h3>
+
+            </a>
+
+
+            <!-- Shop / Book Button -->
+            <a href="{% if discount.products.exists %}
+                        {% url 'discount_items' discount.id 'product' %}
+                     {% elif discount.services.exists %}
+                        {% url 'discount_items' discount.id 'service' %}
+                     {% else %}
+                        {% url 'all_offers' %}
+                     {% endif %}"
+               class="shop-now-goshop-btn">
+
+                <span class="text">
+                    {% if discount.products.exists %}
+                        Shop Now
+                    {% elif discount.services.exists %}
+                        Book Now
+                    {% else %}
+                        View Offer
+                    {% endif %}
+                </span>
+
+                <div class="plus-icon">
+                    <i class="fa-sharp fa-regular fa-plus"></i>
+                </div>
+
+                <div class="plus-icon">
+                    <i class="fa-sharp fa-regular fa-plus"></i>
+                </div>
+
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+            {% empty %}
+
+            <div class="col-12 text-center">
+                <h4>No Active Discounts Available</h4>
+                <p class="text-muted">
+                    Check back later for exciting offers!
+                </p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</div>
+
+
+
+{% endblock %}

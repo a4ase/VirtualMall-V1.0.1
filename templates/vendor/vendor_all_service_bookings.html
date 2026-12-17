@@ -1,0 +1,599 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}All Bookings{% endblock %}
+
+{% block content %}
+
+<div class="row g-3">
+
+    <!-- LEFT FILTER SIDEBAR -->
+    <div class="col-xl-3 col-lg-4">
+        <div class="card h-100">
+
+            <div class="card-header">
+                <h5 class="card-title mb-0">Filter Bookings</h5>
+            </div>
+
+            <div class="card-body">
+
+                <form method="GET" id="allBookingsFilterForm">
+
+                    <!-- GLOBAL SEARCH -->
+                    <div class="mb-3">
+                        <label class="form-label">Search Bookings</label>
+
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="ti ti-search"></i>
+                            </span>
+
+                            <input type="text"
+                                name="search"
+                                class="form-control"
+                                placeholder="Booking ID, Customer, Service..."
+                                value="{{ search_query }}">
+                        </div>
+                    </div>
+
+                    <!-- BOOKING STATUS -->
+                    <div class="mb-3">
+                        <label class="form-label">Booking Status</label>
+
+                        <select name="status" class="form-select">
+                            <option value="">All Statuses</option>
+
+                            {% for value, label in booking_status_choices %}
+                                <option value="{{ value }}"
+                                    {% if selected_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- CUSTOMER -->
+                    <div class="mb-3">
+                        <label class="form-label">Customer</label>
+
+                        <select name="customer" class="form-select">
+                            <option value="">All Customers</option>
+
+                            {% for customer in customer_list %}
+                                <option value="{{ customer.id }}"
+                                    {% if selected_customer == customer.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ customer.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- PAYMENT STATUS -->
+                    <div class="mb-3">
+                        <label class="form-label">Payment Status</label>
+
+                        <select name="payment_status" class="form-select">
+                            <option value="">All Payment Status</option>
+
+                            {% for value, label in payment_status_choices %}
+                                <option value="{{ value }}"
+                                    {% if selected_payment_status == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- DATE RANGE -->
+                    <div class="mb-3">
+                        <label class="form-label">Date Range</label>
+
+                        <label class="form-label small text-muted">From</label>
+                        <input type="date"
+                            name="start_date"
+                            class="form-control mb-2"
+                            value="{{ start_date }}">
+
+                        <label class="form-label small text-muted">To</label>
+                        <input type="date"
+                            name="end_date"
+                            class="form-control"
+                            value="{{ end_date }}">
+                    </div>
+
+                    <!-- PRESERVE SORTING -->
+                    <input type="hidden" name="sort" value="{{ sort_by }}">
+                    <input type="hidden" name="direction" value="{{ sort_direction }}">
+
+                    <!-- FILTER BUTTON -->
+                    <button type="submit" class="btn btn-primary w-100 mb-2">
+                        <i class="ti ti-filter me-1"></i>
+                        Apply Filters
+                    </button>
+
+                    <!-- EXPORT BUTTON -->
+                    <button type="button"
+                            class="btn btn-success w-100 mb-2"
+                            data-bs-toggle="modal"
+                            data-bs-target="#exportConfirmModal">
+
+                        <i class="bx bx-download me-1"></i>
+                        Export Excel
+                    </button>
+
+                    <!-- RESET -->
+                    <a href="{% url 'vendor_all_service_bookings' %}"
+                    class="btn btn-light w-100">
+
+                        <i class="ti ti-refresh me-1"></i>
+                        Reset Filters
+                    </a>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT SIDE: BOOKINGS TABLE -->
+    <div class="col-xl-9 col-lg-8">
+    <!-- BACK BUTTON -->
+    <div class="mb-3 text-end me-2 mb-0">
+        <a href="{% url 'vendor_bookings' %}"
+           class="btn btn-outline-secondary btn-sm">
+
+            <i class="bx bx-arrow-back me-1"></i>
+            Back
+
+        </a>
+    </div>
+        <div class="card order-list-card">
+            <div class="card-header">
+                
+                <div>
+                    <h4 class="card-title mb-1">All Service Bookings</h4>
+                    <p class="text-muted small mb-0">
+                        View and manage all your service bookings
+                    </p>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+
+                <div class="table-responsive">
+
+                    <table class="table align-middle mb-0 table-hover table-centered">
+
+                        <thead class="bg-light-subtle">
+                            <tr>
+
+                                <!-- BOOKING ID -->
+                                <th>
+                                    <a href="?sort=booking_id&direction={% if sort_by == 'booking_id' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Booking ID
+                                    </a>
+                                </th>
+
+                                <!-- CREATED DATE -->
+                                <th>
+                                    <a href="?sort=created_at&direction={% if sort_by == 'created_at' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Created At
+                                    </a>
+                                </th>
+
+                                <!-- CUSTOMER -->
+                                <th>
+                                    <a href="?sort=customer__full_name&direction={% if sort_by == 'customer__full_name' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Customer
+                                    </a>
+                                </th>
+
+                                <!-- SERVICE -->
+                                <th>
+                                    <a href="?sort=service_name&direction={% if sort_by == 'service_name' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Service
+                                    </a>
+                                </th>
+
+                                <!-- TOTAL -->
+                                <th>
+                                    <a href="?sort=total_amount&direction={% if sort_by == 'total_amount' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Total
+                                    </a>
+                                </th>
+
+                                <!-- PAYMENT STATUS -->
+                                <th>
+                                    <a href="?sort=payment_status&direction={% if sort_by == 'payment_status' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Payment Status
+                                    </a>
+                                </th>
+
+                                <!-- BOOKING STATUS -->
+                                <th>
+                                    <a href="?sort=booking_status&direction={% if sort_by == 'booking_status' and sort_direction == 'asc' %}desc{% else %}asc{% endif %}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}">
+                                        Booking Status
+                                    </a>
+                                </th>
+
+                                <th>Action</th>
+
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            {% for booking in bookings %}
+
+                            <tr>
+
+                                <!-- BOOKING ID -->
+                                <td>
+                                    <span class="fw-medium">
+                                        {{ booking.booking_id }}
+                                    </span>
+                                </td>
+
+                                <!-- CREATED DATE -->
+                                <td>
+                                    {{ booking.created_at|date:"M d, Y" }}
+                                </td>
+
+                                <!-- CUSTOMER -->
+                                <td>
+                                    <span class="link-primary fw-medium">
+                                        {{ booking.customer.full_name|default:"Guest" }}
+                                    </span>
+                                </td>
+
+                                <!-- SERVICE -->
+                                <td>
+                                    {{ booking.service_name }}
+                                </td>
+
+                                <!-- TOTAL -->
+                                <td>
+                                    ₹{{ booking.total_amount }}
+                                </td>
+
+                                <!-- PAYMENT STATUS -->
+                                <td>
+                                    <span class="badge
+                                        {% if booking.payment_status == 'paid' %}
+                                            bg-success
+                                        {% elif booking.payment_status == 'refunded' %}
+                                            bg-info
+                                        {% elif booking.payment_status == 'failed' %}
+                                            bg-danger
+                                        {% elif booking.payment_status == 'partial' %}
+                                            bg-warning text-dark
+                                        {% else %}
+                                            bg-light text-dark
+                                        {% endif %}
+                                        px-2 py-1 fs-13">
+
+                                        {{ booking.get_payment_status_display }}
+
+                                    </span>
+                                </td>
+
+                                <!-- BOOKING STATUS -->
+                                <td>
+                                    <span class="badge
+                                        {% if booking.booking_status == 'pending' %}
+                                            bg-warning text-dark
+                                        {% elif booking.booking_status == 'confirmed' %}
+                                            bg-info
+                                        {% elif booking.booking_status == 'in_progress' %}
+                                            bg-primary
+                                        {% elif booking.booking_status == 'completed' %}
+                                            bg-success
+                                        {% elif booking.booking_status == 'rejected' %}
+                                            bg-danger
+                                        {% elif booking.booking_status == 'cancel_requested' %}
+                                            bg-warning text-dark
+                                        {% elif booking.booking_status == 'cancelled' %}
+                                            bg-dark
+                                        {% endif %}
+                                        px-2 py-1 fs-13">
+
+                                        {{ booking.get_booking_status_display }}
+
+                                    </span>
+                                </td>
+
+                                <!-- ACTION -->
+                                <td>
+                                    <a href="{% url 'vendor_booking_detail' booking.booking_id %}" class="btn btn-soft-primary btn-sm" title="View">
+                                        <iconify-icon icon="solar:eye-broken" class="align-middle fs-18"></iconify-icon>
+                                    </a>
+                                </td>
+
+                            </tr>
+
+                            {% empty %}
+
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    No bookings found.
+                                </td>
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <!-- PAGINATION -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center p-3">
+
+                    <small class="text-muted">
+                        Showing {{ bookings.start_index }}–{{ bookings.end_index }}
+                        of {{ bookings.paginator.count }} bookings
+                    </small>
+
+                    {% if bookings.has_other_pages %}
+
+                    <nav>
+                        <ul class="pagination mb-0">
+
+                            {% if bookings.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                href="?page={{ bookings.previous_page_number }}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}&sort={{ sort_by }}&direction={{ sort_direction }}">
+                                    Previous
+                                </a>
+                            </li>
+                            {% endif %}
+
+                            {% for num in bookings.paginator.page_range %}
+                            <li class="page-item {% if bookings.number == num %}active{% endif %}">
+                                <a class="page-link"
+                                href="?page={{ num }}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}&sort={{ sort_by }}&direction={{ sort_direction }}">
+                                    {{ num }}
+                                </a>
+                            </li>
+                            {% endfor %}
+
+                            {% if bookings.has_next %}
+                            <li class="page-item">
+                                <a class="page-link"
+                                href="?page={{ bookings.next_page_number }}&search={{ search_query|urlencode }}&status={{ selected_status }}&customer={{ selected_customer }}&payment_status={{ selected_payment_status }}&start_date={{ start_date }}&end_date={{ end_date }}&sort={{ sort_by }}&direction={{ sort_direction }}">
+                                    Next
+                                </a>
+                            </li>
+                            {% endif %}
+
+                        </ul>
+                    </nav>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="exportConfirmModal" tabindex="-1"
+     aria-labelledby="exportConfirmModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportConfirmModalLabel">
+                    Confirm Export
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                Are you sure you want to export all filtered orders to Excel?
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Cancel
+                </button>
+                <button type="button"
+                        class="btn btn-success"
+                        onclick="confirmExport()">
+
+                    <i class="bx bx-download me-1"></i>
+                    Export Excel
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+<script>
+
+async function exportBookings() {
+
+    try {
+
+        // Current applied filters
+        const params = new URLSearchParams(
+            window.location.search
+        );
+
+        // Export mode
+        params.set('export', '1');
+
+        // Remove pagination
+        params.delete('page');
+
+        // Backend GET request
+        const response = await fetch(
+            "{% url 'vendor_all_service_bookings' %}?" +
+            params.toString()
+        );
+
+        if (!response.ok) {
+            throw new Error("Failed to load bookings");
+        }
+
+        // JSON response
+        const result = await response.json();
+
+        if (!result.rows.length) {
+            alert("No bookings available to export.");
+            return;
+        }
+
+        // Create Excel workbook
+        const workbook = new ExcelJS.Workbook();
+
+        const worksheet = workbook.addWorksheet(
+            "All Service Bookings"
+        );
+
+        // Add headers
+        worksheet.addRow(result.headers);
+
+        // Header styling
+        const headerRow = worksheet.getRow(1);
+
+        headerRow.font = {
+            bold: true,
+            color: { argb: 'FFFFFFFF' }
+        };
+
+        headerRow.fill = {
+            type: 'pattern',
+            pattern: 'solid',
+            fgColor: { argb: 'FF1565C0' }
+        };
+
+        headerRow.alignment = {
+            vertical: 'middle',
+            horizontal: 'center'
+        };
+
+        headerRow.height = 25;
+
+        // Add all booking rows
+        result.rows.forEach(row => {
+
+            worksheet.addRow(row);
+
+        });
+
+        // Column widths
+        worksheet.columns.forEach(column => {
+
+            column.width = 22;
+
+        });
+
+        // Wider columns for notes and address
+        [7, 8, 9].forEach(columnNumber => {
+
+            worksheet.getColumn(columnNumber).width = 35;
+
+        });
+
+        // Wrap text for all cells
+        worksheet.eachRow((row, rowNumber) => {
+
+            row.eachCell(cell => {
+
+                cell.alignment = {
+                    vertical: 'top',
+                    wrapText: true
+                };
+
+            });
+
+            // Adjust row height for long text
+            if (rowNumber > 1) {
+
+                const maxLines = Math.max(
+                    ...row.values.slice(1).map(value =>
+                        String(value || '').split('\n').length
+                    )
+                );
+
+                row.height = Math.max(
+                    25,
+                    maxLines * 18
+                );
+
+            }
+
+        });
+
+        // Freeze header
+        worksheet.views = [
+            { state: 'frozen', ySplit: 1 }
+        ];
+
+        // Excel filter
+        worksheet.autoFilter = {
+            from: {
+                row: 1,
+                column: 1
+            },
+            to: {
+                row: worksheet.rowCount,
+                column: result.headers.length
+            }
+        };
+
+        // Generate Excel file
+        const buffer = await workbook.xlsx.writeBuffer();
+
+        const blob = new Blob(
+            [buffer],
+            {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            }
+        );
+
+        // Download
+        const link = document.createElement('a');
+
+        link.href = URL.createObjectURL(blob);
+        link.download = 'vendor_all_service_bookings.xlsx';
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(link.href);
+
+    }
+
+    catch (error) {
+
+        console.error("Export Error:", error);
+
+        alert("Unable to export bookings. Please try again.");
+
+    }
+
+}
+
+function confirmExport() {
+    const modalElement = document.getElementById(
+        'exportConfirmModal'
+    );
+    const modal = bootstrap.Modal.getInstance(modalElement);
+    modal.hide();
+    exportBookings();
+}
+
+</script>
+{% endblock %}

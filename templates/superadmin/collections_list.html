@@ -1,0 +1,544 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Collections - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<!-- PAGE HEADER -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4>Product Collections</h4>
+            <h6>All collections — admin and vendor created</h6>
+        </div>
+    </div>
+    <div class="page-btn">
+        <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-collection-modal">
+            <i class="ti ti-circle-plus me-1"></i>Add Collection
+        </a>
+    </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:44px;height:44px;background:rgba(59,93,231,0.1);">
+                    <i class="ti ti-folder text-primary fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Total Collections</p>
+                    <h5 class="mb-0 fw-bold">{{ total_collections }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:44px;height:44px;background:rgba(40,167,69,0.1);">
+                    <i class="ti ti-eye text-success fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Active (Visible)</p>
+                    <h5 class="mb-0 fw-bold">{{ active_collections }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:44px;height:44px;background:rgba(255,193,7,0.1);">
+                    <i class="ti ti-shield fs-20" style="color:#ffc107;"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Admin Collections</p>
+                    <h5 class="mb-0 fw-bold">{{ admin_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                     style="width:44px;height:44px;background:rgba(0,207,232,0.1);">
+                    <i class="ti ti-building-store fs-20" style="color:#00cfe8;"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Vendor Collections</p>
+                    <h5 class="mb-0 fw-bold">{{ vendor_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TABLE CARD -->
+<div class="card">
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap row-gap-3">
+
+        <!-- Search -->
+        <div class="search-set">
+            <div class="search-input">
+                <input type="text" id="search-input" class="form-control" placeholder="Search collections...">
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="d-flex table-dropdown my-xl-auto right-content align-items-center flex-wrap row-gap-3">
+
+            <!-- Creator filter (NEW) -->
+            <div class="dropdown me-2">
+                <a href="javascript:void(0);"
+                   class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                   data-bs-toggle="dropdown">
+                    <i data-feather="user" class="me-2" style="width:16px;height:16px;"></i>
+                    Created By:
+                    {% if selected_creator == 'admin' %}Admin
+                    {% elif selected_creator == 'vendor' %}Vendor
+                    {% else %}All
+                    {% endif %}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end p-3">
+                    <li><a href="?sort={{ sort }}&status={{ selected_status }}&creator="
+                           class="dropdown-item rounded-1">All</a></li>
+                    <li><a href="?sort={{ sort }}&status={{ selected_status }}&creator=admin"
+                           class="dropdown-item rounded-1">
+                        <span class="badge badge-soft-warning me-1">Admin</span> Admin Only
+                    </a></li>
+                    <li><a href="?sort={{ sort }}&status={{ selected_status }}&creator=vendor"
+                           class="dropdown-item rounded-1">
+                        <span class="badge badge-info me-1">Vendor</span> Vendors Only
+                    </a></li>
+                </ul>
+            </div>
+
+            <!-- Status filter -->
+            <div class="dropdown me-2">
+                <a href="javascript:void(0);"
+                   class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                   data-bs-toggle="dropdown">
+                    <i data-feather="filter" class="me-2" style="width:16px;height:16px;"></i>
+                    Status: {{ selected_status|default:"All" }}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end p-3">
+                    <li><a href="?sort={{ sort }}&creator={{ selected_creator }}&status=all"
+                           class="dropdown-item rounded-1">All</a></li>
+                    <li><a href="?sort={{ sort }}&creator={{ selected_creator }}&status=show"
+                           class="dropdown-item rounded-1">Active (Show)</a></li>
+                    <li><a href="?sort={{ sort }}&creator={{ selected_creator }}&status=hide"
+                           class="dropdown-item rounded-1">Hidden</a></li>
+                </ul>
+            </div>
+
+            <!-- Sort -->
+            <div class="dropdown">
+                <a href="javascript:void(0);"
+                   class="dropdown-toggle btn btn-white btn-md d-inline-flex align-items-center"
+                   data-bs-toggle="dropdown">
+                    <i data-feather="calendar" class="me-2" style="width:16px;height:16px;"></i>
+                    Sort By: {{ sort_label|default:"Display Order" }}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end p-3">
+                    <li><a href="?sort=order&status={{ selected_status }}&creator={{ selected_creator }}"
+                           class="dropdown-item rounded-1">Display Order</a></li>
+                    <li><a href="?sort=recent&status={{ selected_status }}&creator={{ selected_creator }}"
+                           class="dropdown-item rounded-1">Recently Added</a></li>
+                    <li><a href="?sort=name&status={{ selected_status }}&creator={{ selected_creator }}"
+                           class="dropdown-item rounded-1">Name (A-Z)</a></li>
+                    <li><a href="?sort=expiry&status={{ selected_status }}&creator={{ selected_creator }}"
+                           class="dropdown-item rounded-1">Expiry Date</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table datatable">
+                <thead class="thead-light">
+                    <tr>
+                        <th class="text-center" style="width:70px;">Order</th>
+                        <th>Collection Name</th>
+                        <th>Created By</th>
+                        <th class="text-center">Products</th>
+                        <th>Expiry Date</th>
+                        <th>Created On</th>
+                        <th>Status</th>
+                        <th class="text-end no-sort">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col in collections %}
+                    <tr>
+                        <!-- Order -->
+                        <td class="text-center">
+                            <span class="badge badge-soft-secondary shadow-none fs-6">
+                                {{ col.order_id|default:"—" }}
+                            </span>
+                        </td>
+
+                        <!-- Name -->
+                        <td>
+                            <span class="fw-semibold">{{ col.name }}</span>
+                        </td>
+
+                        <!-- Created By (NEW COLUMN) -->
+                        <td>
+                            {% if col.created_by == 'admin' %}
+                                <span class="badge badge-soft-warning d-inline-flex align-items-center gap-1">
+                                    <i class="ti ti-shield fs-11"></i> Admin
+                                </span>
+                            {% else %}
+                                <div class="d-flex flex-column gap-1">
+                                    <!-- <span class="badge badge-info d-inline-flex align-items-center gap-1"
+                                          style="width:fit-content;">
+                                        <i class="ti ti-building-store fs-11"></i> Vendor
+                                    </span> -->
+                                    {% if col.vendor %}
+                                        <a href="{% url 'vendor_detail' col.vendor.id %}"
+                                           class="text-muted fs-12 text-decoration-none hover-primary"
+                                           style="line-height:1.2;">
+                                            {{ col.vendor.name }}
+                                        </a>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Products count -->
+                        <td class="text-center">
+                            <span class="badge badge-soft-primary shadow-none">
+                                {{ col.products.count }} item{{ col.products.count|pluralize }}
+                            </span>
+                        </td>
+
+                        <!-- Expiry -->
+                        <td>
+                            {% if col.expiry_date %}
+                                <span class="{% if col.is_expiring_soon %}text-danger fw-semibold{% endif %}">
+                                    {{ col.expiry_date|date:"d M Y" }}
+                                    {% if col.is_expiring_soon %}
+                                        <span class="badge badge-soft-danger ms-1 fs-10">Soon</span>
+                                    {% endif %}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">No expiry</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Created on -->
+                        <td>{{ col.created_at|date:"d M Y, g:i A" }}</td>
+
+                        <!-- Status -->
+                        <td>
+                            {% if col.status == 'show' %}
+                                <span class="badge badge-success">
+                                    <i data-feather="eye" class="me-1" style="width:11px;height:11px;"></i>Active
+                                </span>
+                            {% else %}
+                                <span class="badge badge-soft-danger shadow-none">
+                                    <i data-feather="eye-off" class="me-1" style="width:11px;height:11px;"></i>Hidden
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Actions -->
+                        <td>
+                            <div class="edit-delete-action d-flex align-items-center justify-content-end gap-2">
+                                <a href="{% url 'view_collection' col.id %}"
+                                   class="p-2 d-flex align-items-center justify-content-center border rounded"
+                                   title="View Collection">
+                                    <i data-feather="eye" class="feather-eye"></i>
+                                </a>
+                                <a href="javascript:void(0);"
+                                   class="p-2 d-flex align-items-center justify-content-center border rounded edit-collection-btn"
+                                   data-id="{{ col.id }}"
+                                   data-name="{{ col.name|escapejs }}"
+                                   data-order="{{ col.order_id|default:'' }}"
+                                   data-expiry="{% if col.expiry_date %}{{ col.expiry_date|date:'Y-m-d' }}{% endif %}"
+                                   data-status="{{ col.status }}"
+                                   title="Edit Collection">
+                                    <i data-feather="edit" class="feather-edit"></i>
+                                </a>
+                                <a href="javascript:void(0);"
+                                   class="p-2 d-flex align-items-center justify-content-center border rounded delete-collection-btn"
+                                   data-id="{{ col.id }}"
+                                   data-name="{{ col.name|escapejs }}"
+                                   data-creator="{{ col.created_by }}"
+                                   data-vendor="{% if col.vendor %}{{ col.vendor.name|escapejs }}{% endif %}"
+                                   title="Delete Collection">
+                                    <i data-feather="trash-2" class="feather-trash-2"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5">
+                            <div class="text-muted">
+                                <i data-feather="folder" style="width:48px;height:48px;opacity:0.3;"></i>
+                                <p class="mt-3 mb-0">No collections yet. Click <strong>Add Collection</strong> to create one.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════ ADD MODAL ══════════════ -->
+<div class="modal fade" id="add-collection-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Add New Collection</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'add_collection' %}" id="add-collection-form">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Collection Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control"
+                                   placeholder="e.g. Onam Special, Summer Sale" required>
+                            <small class="text-muted">Give your collection a descriptive name</small>
+                        </div>
+                        <div class="col-lg-6 mb-3">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="date" name="expiry_date" class="form-control">
+                            <small class="text-muted">Leave blank for no expiry</small>
+                        </div>
+                        <div class="col-lg-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" class="form-select">
+                                <option value="show">Active (Show)</option>
+                                <option value="hide">Hidden</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="plus" class="me-1"></i>Create Collection
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════ EDIT MODAL ══════════════ -->
+<div class="modal fade" id="edit-collection-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Edit Collection</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="" id="edit-collection-form">
+                {% csrf_token %}
+                <!-- Banner shown when editing a vendor collection -->
+                <div id="edit-vendor-banner" class="alert alert-info mx-3 mt-3 mb-0 py-2 d-none">
+                    <i class="ti ti-building-store me-1"></i>
+                    You are editing a vendor collection owned by <strong id="edit-vendor-name-label"></strong>.
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Collection Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" id="edit-name" class="form-control" required>
+                        </div>
+                        <div class="col-lg-6 mb-3">
+                            <label class="form-label">Display Order</label>
+                            <input type="number" name="order_id" id="edit-order" min="1" class="form-control">
+                            <small class="text-muted">Controls display position</small>
+                        </div>
+                        <div class="col-lg-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" id="edit-status" class="form-select">
+                                <option value="show">Active (Show)</option>
+                                <option value="hide">Hidden</option>
+                            </select>
+                        </div>
+                        <div class="col-12 mb-0">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="date" name="expiry_date" id="edit-expiry" class="form-control">
+                            <small class="text-muted">Leave blank for no expiry</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-feather="save" class="me-1"></i>Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- ══════════════ DELETE MODAL ══════════════ -->
+<div class="modal fade" id="delete-collection-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+                <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Collection</h4>
+                <p class="mb-0 fs-16">
+                    Are you sure you want to delete <strong id="delete-collection-name"></strong>?
+                </p>
+                <!-- Vendor warning shown only for vendor collections -->
+                <p id="delete-vendor-note" class="mb-1 fs-13 text-warning d-none">
+                    <i class="ti ti-alert-triangle me-1"></i>
+                    This collection belongs to vendor: <strong id="delete-vendor-label"></strong>
+                </p>
+                <p class="mb-0 fs-14 text-muted">Products in this collection will not be deleted.</p>
+                <form method="POST" id="delete-collection-form">
+                    {% csrf_token %}
+                    <div class="modal-footer-btn mt-3 d-flex justify-content-center">
+                        <button type="button"
+                                class="btn me-2 btn-secondary fs-13 fw-medium p-2 px-3 shadow-none"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger fs-13 fw-medium p-2 px-3">
+                            Yes, Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<style>
+.btn-close { background-color: transparent !important; }
+.bg-danger-transparent { background-color: rgba(239,68,68,0.1) !important; }
+.badge-info           { background-color:#00cfe8;color:#fff; }
+.badge-soft-warning   { background-color:#fff3cd;color:#856404; }
+.badge-soft-primary   { background-color:#e0e9ff;color:#3b5de7; }
+.badge-soft-secondary { background-color:#f1f1f1;color:#6c757d; }
+.badge-soft-danger    { background-color:#fee2e2;color:#ef4444; }
+.badge-success        { background-color:#28a745;color:#fff; }
+.fs-10 { font-size:10px; }
+.fs-11 { font-size:11px; }
+.hover-primary:hover  { color:#3b5de7 !important; }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// ── Toast ─────────────────────────────────────────────────────────────────────
+const Toast = Swal.mixin({
+    toast: true, position: 'top-end',
+    showConfirmButton: false, timer: 3000, timerProgressBar: true,
+    didOpen: t => {
+        t.addEventListener('mouseenter', Swal.stopTimer);
+        t.addEventListener('mouseleave', Swal.resumeTimer);
+    }
+});
+{% if messages %}
+    {% for message in messages %}
+        Toast.fire({
+            icon: '{% if message.tags == "error" %}error{% else %}success{% endif %}',
+            title: '{{ message|escapejs }}'
+        });
+    {% endfor %}
+{% endif %}
+
+// ── Edit modal ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.edit-collection-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const creator   = this.dataset.creator || 'admin';
+        const vendor    = this.dataset.vendor  || '';
+
+        document.getElementById('edit-name').value   = this.dataset.name;
+        document.getElementById('edit-order').value  = this.dataset.order  || '';
+        document.getElementById('edit-expiry').value = this.dataset.expiry || '';
+        document.getElementById('edit-status').value = this.dataset.status || 'show';
+
+        // Show informational banner if this is a vendor collection
+        const banner = document.getElementById('edit-vendor-banner');
+        const label  = document.getElementById('edit-vendor-name-label');
+        if (creator === 'vendor' && vendor) {
+            label.textContent = vendor;
+            banner.classList.remove('d-none');
+        } else {
+            banner.classList.add('d-none');
+        }
+
+        const url = "{% url 'edit_collection' pk=0 %}".replace('0', this.dataset.id);
+        document.getElementById('edit-collection-form').action = url;
+
+        new bootstrap.Modal(document.getElementById('edit-collection-modal')).show();
+    });
+});
+
+// ── Delete modal ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.delete-collection-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        const creator = this.dataset.creator || 'admin';
+        const vendor  = this.dataset.vendor  || '';
+
+        document.getElementById('delete-collection-name').textContent = this.dataset.name;
+
+        // Show vendor warning note if applicable
+        const note  = document.getElementById('delete-vendor-note');
+        const label = document.getElementById('delete-vendor-label');
+        if (creator === 'vendor' && vendor) {
+            label.textContent = vendor;
+            note.classList.remove('d-none');
+        } else {
+            note.classList.add('d-none');
+        }
+
+        const url = "{% url 'delete_collection' pk=0 %}".replace('0', this.dataset.id);
+        document.getElementById('delete-collection-form').action = url;
+
+        new bootstrap.Modal(document.getElementById('delete-collection-modal')).show();
+    });
+});
+
+// ── Reset modals on close ─────────────────────────────────────────────────────
+document.getElementById('add-collection-modal').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('add-collection-form').reset();
+});
+document.getElementById('edit-collection-modal').addEventListener('hidden.bs.modal', function () {
+    document.getElementById('edit-name').value   = '';
+    document.getElementById('edit-order').value  = '';
+    document.getElementById('edit-expiry').value = '';
+    document.getElementById('edit-status').value = 'show';
+    document.getElementById('edit-vendor-banner').classList.add('d-none');
+});
+
+// ── Client-side search ────────────────────────────────────────────────────────
+document.getElementById('search-input').addEventListener('input', function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+</script>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+{% endblock %}

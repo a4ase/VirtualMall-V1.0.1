@@ -1,0 +1,415 @@
+{% extends 'superadmin/superadmin_navbar.html' %}
+{% load static %}
+
+{% block title %}Admin Services - VIRTUAL MALL{% endblock %}
+
+{% block content %}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div class="add-item d-flex">
+        <div class="page-title">
+            <h4>Admin Services</h4>
+            <h6>Services added directly by the admin team</h6>
+        </div>
+    </div>
+
+    <div class="page-btn d-flex gap-2">
+        <a href="{% url 'vendor_services_list' %}" class="btn btn-outline-secondary">
+            <i class="ti ti-building-store me-1"></i>Vendor Services
+        </a>
+        <a href="{% url 'add_service_page'%}" class="btn btn-primary">
+            <i class="ti ti-circle-plus me-1"></i>Add Service
+        </a>
+    </div>
+</div>
+
+<!-- Messages -->
+{% if messages %}
+    {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endfor %}
+{% endif %}
+
+<!-- Stats Row -->
+<div class="row mb-3">
+
+    <!-- Total Services -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(59,93,231,0.1);flex-shrink:0;">
+                    <i class="ti ti-briefcase text-primary fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Total Admin Services</p>
+                    <h5 class="mb-0 fw-bold">{{ total_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(40,167,69,0.1);flex-shrink:0;">
+                    <i class="ti ti-circle-check text-success fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Active</p>
+                    <h5 class="mb-0 fw-bold">{{ active_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unavailable -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(239,68,68,0.1);flex-shrink:0;">
+                    <i class="ti ti-alert-circle" style="color:#ef4444;font-size:20px;"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Unavailable</p>
+                    <h5 class="mb-0 fw-bold">{{ unavailable_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inactive -->
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle d-flex align-items-center justify-content-center"
+                     style="width:44px;height:44px;background:rgba(108,117,125,0.1);flex-shrink:0;">
+                    <i class="ti ti-eye-off text-secondary fs-20"></i>
+                </div>
+                <div>
+                    <p class="mb-0 text-muted fs-12">Inactive</p>
+                    <h5 class="mb-0 fw-bold">{{ inactive_count }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Services Search, Filters & Table -->
+<div class="card">
+
+    <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-3">
+
+        <!-- Search & Filters -->
+        <form method="GET" action="{% url 'admin_services_list' %}"
+              class="d-flex align-items-center flex-wrap gap-2 flex-grow-1">
+
+            <!-- Search -->
+            <div class="search-set">
+                <div class="search-input">
+                    <input type="text" name="search" class="form-control"
+                           placeholder="Search services..."
+                           value="{{ search }}">
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <select name="category" class="form-select" style="width:180px;">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.id }}"
+                        {% if selected_category == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <!-- Status Filter -->
+            <select name="status" class="form-select" style="width:150px;">
+                <option value="">All Status</option>
+                <option value="active" {% if selected_status == 'active' %}selected{% endif %}>
+                    Active
+                </option>
+                <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>
+                    Inactive
+                </option>
+                <option value="unavailable" {% if selected_status == 'unavailable' %}selected{% endif %}>
+                    Unavailable
+                </option>
+            </select>
+
+            <!-- Filter Button -->
+            <button type="submit" class="btn btn-primary">
+                <i class="ti ti-filter me-1"></i>Filter
+            </button>
+
+            <!-- Reset Button -->
+            {% if search or selected_category or selected_status %}
+                <a href="{% url 'admin_services_list' %}" class="btn btn-outline-secondary">
+                    <i class="ti ti-refresh me-1"></i>Reset
+                </a>
+            {% endif %}
+
+        </form>
+
+        <!-- Service Count -->
+        <span class="badge bg-primary fs-6">
+            {{ services|length }} service{{ services|length|pluralize }}
+        </span>
+
+    </div>
+
+    <!-- Table -->
+    <div class="card-body p-0">
+        <div class="table-responsive">
+
+            <table class="table datatable table-hover mb-0">
+
+                <thead class="thead-light">
+                    <tr>
+                        <th>Service ID</th>
+                        <th>Image</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Duration</th>
+                        <th>Status</th>
+                        <th class="no-sort">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for service in services %}
+
+                    <tr>
+
+                        <!-- Service ID -->
+                        <td>
+                            <span class="text-muted small fw-semibold">
+                                {{ service.service_id }}
+                            </span>
+                        </td>
+
+                        <!-- Image -->
+                        <td>
+                            {% if service.cover_image %}
+                                <img src="{{ service.cover_image.url }}"
+                                     alt="{{ service.name }}"
+                                     class="rounded border"
+                                     style="width:38px;height:38px;object-fit:cover;">
+                            {% else %}
+                                <div class="rounded border d-flex align-items-center justify-content-center"
+                                     style="width:38px;height:38px;background:#f3f4f6;">
+                                    <i class="ti ti-photo text-muted"></i>
+                                </div>
+                            {% endif %}
+                        </td>
+
+                        <!-- Name -->
+                        <td>
+                            <span class="fw-medium">{{ service.name }}</span>
+
+                            {% if service.short_description %}
+                                <br>
+                                <small class="text-muted">
+                                    {{ service.short_description|truncatechars:40 }}
+                                </small>
+                            {% endif %}
+                        </td>
+
+                        <!-- Category -->
+                        <td>
+                            {% if service.service_category %}
+                                <span class="badge badge-soft-primary">
+                                    {{ service.service_category.name }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Price -->
+                        <td>
+                            <span class="fw-semibold">
+                                ₹{{ service.price }}
+                            </span>
+
+                            {% if service.compare_price %}
+                                <br>
+                                <small class="text-decoration-line-through text-muted">
+                                    ₹{{ service.compare_price }}
+                                </small>
+                            {% endif %}
+                        </td>
+
+                        <!-- Duration -->
+                        <td>
+                            {{ service.duration }} {{ service.duration_unit }}
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            {% if service.status == 'active' %}
+                                <span class="badge badge-success">Active</span>
+
+                            {% elif service.status == 'inactive' %}
+                                <span class="badge badge-soft-secondary">Inactive</span>
+
+                            {% else %}
+                                <span class="badge badge-soft-danger">Unavailable</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Actions -->
+                        <td>
+                            <div class="edit-delete-action d-flex align-items-center gap-2">
+
+                                <a href="{% url 'service_detail' service.id %}"
+                                class="btn btn-sm btn-soft-info"
+                                title="View Service">
+                                    <i class="ti ti-eye"></i>
+                                </a>
+
+                                <a href="{% url 'edit_service_page' service.id %}"
+                                   class="p-2 border rounded"
+                                   title="Edit">
+                                    <i data-feather="edit"></i>
+                                </a>
+
+                                <a href="javascript:void(0);"
+                                   class="p-2 border rounded delete-service-btn"
+                                   title="Delete"
+                                   style="color:#ef4444;"
+                                   data-id="{{ service.pk }}"
+                                   data-name="{{ service.name }}"
+                                   data-bs-toggle="modal"
+                                   data-bs-target="#delete-service-modal">
+                                    <i data-feather="trash-2"></i>
+                                </a>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="ti ti-briefcase-off fs-1 d-block mb-2"></i>
+
+                            No admin services found.
+
+                            {% if search or selected_category or selected_status %}
+                                <a href="{% url 'admin_services_list' %}">
+                                    Clear filters
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+
+<!-- DELETE SERVICE MODAL -->
+<div class="modal fade" id="delete-service-modal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center p-4">
+
+                <span class="rounded-circle d-inline-flex p-2 bg-danger-transparent mb-2">
+                    <i class="ti ti-trash fs-24 text-danger"></i>
+                </span>
+
+                <h4 class="fs-20 fw-bold mb-2 mt-1">Delete Service</h4>
+
+                <p class="mb-0 fs-16">
+                    Are you sure you want to delete
+                    <strong id="delete_service_name"></strong>?
+                </p>
+
+                <p class="mb-0 fs-14 text-muted">
+                    This action cannot be undone.
+                </p>
+
+                <!-- Change GET to POST -->
+                <form method="POST" id="delete-service-form">
+                    {% csrf_token %}
+
+                    <div class="modal-footer-btn mt-3 d-flex justify-content-center">
+
+                        <button type="button"
+                                class="btn me-2 btn-secondary fs-13 fw-medium p-2 px-3 shadow-none"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger fs-13 fw-medium p-2 px-3">
+                            Yes, Delete
+                        </button>
+
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .badge-soft-primary   { background-color:#e0e9ff;color:#3b5de7; }
+    .badge-soft-secondary { background-color:#f1f1f1;color:#6c757d; }
+    .badge-soft-danger    { background-color:#fee2e2;color:#ef4444; }
+    .badge-success        { background-color:#28a745;color:#fff; }
+    .bg-danger-transparent{ background-color:rgba(239,68,68,0.1)!important; }
+    .table tbody tr:hover { background-color:#f9fbff; }
+</style>
+
+<!-- <script>
+function confirmDelete(pk, name) {
+    document.getElementById('delete-service-name').textContent = name;
+
+    document.getElementById('delete-form').action =
+        `/web/services/${pk}/delete/`;
+
+    new bootstrap.Modal(
+        document.getElementById('deleteModal')
+    ).show();
+}
+</script> -->
+
+<script>
+document.querySelectorAll('.delete-service-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+
+        document.getElementById('delete_service_name').textContent =
+            this.dataset.name;
+
+        document.getElementById('delete-service-form').action =
+            `/web/services/${this.dataset.id}/delete/`;
+
+    });
+});
+</script>
+
+
+{% endblock %}

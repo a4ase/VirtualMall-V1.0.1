@@ -1,0 +1,730 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Refund Orders{% endblock %}
+
+{% block content %}
+
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+
+                    <!-- LEFT SIDE: Heading + Search -->
+                    <div>
+                        <h4 class="card-title mb-3">All Refund List</h4>
+
+                        <form method="GET" action="" id="refundSearchForm">
+                            <div class="input-group input-group-sm" style="width: 300px;">
+                                <span class="input-group-text">
+                                    <i class="ti ti-search"></i>
+                                </span>
+
+                                <input type="text"
+                                    name="search"
+                                    id="refundSearch"
+                                    class="form-control"
+                                    placeholder="Search all refunds..."
+                                    value="{{ search_query }}">
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- RIGHT SIDE: Date Filter -->
+                    <div class="d-flex flex-wrap align-items-end gap-2">
+
+                        <form method="GET"
+                            action=""
+                            class="d-flex flex-wrap align-items-end gap-2">
+
+                            <!-- Preserve search query -->
+                            <input type="hidden"
+                                name="search"
+                                value="{{ search_query }}">
+
+                            <div>
+                                <label class="form-label mb-1">Start Date</label>
+                                <input type="date"
+                                    name="start_date"
+                                    id="start_date"
+                                    class="form-control form-control-sm"
+                                    value="{{ start_date }}"
+                                    onchange="this.form.submit()">
+                            </div>
+
+                            <div>
+                                <label class="form-label mb-1">End Date</label>
+                                <input type="date"
+                                    name="end_date"
+                                    id="end_date"
+                                    class="form-control form-control-sm"
+                                    value="{{ end_date }}"
+                                    onchange="this.form.submit()">
+                            </div>
+
+                            {% if start_date or end_date %}
+                                <a href="{% url 'vendor_refunds' %}{% if search_query %}?search={{ search_query|urlencode }}{% endif %}"
+                                class="btn btn-sm btn-outline-secondary">
+                                    Clear
+                                </a>
+                            {% endif %}
+
+                        </form>
+
+                    </div>
+
+                </div>
+            </div>
+
+<div class="card-body p-0">
+    <div class="table-responsive">
+
+<table class="table text-nowrap align-middle mb-0 table-hover table-centered">
+    <thead class="bg-light-subtle">
+        <tr>
+            <th>Order / Return ID</th>
+            <!-- <th>Order Date</th> -->
+            <th>Request Date</th>
+            <th>Refund Date</th>
+            <th>Customer</th>
+            <th>Refund Amount</th>
+            <th>Request Status</th>
+            <th>Refund Status</th>
+            <th>Transaction ID</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+
+    <tbody id="refundsTableBody">
+
+        {% for refund in refunds %}
+        <tr>
+
+            <!-- ORDER / RETURN ID -->
+            <td>
+                <a href="{% url 'vendor_order_detailss' refund.order.order_id %}"
+                   class="fw-medium">
+                    {{ refund.order.order_number|default:refund.order.order_id }}
+                </a>
+
+                {% if refund.is_sales_return or refund.sales_return %}
+                    <br>
+                    <small class="text-primary">
+                        Return: {{ refund.sales_return.return_number }}
+                    </small>
+                {% endif %}
+            </td>
+
+            <!-- ORDER DATE -->
+            <!-- <td>
+                {{ refund.order.created_at|date:"M d, Y"|default:"-" }}
+            </td> -->
+
+            <!-- REQUEST DATE -->
+            <td>
+                {% if refund.requested_at %}
+                    {{ refund.requested_at|date:"d M Y" }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+
+            <!-- REFUND DATE -->
+            <td>
+                {% if refund.refund_date %}
+                    {{ refund.refund_date|date:"d M Y" }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+
+            <!-- CUSTOMER -->
+            <td>
+                {{ refund.order.customer.full_name|default:"Guest" }}
+            </td>
+
+            <!-- REFUND AMOUNT -->
+            <td>
+                ₹{{ refund.refund_amount|floatformat:2 }}
+            </td>
+
+            <!-- REQUEST STATUS -->
+            <td>
+                {% if refund.request_status == 'pending' %}
+                    <span class="badge bg-warning">Pending</span>
+
+                {% elif refund.request_status == 'accepted' %}
+                    <span class="badge bg-success">Accepted</span>
+
+                {% elif refund.request_status == 'rejected' %}
+                    <span class="badge bg-danger">Rejected</span>
+
+                {% elif refund.request_status == 'not_requested' %}
+                    <span class="badge bg-secondary">Not Requested</span>
+                {% endif %}
+            </td>
+
+            <!-- REFUND STATUS -->
+            <td>
+                {% if refund.refund_status == 'not_requested' %}
+                    <span class="badge bg-secondary-subtle text-secondary">
+                        Not Requested
+                    </span>
+
+                {% elif refund.refund_status == 'pending' %}
+                    <span class="badge bg-warning-subtle text-warning">
+                        Refund Pending
+                    </span>
+
+                {% elif refund.refund_status == 'processing' %}
+                    <span class="badge bg-info-subtle text-info">
+                        Processing
+                    </span>
+
+                {% elif refund.refund_status == 'completed' %}
+                    <span class="badge bg-success-subtle text-success">
+                        Refunded
+                    </span>
+
+                {% elif refund.refund_status == 'failed' %}
+                    <span class="badge bg-danger-subtle text-danger">
+                        Failed
+                    </span>
+                {% endif %}
+            </td>
+
+            <!-- TRANSACTION ID -->
+            <td>
+                {{ refund.refund_transaction_id|default:"-" }}
+            </td>
+
+            <!-- ACTION -->
+
+<td>
+    <div class="d-flex align-items-center gap-2">
+
+        {% if refund.is_sales_return or refund.sales_return %}
+
+            <!-- VIEW RETURN DETAILS -->
+            <button type="button"
+                    class="btn btn-light btn-sm"
+                    title="View Return Details"
+                    data-url="{% url 'vendor_get_refund_details' 'return' refund.sales_return.pk %}"
+                    onclick="openRefundReturnModal(this)">
+
+                <iconify-icon icon="solar:eye-broken"
+                              class="align-middle fs-18"></iconify-icon>
+            </button>
+
+            <!-- PRODUCT RETURN ACCEPT / REJECT -->
+            {% if refund.is_eligible %}
+
+                <!-- ACCEPT -->
+                <form method="POST"
+                      action="{% url 'vendor_request_refund' refund.order.order_id %}">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="accept">
+                    <input type="hidden" name="return_id"
+                           value="{{ refund.sales_return.pk }}">
+
+                    <button type="submit"
+                            class="btn btn-success btn-sm"
+                            title="Accept Refund">
+
+                        <iconify-icon icon="solar:check-circle-bold"
+                                      class="align-middle fs-18"></iconify-icon>
+                    </button>
+                </form>
+
+                <!-- REJECT -->
+                <form method="POST"
+                      action="{% url 'vendor_request_refund' refund.order.order_id %}">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="reject">
+                    <input type="hidden" name="return_id"
+                           value="{{ refund.sales_return.pk }}">
+
+                    <button type="submit"
+                            class="btn btn-danger btn-sm"
+                            title="Reject Refund">
+
+                        <iconify-icon icon="solar:close-circle-bold"
+                                      class="align-middle fs-18"></iconify-icon>
+                    </button>
+                </form>
+
+            {% endif %}
+
+        {% else %}
+
+            <!-- VIEW CANCELLATION REFUND DETAILS -->
+            <button type="button"
+                    class="btn btn-light btn-sm"
+                    title="View Refund Details"
+                    data-url="{% url 'vendor_get_refund_details' 'cancellation' refund.order.pk %}"
+                    onclick="openRefundReturnModal(this)">
+
+                <iconify-icon icon="solar:eye-broken"
+                              class="align-middle fs-18"></iconify-icon>
+            </button>
+
+            <!-- CANCELLATION ACCEPT / REJECT -->
+            {% if refund.request_status == 'pending' %}
+
+                <form method="POST"
+                      action="{% url 'vendor_request_refund' refund.order.order_id %}">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="accept">
+
+                    <button type="submit"
+                            class="btn btn-success btn-sm"
+                            title="Accept Refund">
+
+                        <iconify-icon icon="solar:check-circle-bold"
+                                      class="align-middle fs-18"></iconify-icon>
+                    </button>
+                </form>
+
+                <form method="POST"
+                      action="{% url 'vendor_request_refund' refund.order.order_id %}">
+                    {% csrf_token %}
+
+                    <input type="hidden" name="action" value="reject">
+
+                    <button type="submit"
+                            class="btn btn-danger btn-sm"
+                            title="Reject Refund">
+
+                        <iconify-icon icon="solar:close-circle-bold"
+                                      class="align-middle fs-18"></iconify-icon>
+                    </button>
+                </form>
+
+            {% endif %}
+
+        {% endif %}
+
+    </div>
+</td>
+
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="10" class="text-center py-4">
+                No refund requests found.
+            </td>
+        </tr>
+        {% endfor %}
+
+    </tbody>
+</table>
+
+    </div>
+</div>
+
+        </div>
+    </div>
+</div>
+
+<!-- COMMON REFUND DETAILS MODAL -->
+
+<div class="modal fade" id="vendorRefundReturnModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-md modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <!-- HEADER -->
+            <div class="modal-header py-3">
+                <div>
+                    <h5 class="modal-title mb-1" id="refund-modal-title">
+                        Refund Details
+                    </h5>
+                    <small class="text-muted" id="refund-reference-number">-</small>
+                </div>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body p-3">
+
+                <!-- REFUND DETAILS -->
+                <h6 class="mb-3">Refund Details</h6>
+
+                <div class="bg-light rounded p-3 mb-3">
+                    <small class="text-muted">Refund Amount</small>
+                    <h4 class="text-primary mb-0 mt-1" id="refund-amount">
+                        ₹0.00
+                    </h4>
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-6">
+                        <small class="text-muted">Request Date</small>
+                        <div class="fw-medium" id="refund-request-date">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Request Status</small>
+                        <div id="refund-request-status">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Refund Status</small>
+                        <div id="refund-payment-status">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Refund Date</small>
+                        <div class="fw-medium" id="refund-date-completed">-</div>
+                    </div>
+
+                    <div class="col-12">
+                        <small class="text-muted">Transaction ID</small>
+                        <div class="fw-medium text-break mt-1"
+                             id="refund-transaction-id">-</div>
+                    </div>
+
+                </div>
+
+
+<!-- RETURN / CANCELLATION DETAILS -->
+<div id="refund-return-section">
+
+    <hr class="my-3">
+
+    <h6 class="mb-3" id="refund-type-heading">
+        Return Details
+    </h6>
+
+    <div class="row g-3">
+
+        <!-- RETURN ONLY -->
+        <div class="col-6 return-only-field">
+            <small class="text-muted">Return ID</small>
+            <div class="fw-semibold" id="refund-return-id">-</div>
+        </div>
+
+        <div class="col-6 return-only-field">
+            <small class="text-muted">Return Number</small>
+            <div class="fw-semibold" id="refund-return-number">-</div>
+        </div>
+
+        <div class="col-6 return-only-field">
+            <small class="text-muted">Return Date</small>
+            <div class="fw-medium" id="refund-return-date">-</div>
+        </div>
+
+        <div class="col-6 return-only-field">
+            <small class="text-muted">Return Status</small>
+            <div id="refund-return-status">-</div>
+        </div>
+
+        <div class="col-12 return-only-field">
+            <small class="text-muted">Reason for Return</small>
+            <div class="fw-medium mt-1" id="refund-reason">-</div>
+        </div>
+
+        <!-- CANCELLATION ONLY -->
+        <div class="col-6 cancellation-only-field">
+            <small class="text-muted">Cancellation Date</small>
+            <div class="fw-medium" id="refund-cancellation-date">-</div>
+        </div>
+
+        <div class="col-6 cancellation-only-field">
+            <small class="text-muted">Cancellation Status</small>
+            <div class="fw-medium" id="refund-cancellation-status">-</div>
+        </div>
+
+        <div class="col-12 cancellation-only-field">
+            <small class="text-muted">Cancellation Reason</small>
+            <div class="fw-medium mt-1" id="refund-cancellation-reason">-</div>
+        </div>
+
+    </div>
+</div>
+
+
+                <!-- ORDER DETAILS -->
+                <hr class="my-3">
+
+                <h6 class="mb-3">Order Details</h6>
+
+                <div class="row g-3">
+
+                    <div class="col-6">
+                        <small class="text-muted">Order ID</small>
+                        <div class="fw-semibold" id="refund-order-number">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Customer</small>
+                        <div class="fw-semibold" id="refund-customer">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted" id="refund-date-label">Order Date</small>
+                        <div class="fw-medium" id="refund-date">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Order Status</small>
+                        <div id="refund-order-status">-</div>
+                    </div>
+
+                    <div class="col-6">
+                        <small class="text-muted">Original Payment Status</small>
+                        <div id="refund-original-payment-status">-</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+
+function openRefundReturnModal(button) {
+
+    const url = button.dataset.url;
+    const modalElement = document.getElementById('vendorRefundReturnModal');
+
+    if (!modalElement || !url) {
+        console.error('Modal element or URL not found.');
+        return;
+    }
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+    // ELEMENTS
+    const get = id => document.getElementById(id);
+
+    const returnSection = get('refund-return-section');
+
+    // RESET MODAL
+    get('refund-modal-title').textContent = 'Refund Details';
+    get('refund-reference-number').textContent = 'Loading...';
+
+    [
+        'refund-order-number',
+        'refund-customer',
+        'refund-date',
+        'refund-order-status',
+        'refund-original-payment-status',
+        'refund-return-id',
+        'refund-return-number',
+        'refund-return-date',
+        'refund-return-status',
+        'refund-reason',
+        'refund-request-date',
+        'refund-request-status',
+        'refund-payment-status',
+        'refund-date-completed',
+        'refund-transaction-id'
+    ].forEach(id => {
+        get(id).textContent = '-';
+    });
+
+    get('refund-amount').textContent = '₹0.00';
+    get('refund-date-label').textContent = 'Order Date';
+
+    returnSection.style.display = 'none';
+
+    modal.show();
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Unable to load refund details.');
+            }
+            return response.json();
+        })
+        .then(data => {
+
+            const isReturn = data.type === 'return';
+
+            // MODAL TITLE
+            get('refund-modal-title').textContent =
+                isReturn
+                    ? 'Product Return Refund Details'
+                    : 'Cancellation Refund Details';
+
+            get('refund-reference-number').textContent =
+                data.reference_number || '-';
+
+            // REFUND DETAILS
+            get('refund-amount').textContent =
+                '₹' + Number(data.refund_amount || 0).toFixed(2);
+
+            get('refund-request-date').textContent =
+                data.request_date || '-';
+
+            get('refund-request-status').textContent =
+                formatRefundStatus(data.refund_request_status);
+
+            get('refund-payment-status').textContent =
+                formatRefundStatus(data.refund_status);
+
+            get('refund-date-completed').textContent =
+                data.refund_date || '-';
+
+            get('refund-transaction-id').textContent =
+                data.transaction_id || '-';
+
+
+
+// RETURN / CANCELLATION DETAILS
+returnSection.style.display = '';
+
+document.querySelectorAll('.return-only-field').forEach(el => {
+    el.style.display = isReturn ? '' : 'none';
+});
+
+document.querySelectorAll('.cancellation-only-field').forEach(el => {
+    el.style.display = isReturn ? 'none' : '';
+});
+
+if (isReturn) {
+
+    get('refund-type-heading').textContent = 'Return Details';
+
+    get('refund-return-id').textContent = data.return_id || '-';
+    get('refund-return-number').textContent = data.return_number || '-';
+    get('refund-return-date').textContent = data.return_date || '-';
+    get('refund-return-status').textContent =
+        formatRefundStatus(data.return_status);
+
+    get('refund-reason').textContent =
+        data.return_reason || 'Not specified';
+
+} else {
+
+    get('refund-type-heading').textContent = 'Cancellation Details';
+
+    get('refund-cancellation-date').textContent =
+        data.cancellation_date || data.order_date || data.date || '-';
+
+    get('refund-cancellation-status').textContent =
+        formatRefundStatus(data.order_status);
+
+    get('refund-cancellation-reason').textContent =
+        data.cancellation_reason || 'Not provided';
+}
+
+
+            // ORDER DETAILS
+            get('refund-order-number').textContent =
+                data.order_number || '-';
+
+            get('refund-customer').textContent =
+                data.customer_name || 'Guest';
+
+            get('refund-date-label').textContent =
+                'Order Date';
+
+            get('refund-date').textContent =
+                data.order_date || data.date || '-';
+
+            get('refund-order-status').textContent =
+                formatRefundStatus(data.order_status);
+
+            get('refund-original-payment-status').textContent =
+                formatRefundStatus(data.payment_status);
+
+        })
+        .catch(error => {
+
+            console.error('Refund Details Error:', error);
+
+            get('refund-reference-number').textContent =
+                'Unable to load details';
+
+        });
+}
+
+
+// STATUS FORMATTER
+function formatRefundStatus(status) {
+
+    if (!status || status === 'not_requested') {
+        return 'Not Requested';
+    }
+
+    return status
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, char => char.toUpperCase());
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // AJAX SEARCH
+    const searchInput = document.getElementById("refundSearch");
+    const searchForm = document.getElementById("refundSearchForm");
+    const tableBody = document.getElementById("refundsTableBody");
+
+    let searchTimeout;
+
+    if (searchForm) {
+        searchForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+        });
+    }
+
+    if (searchInput && tableBody) {
+
+        searchInput.addEventListener("input", function () {
+
+            clearTimeout(searchTimeout);
+
+            searchTimeout = setTimeout(function () {
+
+                const searchValue = searchInput.value.trim();
+                const url = new URL(window.location.href);
+
+                url.searchParams.set("search", searchValue);
+                url.searchParams.delete("page");
+
+                fetch(url)
+                    .then(response => response.text())
+                    .then(html => {
+
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(html, "text/html");
+
+                        const newBody = doc.getElementById("refundsTableBody");
+
+                        if (newBody) {
+                            tableBody.innerHTML = newBody.innerHTML;
+                        }
+
+                    })
+                    .catch(error => console.error("AJAX Error:", error));
+
+            }, 500);
+
+        });
+    }
+
+});
+</script>
+
+{% endblock %}

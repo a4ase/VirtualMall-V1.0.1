@@ -1,0 +1,2014 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Order Details{% endblock %}
+
+{% block content %}
+<head>
+  <link rel="stylesheet" href="{% static 'vendor/css/all/all.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/lucide.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/css/all.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/css/simplebar.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/css/waves.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/css/bootstrap-select.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/flatpickr.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/datatables.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+
+  <div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+      <div class="clearfix">
+          <h1 class="app-page-title">Order Details</h1>
+      </div>
+
+      <div class="clearfix d-flex gap-2">
+
+          <a href="{% url 'vendor_orderss' %}" class="btn btn-light btn-sm">
+              <i class="bx bx-arrow-back me-1"></i> Back
+          </a>
+
+          <!-- {% if order.order_status == 'pending' or order.order_status == 'confirmed' or order.order_status == 'processing' %}
+          <a href="javascript:void(0);"
+            class="btn btn-sm btn-outline-danger btn-shadow waves-effect"
+            data-bs-toggle="modal"
+            data-bs-target="#cancelModal">
+              <i class="fi fi-rr-trash me-2"></i>Cancel Order
+          </a>
+          {% endif %} -->
+
+          <a href="javascript:window.print();" class="btn btn-sm btn-outline-secondary btn-shadow waves-effect">
+              <i class="fi fi-rr-print me-2"></i>Print
+          </a>
+
+          {% if order.order_status != 'cancelled' and order.order_status != 'delivered' and order.order_status != 'returned' and order.order_status != 'refunded' %}
+<button type="button"
+        class="btn btn-primary btn-sm"
+        data-bs-toggle="modal"
+        data-bs-target="#updateStatusModal">
+    <iconify-icon icon="solar:pen-2-broken"></iconify-icon>
+</button>
+          {% endif %}
+
+      </div>
+  </div>
+  <!-- <div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+    <div class="clearfix">
+      <h1 class="app-page-title">Order Details</h1>
+     
+    </div>
+    <div class="clearfix d-flex gap-2">
+      <a href="{% url 'vendor_orderss' %}" class="btn btn-light btn-sm">
+        <i class="bx bx-arrow-back me-1"></i> Back
+      </a>
+      <a href="javascript:void(0);" class="btn btn-sm btn-outline-danger btn-shadow waves-effect" data-bs-toggle="modal" data-bs-target="#cancelModal">
+        <i class="fi fi-rr-trash me-2"></i>Cancel Order
+      </a>
+      <a href="javascript:window.print();" class="btn btn-sm btn-outline-secondary btn-shadow waves-effect">
+        <i class="fi fi-rr-print me-2"></i>Print
+      </a>
+      <button type="button"
+              class="btn btn-primary btn-sm"
+              data-bs-toggle="modal"
+              data-bs-target="#editModal{{ order.pk }}">
+          <iconify-icon icon="solar:pen-2-broken"></iconify-icon>
+      </button>
+    </div>
+  </div> -->
+
+  <div class="row">
+
+    <div class="col-lg-8">
+      <div class="row">
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-body">
+              <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+                <div class="clearfix">
+                  <div class="d-flex gap-2 mb-2 align-items-center">
+                    <h6 class="card-title mb-0">Order <span class="text-primary">#10294</span></h6>
+                    <span class="badge badge-sm text-bg-info">Shipped</span>
+                    <span class="badge badge-sm text-bg-success">Paid</span>
+                  </div>
+                  <p class="mb-0 text-2xs text-muted">Order Created: <strong>Apr 08, 2026 10:30 AM</strong></p>
+                </div>
+              </div>
+
+              <h6 class="mt-4 mb-3">Fulfillment Progress</h6>
+              <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+                <div class="col">
+                  <div class="progress progress-sm bg-light" role="progressbar">
+                    <div class="progress-bar progress-bar-striped bg-success" style="width: 100%"></div>
+                  </div>
+                  <small class="text-muted">Confirmed</small>
+                </div>
+                <div class="col">
+                  <div class="progress progress-sm bg-light" role="progressbar">
+                    <div class="progress-bar progress-bar-striped bg-success" style="width: 100%"></div>
+                  </div>
+                  <small class="text-muted">Processing</small>
+                </div>
+                <div class="col">
+                  <div class="progress progress-sm bg-light" role="progressbar">
+                    <div class="progress-bar progress-bar-striped bg-success" style="width: 100%"></div>
+                  </div>
+                  <small class="text-muted">Shipped</small>
+                </div>
+                <div class="col">
+                  <div class="progress progress-sm bg-light" role="progressbar">
+                    <div class="progress-bar progress-bar-striped bg-secondary" style="width: 0%"></div>
+                  </div>
+                  <small class="text-muted">Delivered</small>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="text-muted text-2xs">Order Type</label>
+                  <p class="mb-0"><strong>Vendor Order</strong></p>
+                </div>
+                <div class="col-md-6">
+                  <label class="text-muted text-2xs">Shipping Status</label>
+                  <p class="mb-0"><strong>In Transit</strong></p>
+                </div>
+                <div class="col-md-6">
+                  <label class="text-muted text-2xs">Tracking Number</label>
+                  <p class="mb-0"><strong>V-MALL-9928177261</strong></p>
+                </div>
+                <div class="col-md-6">
+                  <label class="text-muted text-2xs">Shipping Carrier</label>
+                  <p class="mb-0"><strong>Delhivery Express</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+
+                    <!-- Order Header -->
+                    <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+                        <div class="clearfix">
+                            <div class="d-flex gap-2 mb-2 align-items-center">
+
+                                <h6 class="card-title mb-0">
+                                    Order <span class="text-primary">#{{ order.order_number }}</span>
+                                </h6>
+
+                                <span class="badge badge-sm text-bg-info">
+                                    {{ order.get_order_status_display }}
+                                </span>
+
+                                <span class="badge badge-sm {% if order.payment_status == 'paid' %}text-bg-success{% elif order.payment_status == 'refunded' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+                                    {{ order.get_payment_status_display }}
+                                </span>
+
+                            </div>
+
+                            <p class="mb-0 text-2xs text-muted">
+                                Order Created:
+                                <strong>{{ order.created_at|date:"M d, Y h:i A" }}</strong>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Fulfillment Progress -->
+
+                    {% if order.order_status == 'cancelled' %}
+
+                        <div class="alert alert-danger mb-4">
+                            <i class="fi fi-rr-cross-circle me-2"></i>
+                            <strong>Order Cancelled</strong>
+                            {% if order.cancelled_at %}
+                                <p class="mb-0 mt-1">
+                                    Cancelled on: {{ order.cancelled_at|date:"M d, Y h:i A" }}
+                                </p>
+                            {% endif %}
+                        </div>
+
+                    {% elif order.order_status == 'returned' %}
+
+                        <div class="alert alert-warning mb-4">
+                            <strong>Order Returned</strong>
+                        </div>
+
+                    {% elif order.order_status == 'refunded' %}
+
+                        <div class="alert alert-success mb-4">
+                            <strong>Order Refunded</strong>
+                        </div>
+
+                    {% else %}
+
+                        <h6 class="mt-4 mb-3">Fulfillment Progress</h6>
+
+                        {% with status=order.order_status %}
+                        <div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+
+                            <!-- Confirmed -->
+                            <div class="col">
+                                <div class="progress progress-sm bg-light">
+                                    <div class="progress-bar progress-bar-striped
+                                        {% if status != 'pending' %}bg-success{% else %}bg-secondary{% endif %}"
+                                        style="width: {% if status != 'pending' %}100%{% else %}0%{% endif %}">
+                                    </div>
+                                </div>
+                                <small class="text-muted">Confirmed</small>
+                            </div>
+
+                            <!-- Processing -->
+                            <div class="col">
+                                <div class="progress progress-sm bg-light">
+                                    <div class="progress-bar progress-bar-striped
+                                        {% if status == 'processing' or status == 'shipped' or status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}"
+                                        style="width: {% if status == 'processing' or status == 'shipped' or status == 'delivered' %}100%{% else %}0%{% endif %}">
+                                    </div>
+                                </div>
+                                <small class="text-muted">Processing</small>
+                            </div>
+
+                            <!-- Shipped -->
+                            <div class="col">
+                                <div class="progress progress-sm bg-light">
+                                    <div class="progress-bar progress-bar-striped
+                                        {% if status == 'shipped' or status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}"
+                                        style="width: {% if status == 'shipped' or status == 'delivered' %}100%{% else %}0%{% endif %}">
+                                    </div>
+                                </div>
+                                <small class="text-muted">Shipped</small>
+                            </div>
+
+                            <!-- Delivered -->
+                            <div class="col">
+                                <div class="progress progress-sm bg-light">
+                                    <div class="progress-bar progress-bar-striped
+                                        {% if status == 'delivered' %}bg-success{% else %}bg-secondary{% endif %}"
+                                        style="width: {% if status == 'delivered' %}100%{% else %}0%{% endif %}">
+                                    </div>
+                                </div>
+                                <small class="text-muted">Delivered</small>
+                            </div>
+
+                        </div>
+                        {% endwith %}
+
+                    {% endif %}
+
+                    <!-- Order Details -->
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Order Type</label>
+                            <p class="mb-0">
+                                <strong>{{ order.get_order_type_display }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Shipping Status</label>
+                            <p class="mb-0">
+                                <strong>{{ order.get_shipping_status_display }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Tracking Number</label>
+                            <p class="mb-0">
+                                <strong>{{ order.tracking_number|default:"Not Available" }}</strong>
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="text-muted text-2xs">Shipping Carrier</label>
+                            <p class="mb-0">
+                                <strong>{{ order.shipping_carrier|default:"Not Available" }}</strong>
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header border-0 pb-0">
+              <h6 class="card-title">Order Items</h6>
+            </div>
+            <div class="card-body p-2 pb-0">
+              <div class="table-responsive">
+                <table class="table table-hover table-row-rounded mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="minw-300px">Product</th>
+                      <th class="minw-80px text-center">Qty</th>
+                      <th class="minw-100px text-end">Unit Price</th>
+                      <th class="minw-80px text-end">Discount</th>
+                      <th class="minw-80px text-end">Tax</th>
+                      <th class="minw-100px text-end">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <div class="d-flex align-items-center gap-3">
+                          <div class="bg-light p-1 rounded-2" style="min-width: 50px;">
+                            <img class="maxw-50px" src="https://via.placeholder.com/50" alt="Smartphone X1">
+                          </div>
+                          <div class="clearfix">
+                            <h6 class="mb-1">Smartphone X1 - Midnight Blue</h6>
+                            <span class="text-muted text-2xs">SKU: PHN-001-BL</span>
+                            <div class="text-muted text-2xs mt-1">Storage: 128GB, RAM: 8GB</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-center">1</td>
+                      <td class="text-end">₹24,999.00</td>
+                      <td class="text-end">₹500.00</td>
+                      <td class="text-end">₹4,410.00</td>
+                      <td class="text-end fw-semibold">₹28,909.00</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <div class="d-flex align-items-center gap-3">
+                          <div class="bg-light p-1 rounded-2" style="min-width: 50px;">
+                            <img class="maxw-50px" src="https://via.placeholder.com/50" alt="Protective Case">
+                          </div>
+                          <div class="clearfix">
+                            <h6 class="mb-1">Silicone Protective Case</h6>
+                            <span class="text-muted text-2xs">SKU: ACC-992</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-center">2</td>
+                      <td class="text-end">₹499.00</td>
+                      <td class="text-end">-</td>
+                      <td class="text-end">₹89.82</td>
+                      <td class="text-end fw-semibold">₹1,087.82</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="card-title">Order Items</h6>
+
+                    {% if order.order_status == 'cancelled' %}
+                        <span class="badge text-bg-danger">Cancelled</span>
+                    {% elif order.order_status == 'returned' %}
+                        <span class="badge text-bg-warning">Returned</span>
+                    {% elif order.order_status == 'refunded' %}
+                        <span class="badge text-bg-success">Refunded</span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body p-2 pb-0">
+                    <div class="table-responsive">
+
+                        <table class="table table-hover table-row-rounded mb-0">
+
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="minw-300px">Product</th>
+                                    <th class="minw-80px text-center">Qty</th>
+                                    <th class="minw-100px text-end">Unit Price</th>
+                                    <th class="minw-80px text-end">Discount</th>
+                                    <th class="minw-80px text-end">Tax</th>
+                                    <th class="minw-100px text-end">Amount</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                {% for item in vendor_items %}
+
+                                <tr>
+                                    <!-- Product -->
+                                    <td>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="bg-light p-1 rounded-2 d-flex align-items-center justify-content-center"
+                                                style="width: 50px; height: 50px; min-width: 50px;">
+
+                                                {% if item.product and item.product.cover_image %}
+                                                    <img src="{{ item.product.cover_image.url }}"
+                                                        alt="{{ item.product.name }}"
+                                                        class="w-100 h-100 rounded"
+                                                        style="object-fit: contain;">
+
+                                                {% elif item.product and item.product.images.first %}
+                                                    <img src="{{ item.product.images.first.image.url }}"
+                                                        alt="{{ item.product.name }}"
+                                                        class="w-100 h-100 rounded"
+                                                        style="object-fit: contain;">
+
+                                                {% else %}
+                                                    <span class="text-muted small">No Image</span>
+                                                {% endif %}
+
+                                            </div>
+                                            <!-- <div class="bg-light p-1 rounded-2"
+                                                style="min-width: 50px;">
+
+                                                {% if item.product_image %}
+                                                    <img class="maxw-50px"
+                                                        src="{{ item.product_image }}"
+                                                        alt="{{ item.product_name }}">
+                                                {% elif item.product and item.product.image %}
+                                                    <img class="maxw-50px"
+                                                        src="{{ item.product.image.url }}"
+                                                        alt="{{ item.product_name }}">
+                                                {% else %}
+                                                    <img class="maxw-50px"
+                                                        src="https://via.placeholder.com/50"
+                                                        alt="No Image">
+                                                {% endif %}
+
+                                            </div> -->
+
+                                            <div class="clearfix">
+
+                                                <h6 class="mb-1">
+                                                    {{ item.product_name }}
+                                                </h6>
+
+                                                <span class="text-muted text-2xs">
+                                                    SKU: {{ item.product_sku|default:"-" }}
+                                                </span>
+
+                                                {% if item.variant_details %}
+                                                    <div class="text-muted text-2xs mt-1">
+                                                        {{ item.variant_details }}
+                                                    </div>
+                                                {% endif %}
+
+                                            </div>
+
+                                        </div>
+                                    </td>
+
+                                    <!-- Quantity -->
+                                    <td class="text-center">
+                                        {{ item.quantity }}
+                                    </td>
+
+                                    <!-- Unit Price -->
+                                    <td class="text-end">
+                                        ₹{{ item.unit_price|floatformat:2 }}
+                                    </td>
+
+                                    <!-- Discount -->
+                                    <td class="text-end">
+                                        {% if item.discount_amount %}
+                                            ₹{{ item.discount_amount|floatformat:2 }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- Tax -->
+                                    <td class="text-end">
+                                        ₹{{ item.tax_amount|floatformat:2 }}
+                                    </td>
+
+                                    <!-- Amount -->
+                                    <td class="text-end fw-semibold">
+                                        ₹{{ item.line_total|floatformat:2 }}
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr>
+                                    <td colspan="6" class="text-center py-4">
+                                        No products found for this order.
+                                    </td>
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h6 class="card-title mb-0">Order Timeline</h6>
+            </div>
+            <div class="card-body">
+              <div class="position-relative ms-4">
+                <span class="position-absolute start-0 top-0 border border-light h-100"></span>
+
+                <div class="position-relative ps-4 mb-5">
+                  <div class="position-absolute start-0 avatar avatar-xs bg-light rounded-circle text-success translate-middle-x">
+                    <i class="fi fi-rs-check-circle"></i>
+                  </div>
+                  <div class="ms-2">
+                    <p class="mb-1 text-2xs fw-semibold">Apr 08, 2026 02:15 PM</p>
+                    <h6 class="mb-1 text-dark">
+                      Order Status Changed
+                      <span class="badge badge-sm text-bg-light">Processing</span>
+                      <i class="fi fi-rr-arrow-right"></i>
+                      <span class="badge badge-sm text-bg-primary">Shipped</span>
+                    </h6>
+                    <p class="mb-2 text-2xs">Package handed over to carrier.</p>
+                    <p class="mb-0 text-2xs text-muted">Changed by: <strong>Rahul Sharma</strong></p>
+                  </div>
+                </div>
+
+                <div class="position-relative ps-4 mb-5">
+                  <div class="position-absolute start-0 avatar avatar-xs bg-light rounded-circle text-success translate-middle-x">
+                    <i class="fi fi-rs-check-circle"></i>
+                  </div>
+                  <div class="ms-2">
+                    <p class="mb-1 text-2xs fw-semibold">Apr 08, 2026 10:30 AM</p>
+                    <h6 class="mb-1 text-dark">
+                      Order Status Changed
+                      <span class="badge badge-sm text-bg-light">Pending</span>
+                      <i class="fi fi-rr-arrow-right"></i>
+                      <span class="badge badge-sm text-bg-primary">Processing</span>
+                    </h6>
+                    <p class="mb-0 text-2xs text-muted">Changed by: <strong>System Auto</strong></p>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Order Timeline</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="position-relative ms-4">
+
+                        {% if status_history %}
+                            <span class="position-absolute start-0 top-0 border border-light h-100"></span>
+
+                            {% for history in status_history %}
+
+                                <div class="position-relative ps-4 mb-5">
+
+                                    <div class="position-absolute start-0 avatar avatar-xs rounded-circle translate-middle-x
+                                    d-flex align-items-center justify-content-center
+                                    {% if history.new_status == 'cancelled' %}bg-danger-subtle text-danger
+                                    {% elif history.new_status == 'returned' %}bg-warning-subtle text-warning
+                                    {% elif history.new_status == 'refunded' %}bg-success-subtle text-success
+                                    {% elif history.new_status == 'delivered' %}bg-success-subtle text-success
+                                    {% elif history.new_status == 'shipped' %}bg-info-subtle text-info
+                                    {% elif history.new_status == 'processing' %}bg-primary-subtle text-primary
+                                    {% else %}bg-light text-primary{% endif %}">
+
+                                    {% if history.new_status == 'cancelled' %}
+                                    <i class="bi bi-x-circle-fill"></i>
+                                    {% elif history.new_status == 'returned' %}
+                                        <i class="bi bi-arrow-return-left"></i>
+                                    {% elif history.new_status == 'refunded' %}
+                                        <i class="bi bi-cash-coin"></i>
+                                    {% elif history.new_status == 'delivered' %}
+                                        <i class="bi bi-box-seam-fill"></i>
+                                    {% elif history.new_status == 'shipped' %}
+                                        <i class="bi bi-truck"></i>
+                                    {% elif history.new_status == 'processing' %}
+                                        <i class="bi bi-gear-fill"></i>
+                                    {% elif history.new_status == 'confirmed' %}
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    {% else %}
+                                        <i class="bi bi-clock-fill"></i>
+                                    {% endif %}
+
+                                    </div>
+
+                                    <!-- <div class="position-absolute start-0 avatar avatar-xs bg-light rounded-circle translate-middle-x
+                                        {% if history.new_status == 'cancelled' %}text-danger
+                                        {% elif history.new_status == 'returned' %}text-warning
+                                        {% elif history.new_status == 'refunded' %}text-success
+                                        {% else %}text-primary{% endif %}">
+                                        <i class="fi fi-rs-check-circle"></i>
+                                    </div> -->
+
+                                    <div class="ms-2">
+
+                                        <p class="mb-1 text-2xs fw-semibold">
+                                            {{ history.changed_at|date:"M d, Y h:i A" }}
+                                        </p>
+
+                                        <h6 class="mb-1 text-dark">
+
+                                            Order Status Changed
+
+                                            <span class="badge badge-sm text-bg-light">
+                                                {{ history.old_status|title }}
+                                            </span>
+                                            <i class="fi fi-rr-arrow-right"></i>
+                                            <span class="badge badge-sm
+                                                {% if history.new_status == 'cancelled' %}text-bg-danger
+                                                {% elif history.new_status == 'returned' %}text-bg-warning
+                                                {% elif history.new_status == 'refunded' %}text-bg-success
+                                                {% else %}text-bg-primary{% endif %}">
+                                                {{ history.new_status|title }}
+                                            </span>
+                                        </h6>
+
+                                        {% if history.note %}
+                                            <p class="mb-2 text-2xs">
+                                                {{ history.note }}
+                                            </p>
+                                        {% endif %}
+
+                                        <p class="mb-0 text-2xs text-muted">
+                                            Changed by:
+                                            <strong>
+                                            {% if history.changed_by %}
+                                                {% if history.changed_by.is_superuser or history.changed_by.is_staff %}
+                                                    Admin
+                                                {% else %}
+                                                    {{ history.changed_by.username }}
+                                                {% endif %}
+                                            {% elif history.note %}
+                                                {{ history.note }}
+                                            {% endif %}
+                                        </strong>
+                                        </p>
+
+                                    </div>
+                                </div>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <p class="text-muted mb-0">
+                                No order status history available.
+                            </p>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header">
+              <h6 class="card-title mb-0">Notes</h6>
+            </div>
+            <div class="card-body">
+              <div class="mb-4">
+                <h6 class="mb-2">Customer Note</h6>
+                <p class="text-muted mb-0">Please deliver after 4 PM if possible. Thank you!</p>
+              </div>
+              <div>
+                <h6 class="mb-2">Admin Note</h6>
+                <p class="text-muted mb-0">Customer requested late delivery. Updated carrier instructions.</p>
+              </div>
+            </div>
+          </div>
+        </div> -->
+          
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">Notes</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-4">
+                        <h6 class="mb-2">Customer Note</h6>
+
+                        <p class="text-muted mb-0">
+                            {% if order.customer_note %}
+                                {{ order.customer_note }}
+                            {% else %}
+                                No customer note available.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div>
+                      <h6 class="mb-2">Admin Note</h6>
+
+                      <p class="text-muted mb-0">
+                          {% if order.admin_note %}
+                              {{ order.admin_note }}
+                          {% else %}
+                              No admin note available.
+                          {% endif %}
+                      </p>
+                  </div>
+
+                </div>
+            </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="row">
+<!-- Shippig info -->
+ <div class="col-12">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center border-0 pb-0">
+            <h6 class="card-title mb-0">
+                <i class="ti ti-truck-delivery me-1"></i> Shipping Info
+            </h6>
+
+            <span class="badge
+                {% if order.shipping_status == 'delivered' %}bg-success
+                {% elif order.shipping_status == 'in_transit' or order.shipping_status == 'out_for_delivery' %}bg-primary
+                {% else %}bg-light text-dark{% endif %}">
+                {{ order.get_shipping_status_display }}
+            </span>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Delivery Address -->
+            <h6 class="mb-2">Delivery Address</h6>
+
+            <div class="bg-light p-3 rounded-2 mb-3"
+                 style="font-size:13px; line-height:1.6;">
+
+                {% if order.shipping_name %}
+                    <p class="mb-1"><strong>{{ order.shipping_name }}</strong></p>
+                {% endif %}
+
+                {% if order.shipping_phone %}
+                    <p class="mb-1">{{ order.shipping_phone }}</p>
+                {% endif %}
+
+                {% if order.shipping_email %}
+                    <p class="mb-1">{{ order.shipping_email }}</p>
+                {% endif %}
+
+                <p class="mb-0">
+                    {{ order.shipping_address|default:"Address not available" }}
+                    {% if order.shipping_landmark %}, {{ order.shipping_landmark }}{% endif %}
+                    {{ order.shipping_city }}
+                    {{ order.shipping_state }}
+                    {{ order.shipping_pincode }}
+                </p>
+            </div>
+
+            <!-- Tracking Details -->
+            {% if order.tracking_number %}
+                <h6 class="mb-2">Tracking Details</h6>
+
+                <div class="bg-light p-3 rounded-2 mb-3"
+                     style="font-size:13px; line-height:1.6;">
+
+                    <p class="mb-1">
+                        <strong>Tracking Number:</strong> {{ order.tracking_number }}
+                    </p>
+
+                    {% if order.shipping_carrier %}
+                        <p class="mb-0">
+                            <strong>Shipping Carrier:</strong> {{ order.shipping_carrier }}
+                        </p>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            <!-- Update Shipping -->
+            <div class="mt-3">
+                {% if order.order_status == 'shipped' and order.shipping_status != 'delivered' and order.shipping_status != 'returned' %}
+                    <button class="btn btn-outline-primary btn-sm w-100"
+                            data-bs-toggle="modal"
+                            data-bs-target="#updateShippingModal">
+                        <i class="ti ti-edit me-1"></i> Update Shipping
+                    </button>
+                {% else %}
+                    <button class="btn btn-outline-secondary btn-sm w-100" disabled>
+                        <i class="ti ti-lock me-1"></i>
+                        {% if order.shipping_status == 'delivered' %}
+                            Shipping Delivered
+                        {% else %}
+                            Not Available
+                        {% endif %}
+                    </button>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+</div>
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header border-0 pb-0">
+              <h6 class="card-title mb-0">Order Summary</h6>
+            </div>
+            <div class="card-body">
+              <ul class="list-group list-group-flush pb-0">
+                <li class="list-group-item d-flex align-items-center justify-content-between px-0">
+                  <span>Subtotal</span>
+                  <span class="text-body fw-semibold">₹25,997.00</span>
+                </li>
+                <li class="list-group-item d-flex align-items-center justify-content-between px-0">
+                  <span>Discount</span>
+                  <span class="text-danger">-₹500.00</span>
+                </li>
+                <li class="list-group-item d-flex align-items-center justify-content-between px-0">
+                  <span>Shipping Charge</span>
+                  <span class="text-body">₹0.00</span>
+                </li>
+                <li class="list-group-item d-flex align-items-center justify-content-between px-0">
+                  <span>Tax</span>
+                  <span class="text-body">₹4,499.82</span>
+                </li>
+              </ul>
+            </div>
+            <div class="text-dark card-footer border-0 pt-0 d-flex justify-content-between align-items-center">
+              <span>Total Amount</span>
+              <p class="mb-0 fw-semibold text-lg" style="font-size: 1.25rem; color: var(--color-text-primary);">₹29,996.82</p>
+            </div>
+          </div>
+        </div> -->
+        <!-- Order Summary -->
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Order Summary</h6>
+                </div>
+
+                <div class="card-body">
+                    <ul class="list-group list-group-flush pb-0">
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Subtotal</span>
+                            <span>₹{{ order.subtotal|floatformat:2 }}</span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Discount</span>
+                            <span class="text-danger">
+                                -₹{{ order.discount_amount|floatformat:2 }}
+                            </span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Coupon Discount</span>
+                            <span class="text-danger">
+                                -₹{{ order.coupon_discount|floatformat:2 }}
+                            </span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Gift Card</span>
+                            <span class="text-danger">
+                                -₹{{ order.gift_card_amount|floatformat:2 }}
+                            </span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Shipping Charge</span>
+                            <span>₹{{ order.shipping_charge|floatformat:2 }}</span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Tax</span>
+                            <span>₹{{ order.tax_amount|floatformat:2 }}</span>
+                        </li>
+
+                    </ul>
+                </div>
+
+                <div class="card-footer border-0 pt-0 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Total Amount</span>
+                    <p class="mb-0 fw-semibold" style="font-size: 1.25rem;">
+                        ₹{{ order.total_amount|floatformat:2 }}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- Commission Summary -->
+        <div class="col-12">
+            <div class="card">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Commission Summary</h6>
+                </div>
+
+                <div class="card-body">
+                    <ul class="list-group list-group-flush pb-0">
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Order Total</span>
+                            <span>
+                                ₹{{ order.total_amount|floatformat:2 }}
+                            </span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Subscription Commission Rate</span>
+                            <span>
+                                {{ order.commission_rate }}%
+                            </span>
+                        </li>
+
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span>Admin Commission</span>
+                            <span class="text-danger fw-semibold">
+                                -₹{{ order.admin_commission|floatformat:2 }}
+                            </span>
+                        </li>
+
+                    </ul>
+                </div>
+
+                <div class="card-footer border-0 pt-0 d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Vendor Amount</span>
+
+                    <p class="mb-0 fw-bold text-success" style="font-size: 1.25rem;">
+                        ₹{{ order.vendor_amount|floatformat:2 }}
+                    </p>
+                </div>
+
+            </div>
+        </div>
+        <!-- cancellation summery -->
+        {% if cancellation_requests %}
+        <div class="col-12">
+            <div class="card mt-2">
+
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">
+                        Cancellation Requests
+                        <span class="badge bg-secondary">
+                            {{ cancellation_requests|length }}
+                        </span>
+                    </h6>
+                </div>
+
+                <div class="card-body">
+
+                    {% for cancellation in cancellation_requests %}
+
+                        <div class="border rounded-3 p-3 mb-3">
+
+                            <h6 class="fw-bold">
+                                {{ cancellation.order_item.product_name }}
+                            </h6>
+
+                            <p class="mb-2">
+                                <strong>Reason:</strong>
+                                {{ cancellation.reason }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Requested Date:</strong>
+                                {{ cancellation.requested_at|date:"d M Y, h:i A" }}
+                            </p>
+
+                            <p class="mb-2">
+                                <strong>Status:</strong>
+
+                                {% if cancellation.request_status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif cancellation.request_status == 'accepted' %}
+                                    <span class="badge bg-success">Accepted</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Rejected</span>
+                                {% endif %}
+                            </p>
+
+                            {% if cancellation.review_note %}
+                                <p class="mb-2">
+                                    <strong>Review Note:</strong>
+                                    {{ cancellation.review_note }}
+                                </p>
+                            {% endif %}
+
+                            {% if cancellation.request_status == 'pending' %}
+
+                                <form method="POST"
+                                    action="{% url 'vendor_review_cancellation' cancellation.id %}">
+
+                                    {% csrf_token %}
+
+                                    <textarea name="review_note"
+                                            class="form-control mb-3"
+                                            rows="2"
+                                            placeholder="Review note (optional)"></textarea>
+
+                                    <button type="submit"
+                                            name="action"
+                                            value="accepted"
+                                            class="btn btn-success btn-sm">
+                                        Accept
+                                    </button>
+
+                                    <button type="submit"
+                                            name="action"
+                                            value="rejected"
+                                            class="btn btn-danger btn-sm">
+                                        Reject
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                            {# Existing refund request section ഇവിടെ നിലനിർത്താം #}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- payment info -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Payment Information</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Method</label>
+                        <p class="mb-0 fw-semibold">
+                            {{ order.payment_method|default:"Not specified" }}
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Status</label>
+                        <div class="d-flex align-items-center">
+                            {% if order.payment_status == "paid" %}
+                                <span class="badge text-bg-success">Paid</span>
+                            {% elif order.payment_status == "refunded" %}
+                                <span class="badge text-bg-info">Refunded</span>
+                            {% elif order.payment_status == "unpaid" %}
+                                <span class="badge text-bg-warning">Unpaid</span>
+                            {% elif order.payment_status == "failed" %}
+                                <span class="badge text-bg-danger">Failed</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">
+                                    {{ order.get_payment_status_display|default:"Unknown" }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Transaction ID</label>
+                        <p class="mb-0 text-break">
+                            {{ order.transaction_id|default:"Not available" }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="text-muted text-2xs">Paid On</label>
+                        <p class="mb-0">
+                            {% if order.paid_at %}
+                                {{ order.paid_at|date:"M d, Y h:i A" }}
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    {% if order.refund_status == "completed" or order.refund_status == "refunded" %}
+                        <hr class="my-3">
+
+                        <div>
+                            <h6 class="card-title mb-3">
+                                <i class="ti ti-arrow-back-up me-1"></i>
+                                Refund Information
+                            </h6>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Refund Status</label>
+                                <p class="mb-0 fw-semibold">
+                                    {{ order.get_refund_status_display }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Refund Amount</label>
+                                <p class="mb-0 fw-semibold">
+                                    {% if order.refund_amount %}
+                                        ₹{{ order.refund_amount }}
+                                    {% else %}
+                                        Not available
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Original Payment Method</label>
+                                <p class="mb-0 fw-semibold">
+                                    {{ order.payment_method|default:"Not specified" }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Refund Transaction ID</label>
+                                <p class="mb-0 text-break">
+                                    {{ order.refund_transaction_id|default:"Not available" }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Order Date</label>
+                                <p class="mb-0">
+                                    {{ order.created_at|date:"M d, Y h:i A" }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Refund Date</label>
+                                <p class="mb-0 fw-semibold">
+                                    {% if order.refund_date %}
+                                        {{ order.refund_date|date:"M d, Y h:i A" }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label class="text-muted text-2xs">Refund Note</label>
+                                <p class="mb-0">
+                                    {{ order.refund_note|default:"Not available" }}
+                                </p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header border-0 pb-0">
+              <h6 class="card-title mb-0">Payment Information</h6>
+            </div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label class="text-muted text-2xs">Payment Method</label>
+                <p class="mb-0 fw-semibold">Razorpay Online</p>
+              </div>
+              <div class="mb-3">
+                <label class="text-muted text-2xs">Payment Status</label>
+                <p class="mb-0">
+                  <span class="badge text-bg-success">Paid</span>
+                </p>
+              </div>
+              <div class="mb-3">
+                <label class="text-muted text-2xs">Transaction ID</label>
+                <p class="mb-0 text-break">pay_OKn2LpZ91mK02s</p>
+              </div>
+              <div>
+                <label class="text-muted text-2xs">Paid On</label>
+                <p class="mb-0">Apr 08, 2026 10:31 AM</p>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <!-- <div class="col-12">
+            <div class="card">
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Payment Information</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Method</label>
+                        <p class="mb-0 fw-semibold">
+                            {{ order.payment_method|default:"Not specified" }}
+                        </p>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Payment Status</label>
+
+                        <div class="d-flex align-items-center justify-content-between gap-2">
+                            <div class="d-flex align-items-center">
+                                {% if order.payment_status == "paid" %}
+                                    <span class="badge text-bg-success">Paid</span>
+                                {% elif order.payment_status == "refunded" %}
+                                    <span class="badge text-bg-info">Refunded</span>
+                                {% elif order.payment_status == "unpaid" %}
+                                    <span class="badge text-bg-warning">Unpaid</span>
+                                {% elif order.payment_status == "failed" %}
+                                    <span class="badge text-bg-danger">Failed</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">
+                                        {{ order.get_payment_status_display }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                            {% if order.refund_status == "pending" %}
+
+                                <span class="badge text-bg-warning">
+                                    Refund Processing
+                                </span>
+
+                                <form method="POST"
+                                    action="">
+                                    {% csrf_token %}
+
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#markRefundedModal">
+                                        <i class="ti ti-check me-1"></i>
+                                        Mark as Refunded
+                                    </button>
+                                </form>
+
+                            {% elif order.payment_status == "paid" %}
+
+                                <span class="badge text-bg-success">
+                                    Paid
+                                </span>
+
+                                {% if order.order_status == "cancelled" or order.order_status == "returned" %}
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#refundModal">
+                                        <i class="ti ti-arrow-back-up me-1"></i>
+                                        Refund
+                                    </button>
+                                {% endif %}
+
+                            {% elif order.payment_status == "refunded" %}
+
+                                <span class="badge text-bg-info">
+                                    Refunded
+                                </span>
+
+                            {% elif order.payment_status == "unpaid" %}
+
+                                <span class="badge text-bg-warning">
+                                    Unpaid
+                                </span>
+
+                            {% elif order.payment_status == "failed" %}
+
+                                <span class="badge text-bg-danger">
+                                    Failed
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge text-bg-secondary">
+                                    {{ order.get_payment_status_display|default:"Unknown" }}
+                                </span>
+
+                            {% endif %}
+
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="text-muted text-2xs">Transaction ID</label>
+                        <p class="mb-0 text-break">
+                            {{ order.transaction_id|default:"Not available" }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="text-muted text-2xs">Paid On</label>
+                        <p class="mb-0">
+                            {% if order.paid_at %}
+                                {{ order.paid_at|date:"M d, Y h:i A" }}
+                            {% else %}
+                                Not available
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if order.refund_status != "not_requested" and order.refund_status != "not_required" %}
+                        <hr class="my-3">
+
+                        <div class="mb-3">
+                            <h6 class="card-title mb-2">
+                                <i class="ti ti-arrow-back-up me-1"></i>
+                                Refund Information
+                            </h6>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Refund Amount</label>
+                                <p class="mb-0 fw-semibold">
+                                    {% if order.refund_amount %}
+                                        ₹{{ order.refund_amount }}
+                                    {% else %}
+                                        Not available
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Payment Type</label>
+                                <p class="mb-0 fw-semibold">
+                                    {{ order.payment_method|default:"Not specified" }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Transaction ID</label>
+                                <p class="mb-0 text-break">
+                                    {{ order.refund_transaction_id|default:order.transaction_id|default:"Not available" }}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="text-muted text-2xs">Order Date</label>
+                                <p class="mb-0">
+                                    {% if order.created_at %}
+                                        {{ order.created_at|date:"M d, Y h:i A" }}
+                                    {% else %}
+                                        Not available
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div class="mb-3">
+                                    <label class="text-muted text-2xs">Refund Date</label>
+                                    <p class="mb-0 fw-semibold">
+                                        {% if order.refund_date %}
+                                            {{ order.refund_date|date:"M d, Y h:i A" }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            <div>
+                                <label class="ext-muted text-2xs">Refund Note</label>
+                                <p class="mb-0">{{ order.refund_note }}</p>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div> -->
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center border-0 pb-0">
+              <h6 class="card-title mb-0">Customer Details</h6>
+            </div>
+            <div class="card-body">
+              <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="avatar rounded-circle bg-light d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 20px;">
+                  A
+                </div>
+                <div>
+                  <h6 class="mb-0">Aniket Verma</h6>
+                  <a href="mailto:aniket.v@example.com" class="text-body text-2xs">aniket.v@example.com</a>
+                </div>
+              </div>
+              <div>
+                <h6 class="mb-2">Contact Number</h6>
+                <p class="mb-3 text-2xs">+91 98765 43210</p>
+              </div>
+              
+              <h6 class="mt-4 mb-2">Shipping Address</h6>
+              <div class="bg-light p-3 rounded-2 mb-3" style="font-size: 13px; line-height: 1.6;">
+                <p class="mb-1"><strong>Aniket Verma</strong></p>
+                <p class="mb-1">Flat 402, Sunshine Apartments, MG Road</p>
+                <p class="mb-1">Near City Mall</p>
+                <p class="mb-1">Mumbai, Maharashtra 400001</p>
+                <p class="mb-0">9876543210</p>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center border-0 pb-0">
+                    <h6 class="card-title mb-0">Customer Details</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Customer Profile -->
+                    <div class="d-flex align-items-center gap-3 mb-4">
+
+                        <div class="avatar rounded-circle bg-light d-flex align-items-center justify-content-center"
+                            style="width: 50px; height: 50px; font-size: 20px;">
+
+                            {{ order.customer.first_name|default:order.customer.username|slice:":1"|upper }}
+
+                        </div>
+
+                        <div>
+                            <h6 class="mb-0">
+                                {{ order.customer.get_full_name|default:order.customer.username }}
+                            </h6>
+
+                            <a href="mailto:{{ order.customer.email }}"
+                              class="text-body text-2xs">
+
+                                {{ order.customer.email|default:"Email not available" }}
+
+                            </a>
+                        </div>
+
+                    </div>
+
+                    <!-- Contact Number -->
+                    <div>
+                        <h6 class="mb-2">Contact Number</h6>
+
+                        <p class="mb-3 text-2xs">
+                            {{ order.customer.phone|default:"Not available" }}
+                        </p>
+                    </div>
+
+                    <!-- Shipping Address -->
+                    <h6 class="mt-4 mb-2">Shipping Address</h6>
+
+                    <div class="bg-light p-3 rounded-2 mb-3"
+                        style="font-size: 13px; line-height: 1.6;">
+
+                        <p class="mb-1">
+                            <strong>
+                                {{ order.customer.get_full_name|default:order.customer.username }}
+                            </strong>
+                        </p>
+
+                        <p class="mb-1">
+                            {{ order.shipping_address|default:"Address not available" }}
+                        </p>
+
+                        <p class="mb-1">
+                            {{ order.city|default:"" }}
+                            {{ order.state|default:"" }}
+                            {{ order.pincode|default:"" }}
+                        </p>
+
+                        <p class="mb-0">
+                            {{ order.customer.phone|default:"Not available" }}
+                        </p>
+
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+
+        <!-- <div class="col-12">
+          <div class="card">
+            <div class="card-header border-0 pb-0">
+              <h6 class="card-title mb-0">Vendor Information</h6>
+            </div>
+            <div class="card-body">
+              <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="avatar rounded-circle bg-info d-flex align-items-center justify-content-center text-white" style="width: 50px; height: 50px; font-size: 20px;">
+                  T
+                </div>
+                <div>
+                  <h6 class="mb-0">Tayvor Electronics</h6>
+                  <p class="text-2xs text-muted mb-0">Vendor Account #V-992</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div> -->
+        <!-- <div class="col-12">
+            <div class="card">
+                <div class="card-header border-0 pb-0">
+                    <h6 class="card-title mb-0">Vendor Information</h6>
+                </div>
+
+                <div class="card-body">
+
+                    <div class="d-flex align-items-center gap-3 mb-4">
+
+                        <div class="avatar rounded-circle bg-info d-flex align-items-center justify-content-center text-white"
+                            style="width: 50px; height: 50px; font-size: 20px;">
+
+                            {{ vendor.name|slice:":1"|upper }}
+
+                        </div>
+
+                        <div>
+                            <h6 class="mb-0">
+                                {{ vendor.name }}
+                            </h6>
+
+                            <p class="text-2xs text-muted mb-0">
+                                Vendor Account #V-{{ vendor.id }}
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </div> -->
+      </div>
+    </div>
+
+  </div>
+
+<!-- Cancel Modal -->
+
+<!-- <div class="modal fade" id="cancelModal" tabindex="-1"
+     aria-labelledby="cancelModalLabel" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="cancelModalLabel">
+                    Cancel Order
+                </h5>
+
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center">
+
+                <i class="fi fi-rr-triangle-warning text-danger fs-1"></i>
+
+                <h5 class="mt-3">Are you sure?</h5>
+
+                <p class="text-muted">
+                    Do you really want to cancel this order?
+                    This action cannot be undone.
+                </p>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    No, Keep Order
+                </button>
+
+                <form method="POST"
+                      action="">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        Yes, Cancel Order
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div> -->
+
+<!-- <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="cancelModalLabel">Cancel Order</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to cancel this order? This action cannot be undone.</p>
+        <div class="mb-3">
+          <label for="cancelReason" class="form-label">Reason for cancellation</label>
+          <textarea class="form-control" id="cancelReason" rows="3" placeholder="Enter reason..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-danger" onclick="confirmCancel()">Cancel Order</button>
+      </div>
+    </div>
+  </div>
+</div> -->
+
+<!-- Update Order Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Update Order Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form method="post" action="{% url 'vendor_order_edit' order.order_id %}">
+                {% csrf_token %}
+
+                <div class="modal-body">
+
+                    <!-- Current Status -->
+                    <div class="mb-3">
+                        <label class="form-label">Current Status</label>
+                        <div>
+                            <span class="badge
+                                {% if order.order_status == 'delivered' %}bg-success
+                                {% elif order.order_status == 'pending' %}bg-warning
+                                {% elif order.order_status == 'shipped' %}bg-info
+                                {% else %}bg-primary{% endif %}">
+                                {{ order.get_order_status_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Change Status -->
+                    <div class="mb-3">
+                        <label class="form-label">Change Status To</label>
+
+                        {% if order.order_status == 'pending' %}
+                            <select name="order_status" class="form-control" required>
+                                <option value="confirmed">Confirmed</option>
+                            </select>
+                        {% elif order.order_status == 'confirmed' %}
+                            <select name="order_status" class="form-control" required>
+                                <option value="processing">Processing</option>
+                            </select>
+                        {% elif order.order_status == 'processing' %}
+                            <select name="order_status" class="form-control" required>
+                                <option value="shipped">Shipped</option>
+                            </select>
+                        {% elif order.order_status == 'shipped' and order.shipping_status == 'delivered' %}
+                            <select name="order_status" class="form-control" required>
+                                <option value="delivered">Delivered</option>
+                            </select>
+                        {% else %}
+                            <select class="form-control" disabled>
+                                <option>No further status available</option>
+                            </select>
+                        {% endif %}
+
+                        {% if order.order_status == 'shipped' and order.shipping_status != 'delivered' %}
+                            <div class="alert alert-warning mt-2 mb-0">
+                                <i class="ti ti-info-circle"></i>
+                                Complete shipping before updating the order status.
+                            </div>
+                        {% endif %}
+
+                        {% if order.order_status == 'delivered' or order.order_status == 'cancelled' or order.order_status == 'returned' or order.order_status == 'refunded' %}
+                            <small class="text-muted d-block mt-2">
+                                No further status updates are available.
+                            </small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Note -->
+                    <div class="mb-0">
+                        <label class="form-label">
+                            Note <small class="text-muted">(optional)</small>
+                        </label>
+                        <textarea name="note" class="form-control" rows="2"
+                                  placeholder="Add a note..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    {% if order.order_status == 'shipped' and order.shipping_status != 'delivered' %}
+                        <button type="button" class="btn btn-primary" disabled>
+                            <i class="ti ti-lock"></i> Complete Shipping First
+                        </button>
+                    {% elif order.order_status == 'delivered' or order.order_status == 'cancelled' or order.order_status == 'returned' or order.order_status == 'refunded' %}
+                        <button type="button" class="btn btn-primary" disabled>
+                            No Update Available
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check"></i> Save Status
+                        </button>
+                    {% endif %}
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Update Shipping Modal -->
+<div class="modal fade" id="updateShippingModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Update Shipping</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <form method="post" action="{% url 'vendor_order_edit' order.order_id %}">
+                {% csrf_token %}
+
+                <div class="modal-body">
+
+                    <!-- Current Shipping Status -->
+                    <div class="mb-3">
+                        <label class="form-label">Current Shipping Status</label>
+                        <div>
+                            <span class="badge bg-info">
+                                {{ order.get_shipping_status_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Change Shipping Status -->
+                    <div class="mb-3">
+                        <label class="form-label">Change Status To</label>
+
+                        {% if order.shipping_status != 'delivered' and order.shipping_status != 'returned' %}
+                            <select name="shipping_status" class="form-control" required>
+                                {% if order.shipping_status == 'not_shipped' or order.shipping_status == 'processing' %}
+                                    <option value="dispatched">Dispatched</option>
+                                {% elif order.shipping_status == 'dispatched' %}
+                                    <option value="in_transit">In Transit</option>
+                                {% elif order.shipping_status == 'in_transit' %}
+                                    <option value="out_for_delivery">Out for Delivery</option>
+                                {% elif order.shipping_status == 'out_for_delivery' %}
+                                    <option value="delivered">Delivered</option>
+                                {% elif order.shipping_status == 'failed' %}
+                                    <option value="dispatched">Dispatched (Retry)</option>
+                                {% endif %}
+                            </select>
+                        {% else %}
+                            <div class="alert alert-success mb-0">
+                                Shipping is already {{ order.get_shipping_status_display }}.
+                                No further updates available.
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Tracking Number -->
+                    <div class="mb-3">
+                        <label class="form-label">Tracking Number</label>
+                        <input type="text" name="tracking_number"
+                               class="form-control"
+                               value="{{ order.tracking_number|default:'' }}"
+                               placeholder="Enter tracking number">
+                    </div>
+
+                    <!-- Shipping Carrier -->
+                    <div class="mb-0">
+                        <label class="form-label">Shipping Carrier</label>
+                        <input type="text" name="shipping_carrier"
+                               class="form-control"
+                               value="{{ order.shipping_carrier|default:'' }}"
+                               placeholder="e.g., Delhivery, BlueDart, DTDC">
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    {% if order.shipping_status == 'delivered' or order.shipping_status == 'returned' %}
+                        <button type="button" class="btn btn-primary" disabled>
+                            Already Completed
+                        </button>
+                    {% else %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check"></i> Save Shipping
+                        </button>
+                    {% endif %}
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- <div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="editModalLabel">Edit Order</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label for="editStatus" class="form-label">Order Status</label>
+              <select class="form-control" id="editStatus">
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="shipped" selected>Shipped</option>
+                <option value="delivered">Delivered</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label for="editPaymentStatus" class="form-label">Payment Status</label>
+              <select class="form-control" id="editPaymentStatus">
+                <option value="unpaid">Unpaid</option>
+                <option value="paid" selected>Paid</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label for="editShippingStatus" class="form-label">Shipping Status</label>
+              <select class="form-control" id="editShippingStatus">
+                <option value="pending">Pending</option>
+                <option value="in_transit" selected>In Transit</option>
+                <option value="delivered">Delivered</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="mb-3">
+              <label for="editTrackingNumber" class="form-label">Tracking Number</label>
+              <input type="text" class="form-control" id="editTrackingNumber" value="V-MALL-9928177261">
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="mb-3">
+              <label for="editAdminNote" class="form-label">Admin Note</label>
+              <textarea class="form-control" id="editAdminNote" rows="3">Customer requested late delivery. Updated carrier instructions.</textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-primary" onclick="saveOrderChanges()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div> -->
+
+<script src="{% static 'vendor/js/global.min.js' %}"></script>
+<script src="{% static 'vendor/js/appSettings.js' %}"></script>
+<script src="{% static 'vendor/js/main.js' %}"></script>
+
+<script>
+  function confirmCancel() {
+
+    const reason = document.getElementById('cancelReason').value.trim();
+
+    if (!reason) {
+        Swal.fire('Error', 'Please provide a reason for cancellation', 'error');
+        return;
+    }
+
+    const cancelUrl = "";
+
+    fetch(cancelUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: new URLSearchParams({
+            reason: reason
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        if (data.success) {
+
+            Swal.fire({
+                title: 'Cancelled!',
+                text: data.message,
+                icon: 'success'
+            }).then(() => {
+                location.reload();
+            });
+
+        } else {
+            Swal.fire('Error', data.message, 'error');
+        }
+
+    })
+    .catch(error => {
+        console.error(error);
+        Swal.fire('Error', 'Something went wrong. Please try again.', 'error');
+    });
+}
+</script>
+<!-- <script>
+document.getElementById('refundModal').addEventListener('show.bs.modal', function () {
+    const now = new Date();
+
+    const formattedDate = now.toLocaleString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+    });
+
+    document.getElementById('refundDate').value = formattedDate;
+});
+</script> -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% if messages %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    {% for message in messages %}
+        Swal.fire({
+            icon: "{% if message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}error{% endif %}",
+            title: "{% if message.tags == 'success' %}Success{% elif message.tags == 'warning' %}Warning{% else %}Validation Error{% endif %}",
+            text: "{{ message|escapejs }}",
+            confirmButtonText: "OK"
+        });
+    {% endfor %}
+});
+</script>
+{% endif %}
+<!-- <script>
+function confirmCancel() {
+  const reason = document.getElementById('cancelReason').value;
+  if (!reason.trim()) {
+    Swal.fire('Error', 'Please provide a reason for cancellation', 'error');
+    return;
+  }
+  
+  // Dummy logic for preview
+  Swal.fire({
+    title: 'Cancelled!',
+    text: 'Order ORD-882910 has been cancelled (Simulation).',
+    icon: 'success'
+  }).then(() => {
+    location.reload();
+  });
+}
+
+
+function saveOrderChanges() {
+  const data = {
+    order_status: document.getElementById('editStatus').value,
+    payment_status: document.getElementById('editPaymentStatus').value,
+    shipping_status: document.getElementById('editShippingStatus').value,
+    tracking_number: document.getElementById('editTrackingNumber').value,
+    admin_note: document.getElementById('editAdminNote').value
+  };
+  
+  console.log('Saving Data:', data);
+  
+  // Dummy logic for preview
+  Swal.fire({
+    title: 'Updated!',
+    text: 'Changes saved successfully (Simulation).',
+    icon: 'success'
+  }).then(() => {
+    location.reload();
+  });
+}
+</script> -->
+
+{% endblock %}

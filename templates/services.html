@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+{% load static %}
+    {% block content %}
+
+    <!-- rts navigation bar area start -->
+    <div class="rts-navigation-area-breadcrumb">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-12">
+                    <div class="navigator-breadcrumb-wrapper">
+                        <a href="{% url 'index' %}">Home</a>
+                        <i class="fa-regular fa-chevron-right"></i>
+                        <a class="current" href="{% url 'services' %}">Services</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- rts navigation bar area end -->
+    <div class="section-seperator">
+        <div class="container">
+            <hr class="section-seperator">
+        </div>
+    </div>
+
+
+<!-- RTS SERVICE CATEGORY AREA START -->
+<div class="rts-caregory-area-one">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="category-area-main-wrapper-one">
+
+                    <div class="swiper mySwiper-category-1 swiper-data"
+                        data-swiper='{"spaceBetween":12,"slidesPerView":10,"loop":true,"speed":1000,"breakpoints":{"0":{"slidesPerView":2,"spaceBetween":12},"320":{"slidesPerView":2},"480":{"slidesPerView":3},"640":{"slidesPerView":4},"840":{"slidesPerView":5},"1140":{"slidesPerView":10,"spaceBetween":12}}}'>
+
+                        <div class="swiper-wrapper">
+
+                            <!-- ALL SERVICES -->
+                            <div class="swiper-slide">
+                                <a href="{% url 'services' %}" class="single-category-one">
+                                    <img src="{% static 'landing/images/all_products.png' %}" alt="All Services">
+                                    <p>All Services</p>
+                                </a>
+                            </div>
+
+                            <!-- SERVICE CATEGORIES -->
+                            {% for category in service_categories %}
+                            <div class="swiper-slide">
+
+                                <a href="{% url 'services' %}?category={{ category.id }}"
+                                   class="single-category-one">
+
+                                    {% if category.icon %}
+                                        <img src="{{ category.icon.url }}"
+                                             alt="{{ category.name }}"
+                                             loading="lazy"
+                                             decoding="async">
+                                    {% endif %}
+
+                                    <p>{{ category.name }}</p>
+
+                                </a>
+
+                            </div>
+                            {% endfor %}
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- RTS SERVICE CATEGORY AREA END -->
+
+
+<!-- SERVICES GRID SIDEBAR WRAPPER START -->
+<div class="shop-grid-sidebar-area rts-section-gap">
+    <div class="container">
+        <div class="row g-0">
+            <div class="col-xl-12 col-lg-12">
+
+                <!-- FILTER AREA START -->
+                <div class="filter-select-area">
+                    <div class="top-filter">
+                    </div>
+
+                    <form method="GET" action="{% url 'services' %}">
+                        <div class="nice-select-area-wrapper-and-button">
+
+                            <div class="nice-select-wrapper-1">
+
+                                <!-- SERVICE CATEGORY FILTER -->
+                                <div class="single-select">
+                                    <select name="category">
+                                        <option value="">All Categories</option>
+
+                                        {% for category in service_categories %}
+                                        <option value="{{ category.id }}"
+                                            {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
+                                            {{ category.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <!-- PRICE FILTER -->
+                                <div class="single-select">
+                                    <select name="price">
+                                        <option value="">All Prices</option>
+                                        <option value="0-500" {% if request.GET.price == '0-500' %}selected{% endif %}>Under ₹500</option>
+                                        <option value="500-1000" {% if request.GET.price == '500-1000' %}selected{% endif %}>₹500 - ₹1000</option>
+                                        <option value="1000-5000" {% if request.GET.price == '1000-5000' %}selected{% endif %}>₹1000 - ₹5000</option>
+                                        <option value="5000+" {% if request.GET.price == '5000+' %}selected{% endif %}>Above ₹5000</option>
+                                    </select>
+                                </div>
+
+                                <!-- SERVICE TYPE FILTER -->
+                                <div class="single-select">
+                                    <select name="service_type">
+                                        <option value="">All Services</option>
+                                        <option value="home" {% if request.GET.service_type == 'home' %}selected{% endif %}>
+                                            Home Services
+                                        </option>
+                                        <option value="online" {% if request.GET.service_type == 'online' %}selected{% endif %}>
+                                            Online / Other Services
+                                        </option>
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <div class="button-area">
+                                <button type="submit" class="rts-btn">Filter</button>
+                                <button class="rts-btn"><a href="{% url 'services' %}" >Reset Filter</a></button>
+                            </div>
+
+                        </div>
+                    </form>
+                </div>
+                <!-- FILTER AREA END -->
+                <!-- SERVICES DISPLAY START -->
+                <div class="tab-content" id="myTabContent">
+
+                    <div class="product-area-wrapper-shopgrid-list mt--20 tab-pane fade show active">
+
+                        <div class="row g-4">
+
+                            {% for service in services %}
+
+                            <div class="col-lg-20 col-lg-4 col-md-6 col-sm-12 col-12">
+
+                                <div class="single-shopping-card-one d-flex flex-column h-100">
+
+                                    <!-- IMAGE AND ACTION AREA START -->
+                                    <div class="image-and-action-area-wrapper">
+
+                                        <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
+
+                                            {% if service.active_discounts %}
+                                            <div class="badge">
+                                                <span>Off</span>
+                                                <i class="fa-solid fa-bookmark"></i>
+                                            </div>
+                                            {% endif %}
+
+                                            {% if service.cover_image %}
+                                                <img src="{{ service.cover_image.url }}"
+                                                    alt="{{ service.name }}"
+                                                    loading="lazy"
+                                                    decoding="async">
+                                            {% endif %}
+
+                                        </a>
+
+                                            <div class="action-share-option">
+                                                <span class="single-action openuptip wishlist-btn"
+                                                    data-item-type="service"
+                                                    data-item-id="{{ service.id }}"
+                                                    data-flow="up"
+                                                    title="Add To Wishlist">
+
+                                                    <i class="fa-light fa-heart"></i>
+
+                                                </span>
+
+                                                <div class="single-action openuptip service-compare-btn"
+                                                    data-service-id="{{ service.id }}"
+                                                    data-flow="up"
+                                                    title="Compare">
+                                                    <i class="fa-solid fa-arrows-retweet"></i>
+                                                </div>
+
+                                                <div class="single-action openuptip product-details-popup-btn"
+                                                    data-service-id="{{ service.id }}"
+                                                    data-flow="up"
+                                                    title="Quick View">
+                                                    <i class="fa-regular fa-eye"></i>
+                                                </div>
+
+                                            </div>
+
+                                    </div>
+                                    <!-- IMAGE AND ACTION AREA END -->
+
+
+                                    <!-- SERVICE BODY CONTENT START -->
+                                    <div class="body-content d-flex flex-column flex-grow-1">
+
+                                        <!-- SERVICE NAME -->
+                                        <a href="{% url 'service_detail' service.slug %}">
+                                            <h4 class="title text-truncate mb-2">
+                                                {{ service.name }}
+                                            </h4>
+                                        </a>
+
+                                        <!-- CATEGORY -->
+                                        {% if service.service_category %}
+                                        <span class="availability mb-2">
+                                            {{ service.service_category.name }}
+                                        </span>
+                                        {% endif %}
+
+                                        <!-- DESCRIPTION -->
+                                        {% if service.description %}
+                                        <p class="mb-2">
+                                            {{ service.description|truncatechars:65 }}
+                                        </p>
+                                        {% endif %}
+
+                                        <!-- DURATION -->
+                                        {% if service.duration %}
+                                        <span class="availability mb-2">
+                                            <i class="fa-regular fa-clock"></i>
+                                            {{ service.duration }} {{ service.duration_unit }}
+                                        </span>
+                                        {% endif %}
+
+                                        <!-- HOME SERVICE -->
+                                        {% if service.is_home_service %}
+                                        <span class="availability mb-2">
+                                            <i class="fa-solid fa-house"></i>
+                                            Home Service Available
+                                        </span>
+                                        {% endif %}
+
+                                        <!-- PRICE + BOOK NOW -->
+                                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+
+                                            <!-- PRICE -->
+                                            <div class="price-area mb-0">
+
+                                                <span class="current">
+                                                    ₹{{ service.price }}
+                                                </span>
+
+                                                {% if service.compare_price and service.compare_price > service.price %}
+                                                <div class="previous">
+                                                    ₹{{ service.compare_price }}
+                                                </div>
+                                                {% endif %}
+
+                                            </div>
+
+                                            <!-- BOOK NOW BUTTON -->
+                                            <div class="cart-counter-action">
+
+                                                <a href="{% url 'service_detail' service.slug %}"
+                                                class="rts-btn btn-primary radious-sm with-icon">
+
+                                                    <div class="btn-text">Book Now</div>
+
+                                                    <div class="arrow-icon">
+                                                        <i class="fa-regular fa-calendar-check"></i>
+                                                    </div>
+
+                                                </a>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+                                    <!-- SERVICE BODY CONTENT END -->
+
+                                </div>
+
+                            </div>
+
+                            {% empty %}
+
+                            <div class="col-12 text-center">
+                                <p>No services available!</p>
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+                <!-- SERVICES DISPLAY END -->
+            </div>
+        </div>
+    </div>
+</div>
+<!-- SERVICES GRID SIDEBAR WRAPPER END -->
+{% include 'service_quick_view_modal.html' %}
+{% endblock %}

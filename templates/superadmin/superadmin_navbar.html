@@ -1,0 +1,1155 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-layout-mode="light_mode">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}VIRTUAL MALL{% endblock %}</title>
+
+    <script src="{% static 'js/theme-script.js' %}"></script>
+
+    <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/bootstrap-datetimepicker.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/animate.css' %}">
+    <link rel="stylesheet" href="{% static 'css/select2.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/daterangepicker.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tabler-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/fontawesome.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/all.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/nano.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+
+<style>
+    /* 1. Target the text and general icons */
+    #sidebar-menu ul li a.active, 
+    #sidebar-menu ul li a.active span {
+        color: #FF9F43 !important;
+        background-color: transparent !important;
+    }
+
+    /* 2. Target specific icon sets (The Dashboard icon) */
+    #sidebar-menu ul li a.active i {
+        color: #FF9F43 !important;
+    }
+
+    /* 3. Target Feather Icons (The Admin icon) */
+    #sidebar-menu ul li a.active svg,
+    #sidebar-menu ul li a.active i[data-feather] {
+        stroke: #FF9F43 !important;
+        fill: none;
+    }
+
+    /* 4. Sidebar scroll fix */
+    {% comment %} .sidebar {
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    } {% endcomment %}
+
+    
+   
+    html, body {
+        height: 100%;
+        overflow: hidden;
+    }
+
+
+    {% comment %} .main-wrapper {
+        height: 100vh;
+        overflow: hidden;
+    } {% endcomment %}
+
+
+    .page-wrapper {
+        height: 100vh;
+        overflow-y: auto;
+    }
+
+    .sidebar-inner {
+        height: 100vh;
+        overflow-y: auto;
+    } 
+
+    .content {
+        overflow: visible !important;
+    }
+    body.modal-open {
+    overflow: hidden !important;
+    }
+    .sidebar {
+        overflow: hidden !important; 
+        overflow-x: hidden !important;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        position: fixed;
+    }
+
+    
+    .sidebar-logo,
+    .modern-profile,
+    .sidebar-header {
+        flex-shrink: 0;
+    }
+
+    
+    .sidebar-inner {
+        flex: 1;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+</style>
+</head>
+
+<body>
+    <div id="global-loader">
+        <div class="whirly-loader"></div>
+    </div>
+
+    <div class="main-wrapper">
+
+        <!-- ======= NAVBAR ======= -->
+        <div class="header">
+            <div class="main-header">
+                <div class="header-left active">
+                    <a href="{% url 'home' %}" class="logo logo-normal">
+                        <img src="{% static 'images/logo.svg' %}" alt="Logo">
+                    </a>
+                    <a href="{% url 'home' %}" class="logo logo-white">
+                        <img src="{% static 'images/logo-white.svg' %}" alt="Logo">
+                    </a>
+                    <a href="{% url 'home' %}" class="logo-small">
+                        <img src="{% static 'images/logo-small.png' %}" alt="Logo">
+                    </a>
+                    <a href="{% url 'home' %}" class="logo-small-white">
+                        <img src="{% static 'images/logo-small-white.png' %}" alt="Logo">
+                    </a>
+                </div>
+
+                <a id="mobile_btn" class="mobile_btn" href="#sidebar">
+                    <span class="bar-icon">
+                        <span></span><span></span><span></span>
+                    </span>
+                </a>
+
+                <ul class="nav user-menu">
+
+                    <!-- Search -->
+                    <li class="nav-item nav-searchinputs">
+                        <div class="top-nav-search">
+                            <a href="javascript:void(0);" class="responsive-search">
+                                <i class="fa fa-search"></i>
+                            </a>
+                            <form action="#" class="dropdown">
+                                <div class="searchinputs input-group dropdown-toggle" id="dropdownMenuClickable"
+                                    data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                                    <input type="text" placeholder="Search">
+                                    <div class="search-addon">
+                                        <span><i class="ti ti-search"></i></span>
+                                    </div>
+                                    <span class="input-group-text">
+                                        <kbd class="d-flex align-items-center">
+                                            <img src="{% static 'images/command.svg' %}" alt="img" class="me-1">K
+                                        </kbd>
+                                    </span>
+                                </div>
+                                <div class="dropdown-menu search-dropdown" aria-labelledby="dropdownMenuClickable">
+                                    <div class="search-info">
+                                        <h6><span><i data-feather="search" class="feather-16"></i></span>Recent Searches</h6>
+                                        <ul class="search-tags">
+                                            <li><a href="javascript:void(0);">Products</a></li>
+                                            <li><a href="javascript:void(0);">Sales</a></li>
+                                            <li><a href="javascript:void(0);">Applications</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="search-info">
+                                        <h6><span><i data-feather="help-circle" class="feather-16"></i></span>Help</h6>
+                                        <p>How to Change Product Volume from 0 to 200 on Inventory management</p>
+                                        <p>Change Product Name</p>
+                                    </div>
+                                    <div class="search-info">
+                                        <h6><span><i data-feather="user" class="feather-16"></i></span>Customers</h6>
+                                        <ul class="customers">
+                                            <li><a href="javascript:void(0);">Aron Varu<img src="{% static 'images/avator1.jpg' %}" alt="Img" class="img-fluid"></a></li>
+                                            <li><a href="javascript:void(0);">Jonita<img src="{% static 'images/avatar-01.jpg' %}" alt="Img" class="img-fluid"></a></li>
+                                            <li><a href="javascript:void(0);">Aaron<img src="{% static 'images/avatar-10.jpg' %}" alt="Img" class="img-fluid"></a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </li>
+
+                    <!-- Select Store -->
+                    <!-- <li class="nav-item dropdown has-arrow main-drop select-store-dropdown">
+                        <a href="javascript:void(0);" class="dropdown-toggle nav-link select-store" data-bs-toggle="dropdown">
+                            <span class="user-info">
+                                <span class="user-letter">
+                                    <img src="{% static 'images/store-01.png' %}" alt="Store Logo" class="img-fluid">
+                                </span>
+                                <span class="user-detail">
+                                    <span class="user-name">Freshmart</span>
+                                </span>
+                            </span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right">
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/store-01.png' %}" alt="" class="img-fluid">Freshmart</a>
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/store-02.png' %}" alt="" class="img-fluid">Grocery Apex</a>
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/store-03.png' %}" alt="" class="img-fluid">Grocery Bevy</a>
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/store-04.png' %}" alt="" class="img-fluid">Grocery Eden</a>
+                        </div>
+                    </li> -->
+
+                    <!-- Add New -->
+                    <li class="nav-item dropdown link-nav">
+                        <a href="javascript:void(0);" class="btn btn-primary btn-md d-inline-flex align-items-center" data-bs-toggle="dropdown">
+                            <i class="ti ti-circle-plus me-1"></i>Add New
+                        </a>
+                                                
+                        <div class="dropdown-menu dropdown-xl dropdown-menu-center">
+                            <div class="row g-2">
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'category_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-category"></i></span>
+                                        <p>Category</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'add_product_page' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-package"></i></span>
+                                        <p>Product</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'subcategory_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-list-details"></i></span>
+                                        <p>SubCategory</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'business_category_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-building-store"></i></span>
+                                        <p>Business</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'create_vendor' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-truck-delivery"></i></span>
+                                        <p>Vendor</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'units_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-ruler-measure"></i></span>
+                                        <p>Unit</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'plans_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-clipboard-list"></i></span>
+                                        <p>Plan</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'add_variant_attribute' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-folders"></i></span>
+                                        <p>Collections</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'add_variant_attribute' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-layers-intersect"></i></span>
+                                        <p>Variants</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'coupon_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-ticket"></i></span>
+                                        <p>Coupons</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'gift_cards_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-gift-card"></i></span>
+                                        <p>Gift Card</p>
+                                    </a>
+                                </div>
+
+                                <div class="col-md-2">
+                                    <a href="{% url 'discounts_list' %}" class="link-item">
+                                        <span class="link-icon"><i class="ti ti-discount-2"></i></span>
+                                        <p>Discounts</p>
+                                    </a>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </li>
+
+                    <!-- <li class="nav-item pos-nav">
+                        <a href="javascript:void(0);" class="btn btn-dark btn-md d-inline-flex align-items-center">
+                            <i class="ti ti-device-laptop me-1"></i>POS
+                        </a>
+                    </li> -->
+
+                    <!-- Flag -->
+                    <!-- <li class="nav-item dropdown has-arrow flag-nav nav-item-box">
+                        <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="javascript:void(0);" role="button">
+                            <img src="{% static 'images/us-flag.svg' %}" alt="Language" class="img-fluid">
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-right">
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/english.svg' %}" alt="Img" height="16"> English</a>
+                            <a href="javascript:void(0);" class="dropdown-item"><img src="{% static 'images/arabic.svg' %}" alt="Img" height="16"> Arabic</a>
+                        </div>
+                    </li> -->
+
+                    <li class="nav-item nav-item-box">
+                        <a href="javascript:void(0);" id="btnFullscreen"><i class="ti ti-maximize"></i></a>
+                    </li>
+                    <!-- <li class="nav-item nav-item-box">
+                        <a href="javascript:void(0);"><i class="ti ti-mail"></i><span class="badge rounded-pill">1</span></a>
+                    </li> -->
+
+                    <!-- Notifications -->
+                    <li class="nav-item dropdown nav-item-box">
+                        <a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
+                            <i class="ti ti-bell"></i>
+                        </a>
+                        <div class="dropdown-menu notifications">
+                            <div class="topnav-dropdown-header">
+                                <h5 class="notification-title">Notifications</h5>
+                                <a href="javascript:void(0)" class="clear-noti">Mark all as read</a>
+                            </div>
+                            <div class="noti-content">
+                                <ul class="notification-list">
+                                    <!-- <li class="notification-message">
+                                        <a href="javascript:void(0);">
+                                            <div class="media d-flex">
+                                                <span class="avatar flex-shrink-0">
+                                                    <img alt="Img" src="{% static 'images/avatar-13.jpg' %}">
+                                                </span>
+                                                <div class="flex-grow-1">
+                                                    <p class="noti-details"><span class="noti-title">James Kirwin</span> confirmed his order. Order No: #78901. Estimated delivery: 2 days</p>
+                                                    <p class="noti-time">4 mins ago</p>
+                                                </div>
+                                            </div>
+                                        </a>
+                                    </li> -->
+                                    
+                                </ul>
+                            </div>
+                            <div class="topnav-dropdown-footer d-flex align-items-center gap-3">
+                                <a href="#" class="btn btn-secondary btn-md w-100">Cancel</a>
+                                <a href="javascript:void(0);" class="btn btn-primary btn-md w-100">View all</a>
+                            </div>
+                        </div>
+                    </li>
+
+                    <li class="nav-item nav-item-box">
+                        <a href="javascript:void(0);"><i class="ti ti-settings"></i></a>
+                    </li>
+
+                    <!-- Profile -->
+                    <li class="nav-item dropdown has-arrow main-drop profile-nav">
+                        <a href="javascript:void(0);" class="nav-link userset" data-bs-toggle="dropdown">
+                            <span class="user-info p-0">
+                                <span class="user-letter">
+                                    <img src="{% static 'images/logo-small.png' %}" alt="Img" class="img-fluid">
+                                </span>
+                            </span>
+                        </a>
+                        <div class="dropdown-menu menu-drop-user">
+                            <div class="profileset d-flex align-items-center">
+                                <span class="user-img me-2">
+                                    <img src="{% static 'images/logo-small.png' %}" alt="Img">
+                                </span>
+                                <div>
+                                    <h6 class="fw-medium">John Smilga</h6>
+                                    <p>Admin</p>
+                                </div>
+                            </div>
+                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-user-circle me-2"></i>My Profile</a>
+                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
+                            <a class="dropdown-item" href="{% url 'settings' %}"><i class="ti ti-settings-2 me-2"></i>Settings</a>
+                            <hr class="my-2">
+                            <a 
+                            class="dropdown-item logout" 
+                            href="#"
+                            data-bs-toggle="modal"
+                            data-bs-target="#superadminLogoutModal">
+                            <i class="ti ti-logout me-2"></i>Logout</a>
+                        </div>
+                    </li>
+                </ul>
+
+                <!-- Mobile Menu -->
+                <div class="dropdown mobile-user-menu">
+                    <a href="javascript:void(0);" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fa fa-ellipsis-v"></i>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-right">
+                        <a class="dropdown-item" href="javascript:void(0);">My Profile</a>
+                        <a class="dropdown-item" href="javascript:void(0);">Settings</a>
+                        <a class="dropdown-item" 
+                        href="#"
+                        data-bs-toggle="modal"
+                        data-bs-target="#superadminLogoutModal">
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ======= /NAVBAR ======= -->
+
+        <!-- ======= SIDEBAR ======= -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-logo active">
+                <a href="{% url 'home' %}" class="logo logo-normal"><img src="{% static 'images/logo.svg' %}" alt="Img"></a>
+                <a href="{% url 'home' %}" class="logo logo-white"><img src="{% static 'images/logo-white.svg' %}" alt="Img"></a>
+                <a href="{% url 'home' %}" class="logo-small"><img src="{% static 'images/logo-small.png' %}" alt="Img"></a>
+                <a href="{% url 'home' %}" class="logo-small-white"><img src="{% static 'images/logo-small-white.png' %}" alt="Img"></a>
+                <!-- <a id="toggle_btn" href="javascript:void(0);">
+                    <i data-feather="chevrons-left" class="feather-16"></i>
+                </a> -->
+            </div>
+
+            <div class="modern-profile p-3 pb-0">
+                <div class="text-center rounded bg-light p-3 mb-4 user-profile">
+                    <div class="avatar avatar-lg online mb-3">
+                        <img src="{% static 'images/customer15.jpg' %}" alt="Img" class="img-fluid rounded-circle">
+                    </div>
+                    <h6 class="fs-14 fw-bold mb-1">Adrian Herman</h6>
+                    <p class="fs-12 mb-0">System Admin</p>
+                </div>
+                <div class="sidebar-nav mb-3">
+                    <ul class="nav nav-tabs nav-tabs-solid nav-tabs-rounded nav-justified bg-transparent" role="tablist">
+                        <li class="nav-item"><a class="nav-link active border-0" href="#">Menu</a></li>
+                        <li class="nav-item"><a class="nav-link border-0" href="javascript:void(0);">Chats</a></li>
+                        <li class="nav-item"><a class="nav-link border-0" href="javascript:void(0);">Inbox</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="sidebar-header p-3 pb-0 pt-2">
+                <div class="text-center rounded bg-light p-2 mb-4 sidebar-profile d-flex align-items-center">
+                    <div class="avatar avatar-md onlin">
+                        <img src="{% static 'images/customer15.jpg' %}" alt="Img" class="img-fluid rounded-circle">
+                    </div>
+                    <div class="text-start sidebar-profile-info ms-2">
+                        <h6 class="fs-14 fw-bold mb-1">Adrian Herman</h6>
+                        <p class="fs-12">System Admin</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between menu-item mb-3">
+                    <div><a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light"><i class="ti ti-layout-grid-remove"></i></a></div>
+                    <div><a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light"><i class="ti ti-brand-hipchat"></i></a></div>
+                    <div><a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light position-relative"><i class="ti ti-message"></i></a></div>
+                    <div class="notification-item">
+                        <a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light position-relative">
+                            <i class="ti ti-bell"></i>
+                            <span class="notification-status-dot"></span>
+                        </a>
+                    </div>
+                    <div class="me-0"><a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light"><i class="ti ti-settings"></i></a></div>
+                </div>
+            </div>
+
+            <div class="sidebar-inner slimscroll">
+                <div id="sidebar-menu" class="sidebar-menu">
+                    <ul>
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Main</h6>
+                            <ul>
+                                <li>
+                                    <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                                        <i class="ti ti-layout-grid fs-16 me-2"></i>
+                                        <span>Dashboard</span>
+                                    </a>
+                                </li>
+                                {% if request.user.is_superuser %}
+                                <li>
+                                    <a href="{% url 'admin_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'admin_list' or request.resolver_match.url_name == 'edit_admin' %}active{% endif %}">
+                                        <i data-feather="shield"></i> <span>Admins</span>
+                                    </a>
+                                </li>
+                                {% endif %}
+
+                                
+
+                            </ul>
+                        </li>
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Inventory</h6>
+                            <ul>
+                              <li>
+                                    <a href="{% url 'category_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'category_list' or request.resolver_match.url_name == 'edit_category' %}active{% endif %}">
+                                        <i data-feather="list"></i> <span>Product Category</span>
+                                    </a>
+                                </li>
+ <li>
+                                    <a href="{% url 'subcategory_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'subcategory_list' or request.resolver_match.url_name == 'add_subcategory' or request.resolver_match.url_name == 'edit_subcategory' %}active{% endif %}">
+                                        <i data-feather="git-merge"></i> <span>Sub Category</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'service_category' %}" 
+                                    class="{% if request.resolver_match.url_name == 'service_category' or request.resolver_match.url_name == 'service_category_edit' %}active{% endif %}">
+                                        <i data-feather="layers"></i> <span>Service Category</span>
+                                    </a>
+                                </li>
+
+                               
+                                <li>
+                                    <a href="{% url 'business_category_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'business_category_list' or request.resolver_match.url_name == 'edit_business_category' %}active{% endif %}">
+                                        <i data-feather="briefcase"></i> <span>Business Category</span>
+                                    </a>
+                                </li>
+
+                                
+
+
+
+                               <li class="submenu">
+                                <a href="javascript:void(0);" 
+                                class="{% if request.resolver_match.url_name == 'admin_products' or request.resolver_match.url_name == 'vendor_products' %}active subdrop{% endif %}">
+                                    <i data-feather="box"></i> 
+                                    <span>Products</span> 
+                                    <span class="menu-arrow"></span>
+                                </a>
+                                <ul class="{% if request.resolver_match.url_name == 'admin_products' or request.resolver_match.url_name == 'vendor_products' %}d-block{% else %}d-none{% endif %}">
+                                    <li>
+                                        <a href="{% url 'admin_products_list' %}" 
+                                        class="{% if request.resolver_match.url_name == 'admin_products_list' %}active{% endif %}">
+                                            <i data-feather="shield"></i> Admin Products
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'vendor_products_list' %}" 
+                                        class="{% if request.resolver_match.url_name == 'vendor_products_list' %}active{% endif %}">
+                                            <i data-feather="users"></i> Vendor Products
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+
+                            <li class="submenu">
+                                <a href="javascript:void(0);"
+                                class="{% if request.resolver_match.url_name == 'admin_services_list' or request.resolver_match.url_name == 'vendor_services_list' %}active subdrop{% endif %}">
+                                    <i data-feather="briefcase"></i>
+                                    <span>Services</span>
+                                    <span class="menu-arrow"></span>
+                                </a>
+
+                                <ul class="{% if request.resolver_match.url_name == 'admin_services_list' or request.resolver_match.url_name == 'vendor_services_list' %}d-block{% else %}d-none{% endif %}">
+
+                                    <li>
+                                        <a href="{% url 'admin_services_list' %}"
+                                        class="{% if request.resolver_match.url_name == 'admin_services_list' %}active{% endif %}">
+                                            <i data-feather="shield"></i>
+                                            Admin Services
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="{% url 'vendor_services_list' %}"
+                                        class="{% if request.resolver_match.url_name == 'vendor_services_list' %}active{% endif %}">
+                                            <i data-feather="users"></i>
+                                            Vendor Services
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </li>
+
+
+
+                                <li>
+                                    <a href="{% url 'units_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'units_list' %}active{% endif %}">
+                                        <i data-feather="maximize"></i> <span>Units</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'plans_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'plans_list' or request.resolver_match.url_name == 'edit_plan' %}active{% endif %}">
+                                        <i data-feather="clipboard"></i> <span>Plans</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'collections_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'collections_list' %}active{% endif %}">
+                                        <i data-feather="grid"></i> <span>Collections</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'variant_attributes' %}" 
+                                    class="{% if request.resolver_match.url_name == 'variant_attributes' %}active{% endif %}">
+                                        <i data-feather="sliders"></i> <span>Variant Attributes</span>
+                                    </a>
+                                </li>
+                                
+                            </ul>
+                        </li>
+
+
+                        <!-- <li class="submenu-open">
+                            <h6 class="submenu-hdr">Stock</h6>
+                            <ul>
+                                <li><a href="javascript:void(0);"><i class="ti ti-stack-3 fs-16 me-2"></i><span>Manage Stock</span></a></li>
+                                <li><a href="javascript:void(0);"><i class="ti ti-stairs-up fs-16 me-2"></i><span>Stock Adjustment</span></a></li>
+                                <li><a href="javascript:void(0);"><i class="ti ti-stack-pop fs-16 me-2"></i><span>Stock Transfer</span></a></li>
+                            </ul>
+                        </li> -->
+
+
+
+                       <li class="submenu-open">
+                            <h6 class="submenu-hdr">Sales</h6>
+                            <ul>
+                                <li class="submenu">
+                                <a href="javascript:void(0);" 
+                                class="{% if request.resolver_match.url_name == 'sales_list' or request.resolver_match.url_name == 'vendor_orders' %}active subdrop{% endif %}">
+                                    <i data-feather="shopping-cart"></i> 
+                                    <span>Orders</span> 
+                                    <span class="menu-arrow"></span>
+                                </a>
+                                <ul class="{% if request.resolver_match.url_name == 'sales_list' or request.resolver_match.url_name == 'vendor_orders' %}d-block{% else %}d-none{% endif %}">
+                                    <li>
+                                        <a href="{% url 'sales_list' %}" 
+                                        class="{% if request.resolver_match.url_name == 'sales_list' %}active{% endif %}">
+                                            <i data-feather="shield"></i> Admin Orders
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a href="{% url 'vendor_orders' %}" 
+                                        class="{% if request.resolver_match.url_name == 'vendor_orders' %}active{% endif %}">
+                                            <i data-feather="users"></i> Vendor Orders
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <!-- SALES RETURNS -->
+<li class="submenu">
+
+    <a href="javascript:void(0);"
+       class="{% if request.resolver_match.url_name == 'sales_return_list' or request.resolver_match.url_name == 'admin_vendor_sales_returns' %}active subdrop{% endif %}">
+
+        <i data-feather="corner-up-left"></i>
+        <span>Sales Returns</span>
+        <span class="menu-arrow"></span>
+
+    </a>
+
+    <ul class="{% if request.resolver_match.url_name == 'sales_return_list' or request.resolver_match.url_name == 'admin_vendor_sales_returns' %}d-block{% else %}d-none{% endif %}">
+
+        <!-- ADMIN SALES RETURNS -->
+        <li>
+            <a href="{% url 'sales_return_list' %}"
+               class="{% if request.resolver_match.url_name == 'sales_return_list' %}active{% endif %}">
+                <i data-feather="shield"></i>
+                Admin Sales Returns
+            </a>
+        </li>
+
+        <!-- VENDOR SALES RETURNS -->
+        <li>
+            <a href="{% url 'admin_vendor_sales_returns' %}"
+               class="{% if request.resolver_match.url_name == 'admin_vendor_sales_returns' %}active{% endif %}">
+                <i data-feather="users"></i>
+                Vendor Sales Returns
+            </a>
+        </li>
+
+    </ul>
+
+</li>
+                            <li class="submenu">
+                                <a href="javascript:void(0);">
+                                    <i class="ti ti-file-text fs-16 me-2"></i>
+                                    <span>Quotations</span>
+                                    <span class="menu-arrow"></span>
+                                </a>
+
+                                <ul>
+                                    <li>
+                                        <a href="{% url 'admin_quotations' %}">
+                                            Admin Quotations
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a href="{% url 'admin_vendor_quotations' %}">
+                                            Vendor Quotations
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>  
+                            
+                         <li>
+                            <a href="{% url 'refund_orders' %}"
+                            class="{% if request.resolver_match.url_name == 'refund_orders' %}active{% endif %}">
+                                <i data-feather="refresh-ccw"></i>
+                                <span>Refund Orders</span>
+                            </a>
+                        </li>
+                        <!-- Booked Services -->
+                        <li class="submenu">
+
+                            <a href="javascript:void(0);"
+                            class="{% if request.resolver_match.url_name == 'admin_booked_services' or request.resolver_match.url_name == 'vendor_booked_services' %}active subdrop{% endif %}">
+
+                                <i data-feather="calendar"></i>
+                                <span>Booked Services</span>
+                                <span class="menu-arrow"></span>
+
+                            </a>
+
+                            <ul class="{% if request.resolver_match.url_name == 'admin_booked_services' or request.resolver_match.url_name == 'vendor_booked_services' %}d-block{% else %}d-none{% endif %}">
+
+                                <!-- Admin Booked Services -->
+                                <li>
+                                    <a href="{% url 'admin_bookings' %}"
+                                    class="{% if request.resolver_match.url_name == 'admin_booked_services' %}active{% endif %}">
+
+                                        <i data-feather="shield"></i>
+                                        Admin Bookings
+
+                                    </a>
+                                </li>
+
+                                <!-- Vendor Booked Services -->
+                                <li>
+                                    <a href="{% url 'admin_vendor_bookings' %}"
+                                    class="{% if request.resolver_match.url_name == 'vendor_booked_services' %}active{% endif %}">
+
+                                        <i data-feather="users"></i>
+                                        Vendor Bookings
+
+                                    </a>
+                                </li>
+
+                            </ul>
+
+                        </li>    
+                            </ul>
+                        </li>
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Promo</h6>
+                            <!-- Banner Management -->
+
+                            <ul>
+                            <li class="submenu">
+                                <a href="javascript:void(0);"
+                                class="has-arrow">
+                                    <i data-feather="image"></i>
+                                    <span>Banner Management</span>
+                                </a>
+
+                                <ul class="{% if request.resolver_match.url_name == 'admin_banner_list' or request.resolver_match.url_name == 'vendor_banner_list' %}d-block{% else %}d-none{% endif %}">
+
+                                    <!-- Admin Banners -->
+                                    <li>
+                                        <a href="{% url 'admin_banner' %}"
+                                        class="{% if request.resolver_match.url_name == 'admin_banner_list' %}active{% endif %}">
+                                            <i data-feather="shield"></i>
+                                            Admin Banners
+                                        </a>
+                                    </li>
+
+                                    <!-- Vendor Banners -->
+                                    <li>
+                                        <a href="{% url 'admin_vendor_banners'%}"
+                                        class="{% if request.resolver_match.url_name == 'vendor_banner_list' %}active{% endif %}">
+                                            <i data-feather="users"></i>
+                                            Vendor Banners
+                                        </a>
+                                    </li>
+
+                                </ul>
+                            </li>
+                                <li>
+                                    <a href="{% url 'coupon_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'coupon_list' or request.resolver_match.url_name == 'edit_coupon' %}active{% endif %}">
+                                        <i data-feather="tag"></i> 
+                                        <span>Coupons</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'gift_cards_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'gift_card_list' or request.resolver_match.url_name == 'edit_gift_card' %}active{% endif %}">
+                                        <i data-feather="credit-card"></i> 
+                                        <span>Gift Cards</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'discounts_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'discount_list' or request.resolver_match.url_name == 'edit_discount' %}active{% endif %}">
+                                        <i data-feather="percent"></i> 
+                                        <span>Discounts</span>
+                                    </a>
+                                </li>
+
+                            </ul>
+                        </li>
+
+
+
+                        <!-- <li class="submenu-open">
+                            <h6 class="submenu-hdr">Purchases</h6>
+                            <ul>
+                                <li><a href="javascript:void(0);"><i class="ti ti-shopping-bag fs-16 me-2"></i><span>Purchases</span></a></li>
+                                <li><a href="javascript:void(0);"><i class="ti ti-file-unknown fs-16 me-2"></i><span>Purchase Order</span></a></li>
+                                <li><a href="javascript:void(0);"><i class="ti ti-file-upload fs-16 me-2"></i><span>Purchase Return</span></a></li>
+                            </ul>
+                        </li> -->
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Finance & Accounts</h6>
+                            <ul>
+                                <li>
+                                    <a href="{% url 'bank_accounts' %}" 
+                                    class="{% if request.resolver_match.url_name == 'bank_accounts' %}active{% endif %}">
+                                        <i data-feather="database"></i> 
+                                        <span>Bank Accounts</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'money_transfer' %}" 
+                                    class="{% if request.resolver_match.url_name == 'money_transfer' %}active{% endif %}">
+                                        <i data-feather="repeat"></i> 
+                                        <span>Money Transfer</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'account_statements' %}" 
+                                    class="{% if request.resolver_match.url_name == 'account_statements' %}active{% endif %}">
+                                        <i data-feather="file-text"></i> 
+                                        <span>Account Statement</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'vendor_wallet_list' %}"
+                                    class="{% if request.resolver_match.url_name == 'vendor_wallet_list' or request.resolver_match.url_name == 'vendor_wallet_detail' %}active{% endif %}">
+                                        <i data-feather="credit-card"></i>
+                                        <span>Vendor Wallets</span>
+                                    </a>
+                                </li>
+                            
+                                    
+                                </li>
+                            </ul>
+                        </li>
+
+                                
+                           
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Peoples</h6>
+                            <ul>
+                                <li>
+                                    <a href="{% url 'vendor_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'vendor_list' or request.resolver_match.url_name == 'edit_vendor' %}active{% endif %}">
+                                        <i data-feather="truck"></i> 
+                                        <span>Vendor</span>
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a href="{% url 'customers_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'customers_list' or request.resolver_match.url_name == 'edit_customer' %}active{% endif %}">
+                                        <i data-feather="users"></i> 
+                                        <span>Customers</span>
+                                    </a>
+                                </li>
+
+                                <!-- <li>
+                                    <a href="{% url 'store_list' %}" 
+                                    class="{% if request.resolver_match.url_name == 'store_list' or request.resolver_match.url_name == 'edit_store' or request.resolver_match.url_name == 'store_detail' %}active{% endif %}">
+                                        <i data-feather="shopping-bag"></i> 
+                                        <span>Stores</span>
+                                    </a>
+                                </li> -->
+
+
+                            </ul>
+                        </li>
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Reports</h6>
+                            <ul>
+                                <li>
+                                    <a href="{% url 'sales_report' %}" class="{% if request.resolver_match.url_name == 'sales_report' %}active{% endif %}">
+                                        <i data-feather="bar-chart-2"></i><span>Sales Report</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'booking_report' %}"
+                                    class="{% if request.resolver_match.url_name == 'booking_report' %}active{% endif %}">
+                                        <i data-feather="clipboard"></i>
+                                        <span>Booking Report</span>
+                                    </a>
+                                </li>
+                                 <li>
+                                    <a href="{% url 'invoice_report' %}" class="{% if request.resolver_match.url_name == 'invoice_report' %}active{% endif %}">
+                                        <i data-feather="file-text"></i><span>Invoice Report</span>
+                                    </a>
+                                </li>
+                                <!-- <li>
+                                    <a href="{% url 'best_seller' %}" class="{% if request.resolver_match.url_name == 'best_seller' %}active{% endif %}">
+                                        <i data-feather="award"></i><span>Best Seller</span>
+                                    </a>
+                                </li>  -->
+
+                                <li>
+                                    <a href="{% url 'customer_report' %}" class="{% if request.resolver_match.url_name == 'customer_report' %}active{% endif %}">
+                                        <i data-feather="users"></i><span>Customer Report</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'product_report' %}" class="{% if request.resolver_match.url_name == 'product_report' %}active{% endif %}">
+                                        <i data-feather="package"></i><span>Product Report</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'service_report' %}"class="{% if request.resolver_match.url_name == 'service_report' %}active{% endif %}">
+                                        <i data-feather="tool"></i>
+                                        <span>Service Report</span>
+                                    </a>
+                                </li>
+                                <!-- <li>
+                                    <a href="{% url 'expense_report' %}" class="{% if request.resolver_match.url_name == 'expense_report' %}active{% endif %}">
+                                        <i data-feather="arrow-down-circle"></i><span>Expense Report</span>
+                                    </a>
+                                </li> 
+                                <li>
+                                    <a href="{% url 'income_report' %}" class="{% if request.resolver_match.url_name == 'income_report' %}active{% endif %}">
+                                        <i data-feather="trending-up"></i><span>Income Report</span>
+                                    </a>
+                                </li> -->
+                                <!-- <li>
+                                    <a href="{% url 'profit_and_loss' %}" class="{% if request.resolver_match.url_name == 'profit_and_loss' %}active{% endif %}">
+                                        <i class="ti ti-report-money fs-16 me-2"></i><span>Profit And Loss</span>
+                                    </a>
+                                </li>
+                                -->
+                                <li>
+                                    <a href="{% url 'annual_report' %}" class="{% if request.resolver_match.url_name == 'annual_report' %}active{% endif %}">
+                                        <i class="ti ti-calendar-stats fs-16 me-2"></i><span>Annual Report</span>
+                                    </a>
+                                </li>
+
+
+                                
+                            </ul>
+                        </li>
+
+
+                           <li class="submenu-open">
+                            <h6 class="submenu-hdr">Extras</h6>
+                            <ul>
+                                 <li>
+                                    <a href="{% url 'reviews_list' %}" class="{% if request.resolver_match.url_name == 'reviews_list' %}active{% endif %}">
+                                        <i class="ti ti-calendar-stats fs-16 me-2"></i><span>Reviews </span>
+                                    </a>
+                                </li>
+                            </ul>
+                            </li>
+
+
+
+
+                        <li class="submenu-open">
+                            <h6 class="submenu-hdr">Settings</h6>
+                            <ul>
+                                <!-- <li>
+                                        <a href="{% url 'settings' %}"
+                                        class="{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'change_password' or request.resolver_match.url_name == 'delete_account' %}active{% endif %}">
+                                            <i class="ti ti-settings fs-16 me-2"></i>
+                                            <span>General Settings</span>
+                                        </a>
+                                </li> -->
+
+                                <!-- {% if request.user.is_authenticated and not request.user.is_superuser %}
+                                    <li>
+                                        <a href="{% url 'settings' %}"
+                                        class="{% if request.resolver_match.url_name == 'settings' or request.resolver_match.url_name == 'change_password' %}active{% endif %}">
+                                            <i class="ti ti-settings fs-16 me-2"></i>
+                                            <span>General Settings</span>
+                                        </a>
+                                    </li>
+                                {% endif %} -->
+                                <li>
+                                    <a href="#"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#superadminLogoutModal">
+                                        <i class="ti ti-logout fs-16 me-2"></i>
+                                        <span>Logout</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <!-- ======= /SIDEBAR ======= -->
+
+        <!-- ======= PAGE CONTENT — each child page fills this ======= -->
+        <div class="page-wrapper">
+            <div class="content">
+                {% block content %}{% endblock %}
+            </div>
+            <div class="copyright-footer d-flex align-items-center justify-content-between border-top bg-white gap-3 flex-wrap">
+                <p class="fs-13 text-gray-9 mb-0">2014 - 2026 © VIRTUAL MALL. All Right Reserved</p>
+                <p>Powered by <a href="javascript:void(0);" class="link-primary">Virtual Mall</a></p>
+            </div>
+        </div>
+        <!-- ======= /PAGE CONTENT ======= -->
+
+    </div>
+
+    <!-- logout modal -->
+    <div class="modal fade" id="superadminLogoutModal" tabindex="-1"
+        aria-labelledby="superadminLogoutModalLabel" aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="superadminLogoutModalLabel">
+                        Confirm Logout
+                    </h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body text-center">
+                    <iconify-icon icon="solar:logout-2-broken"
+                                class="text-danger fs-1"></iconify-icon>
+
+                    <p class="mt-3 mb-0">
+                        Are you sure you want to logout?
+                    </p>
+                </div>
+
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <form method="POST" action="{% url 'superadmin_logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger">
+                            Yes, Logout
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <!-- Scripts -->
+    <script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'js/feather.min.js' %}"></script>
+    <script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+    <script src="{% static 'js/dataTables.bootstrap5.min.js' %}"></script>
+    <script src="{% static 'js/jquery.slimscroll.min.js' %}"></script>
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+     <script src="{% static 'js/apexcharts.min.js' %}"></script> 
+    {% comment %} <script src="{% static 'js/chart-data_1.js' %}"></script> {% endcomment %}
+    {% comment %} <script src="{% static 'js/chart.min.js' %}"></script> {% endcomment %}
+    {% comment %} <script src="{% static 'js/chart-data.js' %}"></script>  {% endcomment %}
+    <script src="{% static 'js/chart.min.js' %}"></script>
+    <script src="{% static 'js/moment.min.js' %}"></script>
+    <script src="{% static 'js/daterangepicker.js' %}"></script>
+    <script src="{% static 'js/select2.min.js' %}"></script>
+    <script src="{% static 'js/pickr.es5.min.js' %}"></script>
+    <script src="{% static 'js/theme-colorpicker.js' %}"></script>
+    <script src="{% static 'js/script.js' %}"></script>
+
+
+    <script>
+        // Force hide the global loader once everything is done
+        window.addEventListener('load', function () {
+            var loader = document.getElementById('global-loader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        });
+        setTimeout(function () {
+            var loader = document.getElementById('global-loader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }, 3000);
+    </script>
+
+    <!-- ── Submenu fix: must be OUTSIDE block extra_js so it always runs ── -->
+    <script>
+    $(document).ready(function () {
+
+        // Kill whatever script.js bound on submenu links first
+        $('#sidebar-menu .submenu > a').off('click');
+
+        $('#sidebar-menu .submenu > a').on('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            var $this = $(this);
+            var $sub  = $this.next('ul');
+
+            if (!$sub.length) return;
+
+            var isOpen = $sub.hasClass('d-block');
+
+            // Close ALL submenus
+            $('#sidebar-menu .submenu > ul').removeClass('d-block').addClass('d-none');
+            $('#sidebar-menu .submenu > a').removeClass('subdrop');
+
+            // If it was closed, open it
+            if (!isOpen) {
+                $sub.removeClass('d-none').addClass('d-block');
+                $this.addClass('subdrop');
+            }
+        });
+
+    });
+    </script>
+
+    {% block extra_js %}{% endblock %}
+</body>
+

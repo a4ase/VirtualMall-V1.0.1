@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Super Admin Login - VIRTUAL MALL</title>
+
+        <link rel="shortcut icon" type="image/x-icon" href="{% static 'images/favicon.png' %}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/apple-touch-icon.png' %}">
+        <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/fontawesome.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/all.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/tabler-icons.min.css' %}">
+        <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    </head>
+
+    <body class="account-page bg-dark">
+
+        <div id="global-loader">
+            <div class="whirly-loader"></div>
+        </div>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper">
+            <div class="account-content">
+                <div class="login-wrapper login-new">
+                    <div class="row w-100">
+                        <div class="col-lg-4 mx-auto">
+                            <div class="login-content user-login">
+                                <div class="login-logo">
+                                    <img src="{% static 'images/logo.svg' %}" alt="Logo">
+                                    <a href="/" class="login-logo logo-white">
+                                        <img src="{% static 'images/logo-white.png' %}" alt="Logo">
+                                    </a>
+                                </div>
+
+                                <form method="POST" action="{% url 'superadmin_login' %}">
+                                    {% csrf_token %}
+                                    <div class="card shadow">
+                                        <div class="card-body p-5">
+                                            <div class="login-userheading">
+                                                <h3>Super Admin Sign In</h3>
+                                                <h4>Access the Virtual Mall Super Admin panel using your email and passcode.</h4>
+                                            </div>
+
+                                            {% if error %}
+                                            <div class="alert alert-danger">{{ error }}</div>
+                                            {% endif %}
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Username <span class="text-danger">*</span></label>
+                                                <div class="input-group">
+                                                    <input type="text" name="username" class="form-control border-end-0" required>
+                                                   
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label">Password <span class="text-danger">*</span></label>
+                                                <div class="pass-group">
+                                                    <input type="password" name="password" class="pass-input form-control" required>
+                                                    <span class="ti toggle-password ti-eye-off text-gray-9"></span>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-login authentication-check">
+                                                <div class="row">
+                                                    <div class="col-12 d-flex align-items-center justify-content-between">
+                                                        {% comment %} <div class="custom-control custom-checkbox">
+                                                            <label class="checkboxs ps-4 mb-0 pb-0 line-height-1 fs-16 text-gray-6">
+                                                                <input type="checkbox" name="remember">
+                                                                <span class="checkmarks"></span>Remember me
+                                                            </label>
+                                                        </div> {% endcomment %}
+                                                        {% comment %} <div class="text-end">
+                                                            <a class="text-orange fs-16 fw-medium" href="javascript:void(0);">Forgot Password?</a>
+                                                        </div> {% endcomment %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-login mt-3">
+                                                <button type="submit" class="btn btn-primary w-100">Sign In</button>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            {% comment %} <div class="my-4 d-flex justify-content-center align-items-center copyright-text">
+                                <p>Copyright &copy; 2026 VIRTUAL MALL</p>
+                            </div> {% endcomment %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- /Main Wrapper -->
+
+        <script src="{% static 'js/jquery-3.7.1.min.js' %}"></script>
+        <script src="{% static 'js/feather.min.js' %}"></script>
+        <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+        <script src="{% static 'js/script.js' %}"></script>
+
+    </body>
+</html>

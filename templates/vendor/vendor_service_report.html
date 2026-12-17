@@ -1,0 +1,809 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+{% comment %} 
+<div class="row mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Active Services</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ active_count }}</p>
+                        <span class="badge bg-success-subtle text-success mt-1">
+                            <iconify-icon icon="solar:check-circle-broken"></iconify-icon>
+                            Live Now
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:settings-minimalistic-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Active Ratio</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ active_ratio }}%</p>
+                        <span class="badge bg-success-subtle text-success mt-1">
+                            <iconify-icon icon="solar:chart-square-broken"></iconify-icon>
+                            Healthy
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-success bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:chart-square-broken" class="fs-32 text-success avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Catalog</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ total_count }}</p>
+                        <small class="text-muted mt-1 d-block">Services Listed</small>
+                    </div>
+                    <div class="avatar-md bg-info bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:box-minimalistic-broken" class="fs-32 text-info avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Home Services</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ home_count }}</p>
+                        <span class="badge bg-info-subtle text-info mt-1">
+                            <iconify-icon icon="solar:home-2-broken"></iconify-icon>
+                            Doorstep
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-info bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:home-2-broken" class="fs-32 text-info avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-1">
+    <div class="card-body">
+        <form method="GET" action="" id="serviceFilterForm" class="row g-2 align-items-center">
+            <!-- Search -->
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0">
+                        <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
+                    </span>
+                    <input type="text" name="search" id="serviceSearch" class="form-control border-start-0" placeholder="Search services..." value="{{ search_query }}" autocomplete="off">
+                </div>
+            </div>
+            <!-- Category -->
+            <div class="col-md-3">
+                <select name="category" class="form-select form-select-sm service-auto-filter">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <!-- Status -->
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm service-auto-filter">
+                    <option value="">All Status</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Paused</option>
+                </select>
+            </div>
+            <!-- Clear Button -->
+            <div class="col-md-3 d-flex justify-content-end">
+                {% if search_query or category_filter or status_filter %}
+                <a href="{% url 'vendor_service_report' %}" class="btn btn-light btn-sm border">
+                    <iconify-icon icon="solar:restart-broken" class="align-middle me-1"></iconify-icon>
+                    Clear
+                </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- <div class="card border-0 shadow-sm mb-1">
+    <div class="card-body">
+        <form method="GET" action="" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0"><iconify-icon icon="solar:magnifer-broken"></iconify-icon></span>
+                    <input type="text" name="search" class="form-control border-start-0" placeholder="Search services..." value="{{ search_query }}">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"i" %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Status</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Paused</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                <a href="{% url 'vendor_service_report' %}" class="btn btn-light btn-sm w-100 border">Reset</a>
+            </div>
+        </form>
+    </div>
+</div> -->
+<div class="row">
+    <div class="col-xl-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+                <h5 class="card-title mb-0">Filtered Results</h5>
+                <div class="d-flex gap-2">
+                    <span class="badge bg-light text-dark border">Showing {{ recent_services|length }} results</span>
+                    <a href="{% url 'vendor_services' %}" class="btn btn-sm btn-outline-primary">Manage Full Catalog</a>
+                </div>
+            </div> 
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 table-hover">
+                        <thead class="bg-light-subtle">
+                            <tr>
+                                <th class="ps-4">Service Details</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Status</th>
+                                <th class="pe-4 text-end">Manage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for svc in recent_services %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm me-3 bg-light rounded d-flex align-items-center justify-content-center overflow-hidden" style="width: 40px; height: 40px;">
+                                            {% if svc.cover_image %}
+                                                <img src="{{ svc.cover_image.url }}" class="img-fluid object-fit-cover h-100 w-100">
+                                            {% else %}
+                                                <iconify-icon icon="solar:image-broken" class="text-muted"></iconify-icon>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <div class="fw-semibold text-dark">{{ svc.name }}</div>
+                                            <small class="text-muted">ID: #{{ svc.id|stringformat:"04d" }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ svc.service_category.name|default:"General" }}</td>
+                                <td class="fw-bold text-dark">₹{{ svc.price }}</td>
+                                <td>
+                                    {% if svc.status == 'active' %}
+                                        <span class="badge bg-success-subtle text-success border border-success border-opacity-10 px-2">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-warning-subtle text-warning border border-warning border-opacity-10 px-2">Paused</span>
+                                    {% endif %}
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <a href="{% url 'vendor_service_edit' svc.id %}" class="btn btn-sm btn-light border text-primary" title="Edit Service">
+                                        <iconify-icon icon="solar:pen-new-square-broken"></iconify-icon>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <iconify-icon icon="solar:potted-plant-broken" class="fs-40 text-muted mb-2"></iconify-icon>
+                                    <p class="text-muted">No services match your filters.</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+    {% endcomment %} 
+
+<!-- Metrics Cards -->
+<div class="row mb-4">
+
+    <!-- Total Services -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Services</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ total_count }}</p>
+                        <span class="badge bg-success-subtle text-success mt-1">
+                            <iconify-icon icon="solar:trending-up-broken"></iconify-icon>
+                            {{ active_count }} Active
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:clipboard-list-broken" class="fs-32 text-primary avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Availability -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Service Availability</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ home_count }}</p>
+                        <span class="badge bg-warning-subtle text-warning mt-1">
+                            <iconify-icon icon="solar:home-broken"></iconify-icon>
+                            Home Services
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-warning bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:map-point-broken" class="fs-32 text-warning avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Revenue -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Revenue</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">₹{{ total_revenue|floatformat:0 }}</p>
+                        <small class="text-muted">From {{ total_bookings }} completed bookings</small>
+                    </div>
+                    <div class="avatar-md bg-success bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:wallet-money-broken" class="fs-32 text-success avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total Bookings -->
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Total Bookings</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ total_bookings }}</p>
+                        <span class="badge bg-primary-subtle text-primary mt-1">
+                            <iconify-icon icon="solar:calendar-broken"></iconify-icon>
+                            {{ recent_bookings_count }} Recent (30 Days)
+                        </span>
+                    </div>
+                    <div class="avatar-md bg-info bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:calendar-mark-broken" class="fs-32 text-info avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+<div class="card mb-2 border-0 shadow-sm">
+    <div class="card-body py-3">
+        <form method="GET" id="serviceFilterForm" class="row g-3 align-items-end">
+
+            <!-- Search -->
+            <div class="col-12 col-md-4 col-xl-3">
+                <label class="form-label mb-2 small fw-semibold text-muted">Search Service</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-transparent border-end-0">
+                        <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
+                    </span>
+                    <input type="text" name="search" id="serviceSearch"
+                        class="form-control form-control-sm border-start-0"
+                        placeholder="Service name or ID..."
+                        value="{{ search_query }}" autocomplete="off">
+                </div>
+            </div>
+
+            <!-- Category -->
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label mb-2 small fw-semibold text-muted">Category</label>
+                <select name="category" class="form-select form-select-sm auto-filter">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                    <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>
+                        {{ cat.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Service Status -->
+            <div class="col-6 col-md-3 col-xl-2">
+                <label class="form-label mb-2 small fw-semibold text-muted">Service Status</label>
+                <select name="status" class="form-select form-select-sm auto-filter">
+                    <option value="">All Status</option>
+                    <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                    <option value="unavailable" {% if status_filter == 'unavailable' %}selected{% endif %}>Unavailable</option>
+                </select>
+            </div>
+
+            <!-- Clear Button -->
+            <div class="col-12 col-md-auto ms-auto">
+                {% if search_query or category_filter or status_filter %}
+                <a href="{% url 'vendor_service_report' %}" class="btn btn-outline-secondary btn-sm px-3">
+                    <iconify-icon icon="solar:restart-broken" class="align-middle me-1"></iconify-icon>
+                    Clear
+                </a>
+                {% endif %}
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Top Services by Revenue -->
+{% if top_services %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent border-0">
+        <h5 class="card-title mb-0">Top Performing Services</h5>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-3">Service</th>
+                        <th>Price</th>
+                        <th>Bookings</th>
+                        <th>Revenue</th>
+                        <th>Service Type</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for service in top_services %}
+                    <tr>
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar-sm bg-light rounded">
+                                    {% if service.cover_image %}
+                                        <img src="{{ service.cover_image.url }}"
+                                             alt="{{ service.name }}"
+                                             class="img-fluid rounded"
+                                             style="width:40px;height:40px;object-fit:cover;">
+                                    {% else %}
+                                        <iconify-icon icon="solar:clipboard-list-broken"
+                                            class="fs-20 text-muted p-2"></iconify-icon>
+                                    {% endif %}
+                                </div>
+
+                                <div>
+                                    <div class="fw-semibold">{{ service.name }}</div>
+                                    <small class="text-muted">{{ service.service_id }}</small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td>
+                            <span class="fw-bold">₹{{ service.price }}</span>
+                        </td>
+
+                        <td>{{ service.total_bookings }}</td>
+
+                        <td>
+                            <span class="fw-bold text-success">
+                                ₹{{ service.revenue_generated|floatformat:0 }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if service.is_home_service %}
+                                <span class="badge bg-info-subtle text-info">Home Service</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">At Shop</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+
+<div class="card border-0 shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="card-title">All Products Performance</h4>
+            <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+
+                        <iconify-icon icon="solar:download-square-broken"
+                                    class="align-middle me-2">
+                        </iconify-icon>
+
+                        Export
+                    </button>
+
+                    <div class="dropdown-menu dropdown-menu-end">
+
+                        <button type="button"
+                                class="dropdown-item"
+                                onclick="(function(){
+
+                                    const params = new URLSearchParams(window.location.search);
+
+                                    params.set('export', 'excel');
+                                    params.delete('page');
+
+                                    window.location.href =
+                                        window.location.pathname + '?' + params.toString();
+
+                                })()">
+
+                            <iconify-icon icon="solar:download-broken"
+                                        class="align-middle me-2">
+                            </iconify-icon>
+
+                            Export Excel
+                        </button>
+
+                    </div>
+            </div>
+        </div>
+
+    <div class="card-body p-0">
+        <div id="servicesTableContainer">
+        {% if services %}
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-3">Service Details</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Service Type</th>
+                        <th>Bookings</th>
+                        <th>Revenue Generated</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for service in services %}
+                    <tr>
+                        <!-- Service Details -->
+                        <td class="ps-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar-sm bg-light rounded">
+                                    {% if service.cover_image %}
+                                        <img src="{{ service.cover_image.url }}"
+                                             alt="{{ service.name }}"
+                                             class="img-fluid rounded"
+                                             style="width:40px;height:40px;object-fit:cover;">
+                                    {% else %}
+                                        <iconify-icon icon="solar:clipboard-list-broken"
+                                            class="fs-20 text-muted p-2"></iconify-icon>
+                                    {% endif %}
+                                </div>
+                                <div>
+                                    <span class="fw-semibold text-dark">
+                                        {{ service.name }}
+                                    </span>
+                                    {% if service.service_id %}
+                                        <small class="text-muted d-block">
+                                            ID: {{ service.service_id }}
+                                        </small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- Category -->
+                        <td>
+                            {% if service.service_category %}
+                                <small class="text-muted">
+                                    {{ service.service_category.name }}
+                                </small>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Price -->
+                        <td>
+                            <span class="fw-bold">₹{{ service.price }}</span>
+                        </td>
+
+                        <!-- Service Type -->
+                        <td>
+                            {% if service.is_home_service %}
+                                <span class="badge bg-info-subtle text-info">Home Service</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">At Shop</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Bookings -->
+                        <td class="fw-semibold">
+                            {{ service.total_bookings }}
+                        </td>
+
+                        <!-- Revenue -->
+                        <td>
+                            <span class="fw-bold text-success">
+                                ₹{{ service.revenue_generated|floatformat:0 }}
+                            </span>
+                        </td>
+
+                        <!-- Location -->
+                        <td>
+                            {% if service.location_type == 'online' %}
+                                <span class="badge bg-primary-subtle text-primary">Online</span>
+                            {% elif service.location_type == 'customer_home' %}
+                                <span class="badge bg-info-subtle text-info">Customer Home</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark">Vendor Shop</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- Status -->
+                        <td>
+                            {% if service.status == 'active' %}
+                                <span class="badge bg-success-subtle text-success">Active</span>
+                            {% elif service.status == 'inactive' %}
+                                <span class="badge bg-secondary-subtle text-secondary">Inactive</span>
+                            {% elif service.status == 'unavailable' %}
+                                <span class="badge bg-danger-subtle text-danger">Unavailable</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        <!-- Pagination -->
+        {% if services.has_other_pages %}
+        <div class="d-flex justify-content-between align-items-center p-3">
+
+            <span>
+                Showing {{ services.start_index }} to
+                {{ services.end_index }} of
+                {{ services.paginator.count }} entries
+            </span>
+
+            <ul class="pagination mb-0">
+
+                {% if services.has_previous %}
+                <li class="page-item">
+                    <a class="page-link"
+                    href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ services.previous_page_number }}">
+                        Previous
+                    </a>
+                </li>
+                {% endif %}
+
+                {% for num in services.paginator.page_range %}
+                <li class="page-item {% if services.number == num %}active{% endif %}">
+                    <a class="page-link"
+                    href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ num }}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endfor %}
+
+                {% if services.has_next %}
+                <li class="page-item">
+                    <a class="page-link"
+                    href="?{% if request.GET %}{{ request.GET.urlencode }}&{% endif %}page={{ services.next_page_number }}">
+                        Next
+                    </a>
+                </li>
+                {% endif %}
+
+            </ul>
+
+        </div>
+        {% endif %}
+        </div>
+        {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-5">
+            <iconify-icon icon="solar:clipboard-list-broken"
+                class="fs-48 text-muted mb-3 d-block"></iconify-icon>
+
+            <h5 class="text-muted mb-2">No services found</h5>
+
+            <p class="text-muted mb-3">
+                {% if search_query or category_filter or status_filter %}
+                    Try adjusting your search or filter criteria.
+                {% else %}
+                    You haven't added any services yet.
+                {% endif %}
+            </p>
+
+            {% if search_query or category_filter or status_filter %}
+                <a href="{% url 'vendor_service_report' %}"
+                   class="btn btn-sm btn-outline-secondary">
+                    Clear Filters
+                </a>
+            {% else %}
+                <a href="{% url 'vendor_service_add' %}"
+                   class="btn btn-sm btn-primary">
+                    <iconify-icon icon="solar:add-circle-broken"
+                        class="align-middle me-1"></iconify-icon>
+                    Add Service
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("serviceFilterForm");
+    const searchInput = document.getElementById("serviceSearch");
+    const filters = document.querySelectorAll(".auto-filter");
+
+    if (!form || !searchInput) return;
+
+    let searchTimer;
+
+    // Auto Search while typing
+    searchInput.addEventListener("input", function () {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            form.submit();
+        }, 500);
+
+    });
+
+    // Auto Filter when selection changes
+    filters.forEach(function (filter) {
+
+        filter.addEventListener("change", function () {
+
+            clearTimeout(searchTimer);
+
+            form.submit();
+
+        });
+
+    });
+
+});
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    document.addEventListener("click", function (e) {
+
+        const link = e.target.closest("#servicesTableContainer .pagination a.page-link");
+
+        if (!link) return;
+
+        e.preventDefault();
+
+        const url = link.href;
+        const container = document.getElementById("servicesTableContainer");
+
+        if (!container) return;
+
+        container.style.opacity = "0.5";
+
+        fetch(url, {
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Failed to load page");
+            }
+            return response.text();
+        })
+        .then(html => {
+
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, "text/html");
+
+            const newContainer = doc.getElementById("servicesTableContainer");
+
+            if (newContainer) {
+                container.innerHTML = newContainer.innerHTML;
+
+                window.history.pushState({}, "", url);
+            } else {
+                window.location.href = url;
+            }
+
+        })
+        .catch(error => {
+            window.location.href = url;
+        })
+        .finally(() => {
+            container.style.opacity = "1";
+        });
+
+    });
+
+});
+
+</script>
+
+<!-- <script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = document.getElementById("serviceFilterForm");
+    const searchInput = document.getElementById("serviceSearch");
+    const filters = document.querySelectorAll(".service-auto-filter");
+
+    if (!form || !searchInput) return;
+
+    let searchTimer;
+
+  
+    searchInput.addEventListener("input", function () {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(function () {
+            form.submit();
+        }, 500);
+
+    });
+
+    filters.forEach(function (filter) {
+
+        filter.addEventListener("change", function () {
+
+            clearTimeout(searchTimer);
+            form.submit();
+
+        });
+
+    });
+
+});
+</script> -->
+{% endblock %}
