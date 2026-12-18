@@ -65,6 +65,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('web/', include('superadmin.urls')),
     path('vendor/', include('vendor.urls')),
+    path("api/",include("api.urls")),
 
     path('login/', app_views.login, name='login'),
     path('register/', app_views.register, name='register'),
