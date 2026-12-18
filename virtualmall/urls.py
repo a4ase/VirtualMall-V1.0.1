@@ -61,7 +61,7 @@ urlpatterns = [
 
     path('all-offers/', app_views.all_offers, name='all_offers'),
     path('discount/<int:discount_id>/<str:item_type>/',app_views.discount_items,name='discount_items'),
-    
+    path('banner/<int:banner_id>/',app_views.banner_discount_items, name='banner_discount_items'),
     path('admin/', admin.site.urls),
     path('web/', include('superadmin.urls')),
     path('vendor/', include('vendor.urls')),

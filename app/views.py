@@ -111,8 +111,59 @@ def set_customer_session(request, customer):
 
     request.session.modified = True
 
-def index(request):
 
+def attach_latest_offers(items, item_type, today, today_name):
+    items = list(items)
+    if not items:
+        return items
+
+    relation = 'products' if item_type == 'product' else 'services'
+    discounts = Discount.objects.filter(is_active=True, valid_from__lte=today, valid_till__gte=today).prefetch_related(relation)
+    banners = Banner_db.objects.filter(status='approved', payment_status__in=['paid', 'not_required'], start_date__lte=today, end_date__gte=today).prefetch_related(relation)
+    offers_map = {}
+
+    for discount in discounts:
+        days = discount.get_valid_days_list()
+        if days and today_name.lower() not in [d.lower() for d in days]:
+            continue
+
+        for item in getattr(discount, relation).all():
+            vendor_id = (item.vendor_id if not item.added_by_admin else None) if item_type == 'product' else item.vendor_id
+            if discount.vendor_id == vendor_id:
+                offers_map.setdefault(item.id, []).append((discount.created_at, discount.id, 'discount', discount))
+
+    for banner in banners:
+        for item in getattr(banner, relation).all():
+            offers_map.setdefault(item.id, []).append((banner.created_at, banner.id, 'banner', banner))
+
+    for item in items:
+        item.offer_source = item.offer_id = item.offer_name = item.offer_badge = ''
+        item.offer_discount_amount = Decimal('0.00')
+        item.offer_final_price = item.price
+
+        offers = offers_map.get(item.id, [])
+        if not offers:
+            continue
+
+        _, _, source, offer = max(offers, key=lambda x: (x[0], x[1]))
+
+        if source == 'banner':
+            value, offer_type, offer_name = offer.offer_amount, offer.offer_type, offer.title
+            discount_amount = item.price * value / Decimal('100') if offer_type == 'percentage' else value
+        else:
+            result = offer.calculate_discount(item.price)
+            discount_amount, offer_type, value, offer_name = result['discount_amount'], offer.discount_type, offer.value, offer.name
+
+        item.offer_source, item.offer_id, item.offer_name = source, offer.id, offer_name
+        item.offer_discount_amount = min(discount_amount, item.price)
+        item.offer_final_price = item.price - item.offer_discount_amount
+        item.offer_badge = f'{value:.0f}%' if offer_type == 'percentage' else f'₹{value:.0f}'
+
+    return items
+
+def index(request):
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
     # PRODUCT CATEGORIES
     product_categories = list(
         Category_db.objects.filter(
@@ -144,15 +195,19 @@ def index(request):
     categories = product_categories + service_categories
     # MIX PRODUCT AND SERVICE CATEGORIES
     random.shuffle(categories)
+    
     # LATEST PRODUCTS
-    latest_products = Product.objects.filter(
-        status='active',
-        stock__gt=0,
-        product_type='physical'
-    ).select_related(
-        'category', 'subcategory', 'unit', 'vendor'
-    ).order_by('?')[:15]
-
+    latest_products = list(
+        Product.objects.filter(
+            status='active',
+            stock__gt=0,
+            product_type='physical'
+        ).select_related(
+            'category', 'subcategory', 'unit', 'vendor'
+        ).order_by('?')[:15]
+    )
+    latest_products = attach_latest_offers(latest_products, 'product', today, today_name)
+    
     # SERVICES
     services = list(
         Service_db.objects.filter(
@@ -164,12 +219,9 @@ def index(request):
         ).order_by('?')[:6]
     )
 
+    services = attach_latest_offers(services, 'service', today, today_name)
+
     # WEEKLY BEST SELLING PRODUCTS
-
-    today = timezone.localdate()
-
-    # Current week's Monday
-    week_start = today - timedelta(days=today.weekday())
 
     valid_order_statuses = [
         'pending',
@@ -191,21 +243,15 @@ def index(request):
         total_orders=Sum(
             'products__order_items__quantity',
             filter=Q(
-                products__order_items__order__created_at__date__gte=week_start,
-                products__order_items__order__created_at__date__lte=today,
                 products__order_items__order__order_status__in=valid_order_statuses,
                 products__order_items__order__payment_status__in=valid_payment_statuses,
             )
         )
+    ).filter(
+        total_orders__gt=0
     ).order_by(
         '-total_orders', 'name'
     )[:4]
-    # ).filter(
-    #     total_orders__gt=0
-    # ).order_by(
-    #     '-total_orders'
-    # )[:4]
-
     # Each category-um athinte best-selling products
     for category in popular_product_categories:
 
@@ -215,14 +261,25 @@ def index(request):
             stock__gt=0,
             product_type='physical'
         ).annotate(
-            weekly_sold=Sum('order_items__quantity')
+            total_sold=Sum(
+                'order_items__quantity',
+                filter=Q(
+                    order_items__order__order_status__in=valid_order_statuses,
+                    order_items__order__payment_status__in=valid_payment_statuses,
+                )
+            )
         ).filter(
-            weekly_sold__gt=0
+            total_sold__gt=0
         ).select_related(
             'category', 'subcategory', 'unit', 'vendor'
         ).order_by(
-            '-weekly_sold'
+            '-total_sold'
         )[:6]
+
+        category.weekly_products = attach_latest_offers(
+            category.weekly_products, 'product', today, today_name
+        )
+
     trending_products = Product.objects.filter(
         status='active',
         stock__gt=0,
@@ -250,8 +307,7 @@ def index(request):
     ).order_by(
         '-total_sold'
     )[:8]
-    today = timezone.localdate()
-
+    trending_products = attach_latest_offers(trending_products, 'product', today, today_name)
     top_banners = Banner_db.objects.filter(
         status='approved',
         order_id__in=[1, 2],
@@ -260,8 +316,6 @@ def index(request):
         services__isnull=False
     ).distinct().order_by('order_id')[:2]
     # HOME PAGE MAIN SLIDER BANNERS
-
-    today = timezone.localdate()
 
     home_priority_banners = []
 
@@ -292,8 +346,6 @@ def index(request):
     # COMBINE PRIORITY + NORMAL
     home_banners = home_priority_banners + list(home_normal_banners)
     # ACTIVE DISCOUNTS
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
     # COMMON DISCOUNT FILTER
     valid_discounts = Discount.objects.filter(
         is_active=True,
@@ -602,413 +654,307 @@ def customer_logout(request):
 @customer_login_required
 def cart(request):
 
-    # GET CART DATA FROM SESSION
     cart_data = request.session.get('cart', {})
     product_cart = cart_data.get('products', {})
+    product_offers = cart_data.get('product_offers', {})
 
     cart_products = []
-
     cart_total = Decimal('0.00')
     original_cart_total = Decimal('0.00')
     total_discount = Decimal('0.00')
 
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
     for product_id, quantity in product_cart.items():
-
         try:
-            product = Product.objects.get(
-                id=product_id,
-                status='active'
-            )
-
+            product = Product.objects.get(id=product_id, status='active')
             quantity = int(quantity)
 
             if quantity < 1:
                 continue
 
-            # ORIGINAL PRICE
-            original_subtotal = product.price * quantity
-
-            # GET LATEST VALID DISCOUNT
-            discount = get_product_discount(product)
-
-            discount_amount = Decimal('0.00')
-
-            if discount:
-                price_data = discount.calculate_discount(product.price)
-                discount_amount = price_data['discount_amount'] * quantity
+            offer_info = product_offers.get(str(product.id), {})
+            source = offer_info.get('source', '')
+            offer_id = offer_info.get('id')
+            offer = None
             unit_discount = Decimal('0.00')
-            final_unit_price = product.price
 
-            if discount:
-                price_data = discount.calculate_discount(product.price)
-                unit_discount = price_data['discount_amount']
-                discount_amount = unit_discount * quantity
-                final_unit_price = price_data['final_price']
-            # FINAL SUBTOTAL
-            subtotal = original_subtotal - discount_amount
+            if source == 'banner':
+                offer = Banner_db.objects.filter(
+                    id=offer_id, products=product, status='approved',
+                    payment_status__in=['paid', 'not_required'],
+                    start_date__lte=today, end_date__gte=today
+                ).first()
 
-            original_cart_total += original_subtotal
+                if offer:
+                    unit_discount = (
+                        product.price * offer.offer_amount / Decimal('100')
+                        if offer.offer_type == 'percentage'
+                        else offer.offer_amount
+                    )
+                    unit_discount = min(unit_discount, product.price)
+
+            elif source == 'discount':
+                offer = Discount.objects.filter(
+                    id=offer_id, products=product, is_active=True,
+                    valid_from__lte=today, valid_till__gte=today,
+                    vendor=product.vendor if not product.added_by_admin else None
+                ).filter(
+                    Q(valid_days='') | Q(valid_days__icontains=today_name)
+                ).first()
+
+            else:
+                offer = get_product_discount(product)
+
+            if offer and source != 'banner':
+                unit_discount = offer.calculate_discount(product.price)['discount_amount']
+
+            original = product.price * quantity
+            discount_amount = unit_discount * quantity
+            subtotal = original - discount_amount
+
+            original_cart_total += original
             total_discount += discount_amount
             cart_total += subtotal
 
             cart_products.append({
                 'product': product,
                 'quantity': quantity,
-                'original_subtotal': original_subtotal,
+                'original_subtotal': original,
                 'discount_amount': discount_amount,
                 'subtotal': subtotal,
-                'discount': discount,
-                'discount_applied': bool(discount),
+                'discount': offer,
+                'offer': offer,
+                'offer_source': source,
+                'offer_name': (
+                    offer.title if source == 'banner' and offer
+                    else offer.name if offer else ''
+                ),
+                'discount_applied': bool(offer),
                 'unit_discount': unit_discount,
-                'final_unit_price': final_unit_price,
+                'final_unit_price': product.price - unit_discount,
             })
 
         except (Product.DoesNotExist, ValueError, TypeError):
             continue
 
-    context = {
+    return render(request, 'cart.html', {
         'cart_products': cart_products,
         'cart_total': cart_total,
         'original_cart_total': original_cart_total,
         'total_discount': total_discount,
-    }
+    })
 
-    return render(request, 'cart.html', context)
+
+def _err(msg, status=400):
+    return JsonResponse({'success': False, 'message': msg}, status=status)
 
 
 def add_to_cart(request):
     if not request.session.get('customer_id'):
-
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-            return JsonResponse({
-                'success': False,
-                'login_required': True,
-                'message': 'Please login to continue.'
-            }, status=401)
-
+            return JsonResponse({'success': False, 'login_required': True, 'message': 'Please login to continue.'}, status=401)
         return redirect('login')
 
-    product_id = request.POST.get('product_id')
-    action = request.POST.get('action', 'add')
+    action, today = request.POST.get('action', 'add'), timezone.localdate()
+    cart = request.session.get('cart', {})
+    cart_products, offers = cart.setdefault('products', {}), cart.setdefault('product_offers', {})
+    count = lambda: sum(int(q) for q in cart_products.values())
 
-    # GET CART SESSION
-    cart_data = request.session.get('cart', {})
-    product_cart = cart_data.get('products', {})
+    def get_offer(product, source, offer_id):
+        if source == 'banner':
+            return Banner_db.objects.filter(id=offer_id, products=product, status='approved', payment_status__in=['paid', 'not_required'], start_date__lte=today, end_date__gte=today).first()
+        return Discount.objects.filter(
+            id=offer_id, products=product, is_active=True, valid_from__lte=today, valid_till__gte=today,
+            vendor=None if product.added_by_admin else product.vendor
+        ).filter(Q(valid_days='') | Q(valid_days__icontains=today.strftime('%A'))).first()
 
-    # PRODUCT PRICE WITH LATEST DISCOUNT
-    def get_product_price(product, quantity):
+    def get_price(product, qty):
+        info = offers.get(str(product.id), {})
+        source = info.get('source')
+        offer = get_offer(product, source, info.get('id')) if source in ('banner', 'discount') else get_product_discount(product)
+        original, discount, name = product.price * qty, Decimal('0.00'), ''
+        if offer:
+            if source == 'banner':
+                single = product.price * offer.offer_amount / 100 if offer.offer_type == 'percentage' else offer.offer_amount
+                single, name = min(single, product.price), offer.title
+            else:
+                single, name = offer.calculate_discount(product.price)['discount_amount'], offer.name
+            discount = single * qty
+        return {'original_subtotal': float(original), 'discount_amount': float(discount), 'subtotal': float(original - discount), 'discount_applied': bool(offer), 'discount_name': name}
 
-        discount = get_product_discount(product)
+    def summary():
+        items = []
+        for pid, q in cart_products.items():
+            p = Product.objects.filter(id=pid, status='active').first()
+            if p and int(q) >= 1:
+                items.append({'id': p.id, 'name': p.name, 'slug': p.slug, 'image': p.cover_image.url if p.cover_image else '', 'quantity': int(q), **get_price(p, int(q))})
+        return {'cart_items': items, 'cart_total': float(sum(i['subtotal'] for i in items)),
+                'original_cart_total': float(sum(i['original_subtotal'] for i in items)),
+                'total_discount': float(sum(i['discount_amount'] for i in items))}
 
-        original_subtotal = product.price * quantity
-        discount_amount = 0
-        final_subtotal = original_subtotal
-
-        if discount:
-            price_data = discount.calculate_discount(product.price)
-
-            discount_amount = price_data['discount_amount'] * quantity
-            final_subtotal = original_subtotal - discount_amount
-
-        return {
-            'original_subtotal': float(original_subtotal),
-            'discount_amount': float(discount_amount),
-            'subtotal': float(final_subtotal),
-            'discount_applied': bool(discount),
-            'discount_name': discount.name if discount else '',
-        }
-
-    # HEADER CART SUMMARY
-    def get_cart_summary():
-
-        cart_items = []
-        cart_total = 0
-        original_cart_total = 0
-        total_discount = 0
-
-        for pid, qty in product_cart.items():
-
-            try:
-                cart_product = Product.objects.get(
-                    id=pid,
-                    status='active'
-                )
-
-                qty = int(qty)
-
-                if qty < 1:
-                    continue
-
-                price_data = get_product_price(cart_product, qty)
-
-                cart_total += price_data['subtotal']
-                original_cart_total += price_data['original_subtotal']
-                total_discount += price_data['discount_amount']
-
-                cart_items.append({
-                    'id': cart_product.id,
-                    'name': cart_product.name,
-                    'slug': cart_product.slug,
-                    'image': (
-                        cart_product.cover_image.url
-                        if cart_product.cover_image else ''
-                    ),
-                    'quantity': qty,
-                    **price_data,
-                })
-
-            except (Product.DoesNotExist, ValueError, TypeError):
-                continue
-
-        return {
-            'cart_items': cart_items,
-            'cart_total': float(cart_total),
-            'original_cart_total': float(original_cart_total),
-            'total_discount': float(total_discount),
-        }
-
-    # VALIDATE PRODUCT ID
     try:
-        product_id = str(int(product_id))
+        pid = str(int(request.POST.get('product_id')))
     except (ValueError, TypeError):
-        return JsonResponse({
-            'success': False,
-            'message': 'Invalid product.'
-        }, status=400)
+        return _err('Invalid product.')
 
-    # GET PRODUCT
-    try:
-        product = Product.objects.get(
-            id=product_id,
-            status='active'
-        )
-    except Product.DoesNotExist:
-        return JsonResponse({
-            'success': False,
-            'message': 'Product not available.'
-        }, status=404)
+    product = Product.objects.filter(id=pid, status='active').first()
+    if not product:
+        return _err('Product not available.', 404)
 
-    # REMOVE PRODUCT
     if action == 'remove':
+        if pid not in cart_products:
+            return _err('Product not found in cart.', 404)
+        del cart_products[pid]
+        offers.pop(pid, None)
+        request.session['cart'] = cart
+        return JsonResponse({'success': True, 'message': 'Product removed from cart successfully.', 'cart_count': count(), **summary()})
 
-        if product_id not in product_cart:
-            return JsonResponse({
-                'success': False,
-                'message': 'Product not found in cart.'
-            }, status=404)
+    if action not in ('update', 'add'):
+        return _err('Invalid cart action.')
 
-        del product_cart[product_id]
+    try:
+        qty = int(request.POST.get('quantity', 1))
+    except (ValueError, TypeError):
+        return _err('Invalid quantity.')
+    if qty < 1:
+        return _err('Quantity must be at least 1.')
 
-        cart_data['products'] = product_cart
-        request.session['cart'] = cart_data
-        request.session.modified = True
+    new_qty = qty if action == 'update' else int(cart_products.get(pid, 0)) + qty
+    if new_qty > product.stock:
+        return _err(f'Only {product.stock} items are available in stock.')
 
-        cart_count = sum(int(qty) for qty in product_cart.values())
+    if action == 'add':
+        source, offer_id = request.POST.get('offer_source', '').strip(), request.POST.get('offer_id', '').strip()
+        if source in ('banner', 'discount'):
+            if not offer_id.isdigit():
+                return _err('Invalid offer.')
+            if not get_offer(product, source, offer_id):
+                return _err('This offer is no longer available.')
+            offers[pid] = {'source': source, 'id': offer_id}
+        else:
+            offers.pop(pid, None)
 
-        return JsonResponse({
-            'success': True,
-            'message': 'Product removed from cart successfully.',
-            'cart_count': cart_count,
-            **get_cart_summary(),
-        })
-
-    # UPDATE PRODUCT QUANTITY
-    elif action == 'update':
-
-        try:
-            quantity = int(request.POST.get('quantity', 1))
-        except (ValueError, TypeError):
-            return JsonResponse({
-                'success': False,
-                'message': 'Invalid quantity.'
-            }, status=400)
-
-        if quantity < 1:
-            return JsonResponse({
-                'success': False,
-                'message': 'Quantity must be at least 1.'
-            }, status=400)
-
-        if quantity > product.stock:
-            return JsonResponse({
-                'success': False,
-                'message': f'Only {product.stock} items are available in stock.'
-            }, status=400)
-
-        product_cart[product_id] = quantity
-
-        cart_data['products'] = product_cart
-        request.session['cart'] = cart_data
-        request.session.modified = True
-
-        cart_count = sum(int(qty) for qty in product_cart.values())
-
-        price_data = get_product_price(product, quantity)
-
-        return JsonResponse({
-            'success': True,
-            'message': 'Cart quantity updated successfully.',
-            'cart_count': cart_count,
-            'quantity': quantity,
-            **price_data,
-            **get_cart_summary(),
-        })
-
-    # ADD PRODUCT
-    elif action == 'add':
-
-        try:
-            requested_quantity = int(request.POST.get('quantity', 1))
-        except (ValueError, TypeError):
-            return JsonResponse({
-                'success': False,
-                'message': 'Invalid quantity.'
-            }, status=400)
-
-        if requested_quantity < 1:
-            return JsonResponse({
-                'success': False,
-                'message': 'Quantity must be at least 1.'
-            }, status=400)
-
-        current_quantity = int(product_cart.get(product_id, 0))
-        new_quantity = current_quantity + requested_quantity
-
-        if new_quantity > product.stock:
-            return JsonResponse({
-                'success': False,
-                'message': f'Only {product.stock} items are available in stock.'
-            }, status=400)
-
-        product_cart[product_id] = new_quantity
-
-        cart_data['products'] = product_cart
-        request.session['cart'] = cart_data
-        request.session.modified = True
-
-        cart_count = sum(int(qty) for qty in product_cart.values())
-
-        price_data = get_product_price(product, new_quantity)
-
-        return JsonResponse({
-            'success': True,
-            'message': 'Product added to cart successfully.',
-            'cart_count': cart_count,
-            'product_id': product.id,
-            'quantity': new_quantity,
-            **price_data,
-            **get_cart_summary(),
-        })
-
+    cart_products[pid] = new_qty
+    request.session['cart'] = cart
     return JsonResponse({
-        'success': False,
-        'message': 'Invalid cart action.'
-    }, status=400)
-
+        'success': True, 'cart_count': count(), 'product_id': product.id, 'quantity': new_qty,
+        'message': 'Product added to cart successfully.' if action == 'add' else 'Cart quantity updated successfully.',
+        **get_price(product, new_qty), **summary(),
+    })
 
 @customer_login_required
 def checkout(request):
 
-    # GET LOGGED-IN CUSTOMER
-    customer = Customer_db.objects.get(
-        id=request.session.get('customer_id')
-    )
+    customer = Customer_db.objects.get(id=request.session.get('customer_id'))
 
-    # SPLIT CUSTOMER NAME
     name_parts = customer.full_name.strip().split(maxsplit=1)
-
     first_name = name_parts[0] if name_parts else ''
     last_name = name_parts[1] if len(name_parts) > 1 else ''
 
-    # GET CART DATA FROM SESSION
     cart_data = request.session.get('cart', {})
     product_cart = cart_data.get('products', {})
+    product_offers = cart_data.get('product_offers', {})
 
     cart_products = []
-
     cart_total = Decimal('0.00')
     original_cart_total = Decimal('0.00')
     total_discount = Decimal('0.00')
 
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
     for product_id, quantity in product_cart.items():
-
         try:
-            product = Product.objects.get(
-                id=product_id,
-                status='active'
-            )
-
+            product = Product.objects.get(id=product_id, status='active')
             quantity = int(quantity)
 
             if quantity < 1:
                 continue
 
-            # ORIGINAL PRICE
-            original_subtotal = product.price * quantity
+            offer_info = product_offers.get(str(product.id), {})
+            source = offer_info.get('source', '')
+            offer_id = offer_info.get('id')
+            offer = None
+            unit_discount = Decimal('0.00')
 
-            # GET LATEST VALID DISCOUNT
-            discount = get_product_discount(product)
+            if source == 'banner':
+                offer = Banner_db.objects.filter(
+                    id=offer_id, products=product, status='approved',
+                    payment_status__in=['paid', 'not_required'],
+                    start_date__lte=today, end_date__gte=today
+                ).first()
 
-            discount_amount = Decimal('0.00')
+                if offer:
+                    unit_discount = (
+                        product.price * offer.offer_amount / Decimal('100')
+                        if offer.offer_type == 'percentage'
+                        else offer.offer_amount
+                    )
+                    unit_discount = min(unit_discount, product.price)
 
-            if discount:
-                price_data = discount.calculate_discount(product.price)
+            elif source == 'discount':
+                offer = Discount.objects.filter(
+                    id=offer_id, products=product, is_active=True,
+                    valid_from__lte=today, valid_till__gte=today,
+                    vendor=product.vendor if not product.added_by_admin else None
+                ).filter(
+                    Q(valid_days='') | Q(valid_days__icontains=today_name)
+                ).first()
 
-                discount_amount = (
-                    price_data['discount_amount'] * quantity
-                )
+            else:
+                offer = get_product_discount(product)
 
-            # FINAL PRICE AFTER DISCOUNT
-            subtotal = original_subtotal - discount_amount
+            if offer and source != 'banner':
+                unit_discount = offer.calculate_discount(product.price)['discount_amount']
 
-            original_cart_total += original_subtotal
+            original = product.price * quantity
+            discount_amount = unit_discount * quantity
+            subtotal = original - discount_amount
+
+            original_cart_total += original
             total_discount += discount_amount
             cart_total += subtotal
 
             cart_products.append({
                 'product': product,
                 'quantity': quantity,
-
-                # PRICE DETAILS
-                'original_subtotal': original_subtotal,
+                'original_subtotal': original,
                 'discount_amount': discount_amount,
                 'subtotal': subtotal,
-
-                # DISCOUNT DETAILS
-                'discount': discount,
-                'discount_applied': bool(discount),
+                'discount': offer,
+                'offer': offer,
+                'offer_source': source,
+                'offer_name': (
+                    offer.title if source == 'banner' and offer
+                    else offer.name if offer else ''
+                ),
+                'discount_applied': bool(offer),
+                'unit_discount': unit_discount,
+                'final_unit_price': product.price - unit_discount,
             })
 
         except (Product.DoesNotExist, ValueError, TypeError):
             continue
 
-    # EMPTY CART CHECK
     if not cart_products:
         return redirect('cart')
 
-    # GET CUSTOMER SAVED ADDRESSES
     saved_addresses = CustomerAddress_db.objects.filter(
         customer=customer
     ).order_by('-is_default', '-created_at')
 
-    # SHIPPING
     shipping_charge = Decimal('0.00')
-
-    # GRAND TOTAL
     grand_total = cart_total + shipping_charge
 
     context = {
         'cart_products': cart_products,
-
-        # TOTAL DETAILS
         'cart_total': cart_total,
         'original_cart_total': original_cart_total,
         'total_discount': total_discount,
-
         'shipping_charge': shipping_charge,
         'grand_total': grand_total,
-
-        # CUSTOMER DETAILS
         'customer': customer,
         'first_name': first_name,
         'last_name': last_name,
@@ -1075,6 +1021,10 @@ def place_order(request):
     # GET SESSION CART
     cart_data = request.session.get('cart', {})
     product_cart = cart_data.get('products', {})
+    product_offers = cart_data.get('product_offers', {})
+
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
 
     if not product_cart:
         return JsonResponse({
@@ -1116,35 +1066,69 @@ def place_order(request):
                         f'Vendor information missing for {product.name}.'
                     )
 
-                # =================================
-                # GET LATEST VALID DISCOUNT
-                # =================================
+                
+                # GET SELECTED OFFER
 
-                discount = get_product_discount(product)
+                offer_info = product_offers.get(str(product.id), {})
+                offer_source = offer_info.get('source', '')
+                offer_id = offer_info.get('id')
 
+                discount = None
                 unit_discount = Decimal('0.00')
 
-                if discount:
-                    price_data = discount.calculate_discount(product.price)
+                # BANNER OFFER
+                if offer_source == 'banner':
+                    discount = Banner_db.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        status='approved',
+                        payment_status__in=['paid', 'not_required'],
+                        start_date__lte=today,
+                        end_date__gte=today
+                    ).first()
 
-                    unit_discount = price_data['discount_amount'].quantize(
-                        Decimal('0.01')
-                    )
+                    if discount:
+                        unit_discount = (
+                            product.price * discount.offer_amount / Decimal('100')
+                            if discount.offer_type == 'percentage'
+                            else discount.offer_amount
+                        )
+                        unit_discount = min(unit_discount, product.price)
 
-                # TOTAL ITEM DISCOUNT
+                # DISCOUNT OFFER
+                elif offer_source == 'discount':
+                    discount = Discount.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        is_active=True,
+                        valid_from__lte=today,
+                        valid_till__gte=today,
+                        vendor=product.vendor if not product.added_by_admin else None
+                    ).filter(
+                        Q(valid_days='') | Q(valid_days__icontains=today_name)
+                    ).first()
+
+                # NORMAL SHOP DISCOUNT
+                else:
+                    discount = get_product_discount(product)
+
+                if discount and offer_source != 'banner':
+                    unit_discount = discount.calculate_discount(
+                        product.price
+                    )['discount_amount']
+
+                unit_discount = unit_discount.quantize(Decimal('0.01'))
+
                 total_item_discount = unit_discount * quantity
 
-                # ORIGINAL AND FINAL ITEM TOTAL
                 original_subtotal = product.price * quantity
-
-                final_subtotal = (
-                    original_subtotal - total_item_discount
-                )
+                final_subtotal = original_subtotal - total_item_discount
 
                 verified_products.append({
                     'product': product,
                     'quantity': quantity,
                     'discount': discount,
+                    'offer_source': offer_source,
                     'unit_discount': unit_discount,
                     'discount_amount': total_item_discount,
                     'original_subtotal': original_subtotal,
@@ -1268,7 +1252,6 @@ def place_order(request):
 
                     customer_note=order_notes,
                 )
-
                 # =================================
                 # CREATE ORDER ITEMS
                 # =================================
@@ -2467,124 +2450,96 @@ def add_to_compare(request, product_id):
 
     return redirect('shop')
 
-
 def service_detail(request, slug):
 
     service = get_object_or_404(
-        Service_db.objects.select_related(
-            'service_category',
-            'vendor'
-        ).prefetch_related(
-            'images',
-            'service_locations',
-            Prefetch(
-                'packages',
-                queryset=ServicePackage.objects.prefetch_related('points')
-            )
+        Service_db.objects.select_related('service_category', 'vendor').prefetch_related(
+            'images', 'service_locations',
+            Prefetch('packages', queryset=ServicePackage.objects.prefetch_related('points'))
         ),
-        slug=slug,
-        status='active'
+        slug=slug, status='active'
     )
 
-    # RELATED SERVICES
-    if service.service_category:
+    related_services = Service_db.objects.filter(
+        service_category=service.service_category, status='active'
+    ).exclude(pk=service.pk).select_related(
+        'service_category', 'vendor'
+    ).prefetch_related('images').order_by('-created_at')[:12] if service.service_category else Service_db.objects.none()
 
-        related_services = Service_db.objects.filter(
-            service_category=service.service_category,
-            status='active'
-        ).exclude(
-            pk=service.pk
-        ).select_related(
-            'service_category',
-            'vendor'
-        ).prefetch_related(
-            'images'
-        ).order_by('-created_at')[:12]
-
-    else:
-        related_services = Service_db.objects.none()
-
-    # CUSTOMER SAVED ADDRESSES
     customer_id = request.session.get('customer_id')
+    saved_addresses = CustomerAddress_db.objects.filter(
+        customer_id=customer_id
+    ).order_by('-id') if customer_id else []
 
-    saved_addresses = []
-
-    if customer_id:
-        saved_addresses = CustomerAddress_db.objects.filter(
-            customer_id=customer_id
-        ).order_by('-id')
-
-    # SERVICE LOCATIONS
-    service_locations = service.service_locations.all()
-
-    # SERVICE LOCATION LOGIC
     is_online_service = service.service_mode == 'online'
+    offers_home_service = not is_online_service and service.location_type in ['customer_home', 'both']
+    offers_provider_location = not is_online_service and service.location_type in ['vendor_shop', 'both']
 
-    offers_home_service = (
-        not is_online_service and
-        service.location_type in ['customer_home', 'both']
-    )
-
-    offers_provider_location = (
-        not is_online_service and
-        service.location_type in ['vendor_shop', 'both']
-    )
-
-    offers_both_locations = (
-        offers_home_service and offers_provider_location
-    )
-
-    # SERVICE DISCOUNT
     today = timezone.localdate()
+    offer_source = request.GET.get('offer_source', '').strip()
+    offer_id = request.GET.get('offer_id', '').strip()
 
-    service_discount = Discount.objects.filter(
-        services=service,
-        is_active=True,
-        valid_from__lte=today,
-        valid_till__gte=today
-    ).distinct().order_by('-created_at').first()
+    service_discount = None
+    service_banner = None
 
-    # CHECK VALID WEEKDAY
+    if offer_source == 'banner' and offer_id.isdigit():
+        service_banner = Banner_db.objects.filter(
+            id=offer_id, services=service, status='approved',
+            payment_status__in=['paid', 'not_required'],
+            start_date__lte=today, end_date__gte=today
+        ).first()
+
+    elif offer_source == 'discount' and offer_id.isdigit():
+        service_discount = Discount.objects.filter(
+            id=offer_id, services=service, is_active=True,
+            valid_from__lte=today, valid_till__gte=today
+        ).distinct().first()
+
+    elif not offer_source and not offer_id:
+        service_discount = Discount.objects.filter(
+            services=service, is_active=True,
+            valid_from__lte=today, valid_till__gte=today
+        ).distinct().order_by('-created_at').first()
+
     if service_discount:
         valid_days = service_discount.get_valid_days_list()
-
-        if valid_days and today.strftime('%A').lower() not in [
-            day.lower() for day in valid_days
-        ]:
+        if valid_days and today.strftime('%A').lower() not in [d.lower() for d in valid_days]:
             service_discount = None
 
-    # CALCULATE PACKAGE DISCOUNT
     for package in service.packages.all():
-
         package.discount_amount = Decimal('0.00')
         package.final_price = package.amount
 
-        if service_discount:
-            result = service_discount.calculate_discount(package.amount)
+        if service_banner:
+            amount = service_banner.offer_amount
+            discount = package.amount * amount / Decimal('100') if service_banner.offer_type == 'percentage' else amount
+            package.discount_amount = min(discount, package.amount)
 
-            package.discount_amount = result['discount_amount']
-            package.final_price = result['final_price']
+        elif service_discount:
+            package.discount_amount = service_discount.calculate_discount(package.amount)['discount_amount']
+
+        package.final_price = package.amount - package.discount_amount
 
     context = {
         'service': service,
         'service_images': service.images.all(),
         'service_packages': service.packages.all(),
         'related_services': related_services,
-
         'is_customer_logged_in': bool(customer_id),
         'saved_addresses': saved_addresses,
-
         'service_discount': service_discount,
-
-        # SERVICE LOCATION DETAILS
-        'service_locations': service_locations,
+        'service_banner': service_banner,
+        'offer_source': offer_source if service_banner or service_discount else '',
+        'offer_id': offer_id if service_banner or service_discount else '',
+        'service_locations': service.service_locations.all(),
         'is_online_service': is_online_service,
         'offers_home_service': offers_home_service,
         'offers_provider_location': offers_provider_location,
-        'offers_both_locations': offers_both_locations,
+        'offers_both_locations': offers_home_service and offers_provider_location,
     }
 
     return render(request, 'service_details.html', context)
+
 
 @require_POST
 def create_service_booking(request, slug):
@@ -2766,42 +2721,101 @@ def create_service_booking(request, slug):
     # ORIGINAL PACKAGE AMOUNT
     booking_amount = package_price
 
-    # 7. APPLY SERVICE DISCOUNT
+    # 7. APPLY SELECTED SERVICE OFFER
     from decimal import Decimal
+
     discount_amount = Decimal('0.00')
     selected_discount = None
-
-    # CUSTOMER BOOKING DATE (TODAY)
+    selected_banner = None
     booking_today = timezone.localdate()
 
-    applicable_discounts = Discount.objects.filter(
-        services=service,
-        is_active=True,
-        valid_from__lte=booking_today,
-        valid_till__gte=booking_today
-    ).distinct().order_by('-created_at')
+    offer_source = request.POST.get('offer_source', '').strip()
+    offer_id = request.POST.get('offer_id', '').strip()
 
-    booking_day = booking_today.strftime('%A').lower()
+    if offer_source or offer_id:
 
-    for discount in applicable_discounts:
+        if not offer_id.isdigit() or offer_source not in ['banner', 'discount']:
+            return JsonResponse({
+                'success': False,
+                'message': 'Invalid offer selected.'
+            }, status=400)
 
-        valid_days = discount.get_valid_days_list()
+        if offer_source == 'banner':
+            selected_banner = Banner_db.objects.filter(
+                id=offer_id,
+                services=service,
+                status='approved',
+                payment_status__in=['paid', 'not_required'],
+                start_date__lte=booking_today,
+                end_date__gte=booking_today
+            ).first()
 
-        if not valid_days or booking_day in [
-            day.lower() for day in valid_days
-        ]:
-            selected_discount = discount
-            break
+            if not selected_banner:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Selected banner offer is no longer available.'
+                }, status=400)
 
-    # CALCULATE DISCOUNT ON SELECTED PACKAGE AMOUNT
-    if selected_discount:
+            amount = selected_banner.offer_amount
 
-        discount_result = selected_discount.calculate_discount(
-            package_price
-        )
+            discount_amount = (
+                package_price * amount / Decimal('100')
+                if selected_banner.offer_type == 'percentage'
+                else amount
+            )
 
-        discount_amount = discount_result['discount_amount']
-        booking_amount = discount_result['final_price']
+            discount_amount = min(discount_amount, package_price)
+
+        elif offer_source == 'discount':
+            selected_discount = Discount.objects.filter(
+                id=offer_id,
+                services=service,
+                is_active=True,
+                valid_from__lte=booking_today,
+                valid_till__gte=booking_today
+            ).distinct().first()
+
+            if not selected_discount:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Selected discount is no longer available.'
+                }, status=400)
+
+            valid_days = selected_discount.get_valid_days_list()
+            booking_day = booking_today.strftime('%A').lower()
+
+            if valid_days and booking_day not in [day.lower() for day in valid_days]:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Selected discount is not valid today.'
+                }, status=400)
+
+            result = selected_discount.calculate_discount(package_price)
+            discount_amount = result['discount_amount']
+
+    else:
+        # NORMAL SERVICE DETAIL PAGE
+        applicable_discounts = Discount.objects.filter(
+            services=service,
+            is_active=True,
+            valid_from__lte=booking_today,
+            valid_till__gte=booking_today
+        ).distinct().order_by('-created_at')
+
+        booking_day = booking_today.strftime('%A').lower()
+
+        for discount in applicable_discounts:
+            valid_days = discount.get_valid_days_list()
+
+            if not valid_days or booking_day in [day.lower() for day in valid_days]:
+                selected_discount = discount
+                break
+
+        if selected_discount:
+            result = selected_discount.calculate_discount(package_price)
+            discount_amount = result['discount_amount']
+
+    booking_amount = package_price - discount_amount
     
     # 8. VALIDATE SERVICE MODE & LOCATION
 
@@ -3663,3 +3677,30 @@ def get_product_discount(product):
     ).first()
 
     return discount
+
+def banner_discount_items(request, banner_id):
+    today = timezone.localdate()
+    banner = Banner_db.objects.filter(
+        id=banner_id, status='approved', start_date__lte=today, end_date__gte=today,
+        payment_status__in=['paid', 'not_required']
+    ).first()
+
+    if not banner:
+        return render(request, 'discount_items.html', {'banner_unavailable': True})
+
+    products = banner.products.filter(status='active', stock__gt=0, product_type='physical')
+    services = banner.services.filter(status='active')
+
+    def apply_discount(item, item_type):
+        discount = item.price * banner.offer_amount / 100 if banner.offer_type == 'percentage' else banner.offer_amount
+        item.original_price, item.item_type = item.price, item_type
+        item.discount_amount = min(discount, item.price)
+        item.final_price = item.price - item.discount_amount
+        return item
+
+    items = [apply_discount(p, 'product') for p in products] + [apply_discount(s, 'service') for s in services]
+
+    return render(request, 'discount_items.html', {
+        'banner': banner, 'items': items, 'is_banner_details': True,
+        'product_count': products.count(), 'service_count': services.count(),
+    })

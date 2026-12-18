@@ -774,118 +774,124 @@
               <div class="form-text">Choose how this service is provided.</div>
           </div>
         <!-- Location Management -->
-        <div id="locationManagement" style="display:none;">
-            <!-- Home Service Toggle -->
-            <div class="mb-3 d-flex align-items-center justify-content-between">
 
-                <label class="form-label fw-semibold mb-0">
-                    Home Service Available?
-                </label>
+<!-- Location Management -->
+<div id="locationManagement" style="display:none;">
 
-                <div class="form-check form-switch">
-                    <input class="form-check-input"
-                        type="checkbox"
-                        name="is_home_service"
-                        id="homeServiceToggle"
-                        value="on"
-                        {% if service and service.is_home_service %}checked{% endif %}
-                        style="width: 42px; height: 22px; cursor: pointer;">
-                </div>
+    <!-- Service Availability Location -->
+    <div class="mb-3" id="locationTypeSection">
 
-            </div>
-            <!-- Location Scope -->
-            <div class="mb-3">
+        <label class="form-label fw-semibold">
+            Service Availability Location
+        </label>
 
-                <label class="form-label fw-semibold">Location Scope</label>
+        <select name="location_type" id="locationType" class="form-select">
 
-                <select name="location_scope" id="locationScope" class="form-select">
+            <option value="customer_home"
+                {% if service and service.location_type == 'customer_home' %}selected{% endif %}>
+                Customer Home Only
+            </option>
 
-                    <option value="">Select Location Scope</option>
+            <option value="vendor_shop"
+                {% if not service or service.location_type == 'vendor_shop' %}selected{% endif %}>
+                Service Provider Location Only
+            </option>
 
-                    <option value="specific"
-                        {% if service and service.location_scope == 'specific' %}selected{% endif %}>
-                        Specific Location
-                    </option>
+            <option value="both"
+                {% if service and service.location_type == 'both' %}selected{% endif %}>
+                Both Home & Service Provider Location
+            </option>
 
-                    <option value="city"
-                        {% if service and service.location_scope == 'city' %}selected{% endif %}>
-                        City
-                    </option>
+        </select>
 
-                    <option value="district"
-                        {% if service and service.location_scope == 'district' %}selected{% endif %}>
-                        District
-                    </option>
+    </div>
 
-                    <option value="state"
-                        {% if service and service.location_scope == 'state' %}selected{% endif %}>
-                        State
-                    </option>
+    <!-- Home Service Location Scope -->
+    <div class="mb-3" id="locationSection" style="display:none;">
 
-                    <option value="country"
-                        {% if service and service.location_scope == 'country' %}selected{% endif %}>
-                        Country
-                    </option>
+        <label class="form-label fw-semibold">Home Service Area Type</label>
 
-                </select>
-            </div>
-            <!-- Service Locations -->
-            <div class="mb-3" id="serviceLocationDiv" style="display:none;">
+        <select name="location_scope" id="locationScope" class="form-select">
 
-                <label class="form-label fw-semibold">Service Locations</label>
+            <option value="">Select Area Type</option>
 
-                <input type="text"
-                    id="location-input"
-                    class="form-control mb-2"
-                    placeholder="Press Enter to add location...">
-                    <small class="text-muted d-block mb-2">
-                        <i class="ti ti-info-circle"></i>
-                        Type a location and press <strong>Enter</strong> to add it.
-                    </small>
-                <div id="locations-display" class="d-flex flex-wrap gap-2"></div>
+            <option value="city"
+                {% if service and service.location_scope == 'city' %}selected{% endif %}>
+                City
+            </option>
 
-                <input type="hidden"
-                    name="service_locations"
-                    id="locations-hidden">
-            </div>
-            <!-- Common Radius -->
-            <div class="mb-3" id="serviceRadiusDiv" style="display:none;">
+            <option value="district"
+                {% if service and service.location_scope == 'district' %}selected{% endif %}>
+                District
+            </option>
 
-                <label class="form-label fw-semibold">Service Radius (KM)</label>
+            <option value="state"
+                {% if service and service.location_scope == 'state' %}selected{% endif %}>
+                State
+            </option>
 
-                <input type="number"
-                    name="service_radius"
-                    id="serviceRadius"
-                    class="form-control"
-                    min="0.1"
-                    step="0.1"
-                    value="{{ service.service_radius|default:'' }}"
-                    placeholder="Enter radius in KM">
+            <option value="specific"
+                {% if service and service.location_scope == 'specific' %}selected{% endif %}>
+                Custom Place
+            </option>
 
-                <div class="form-text">
-                    Same radius will apply to all selected locations.
-                </div>
+        </select>
 
-            </div>
+    </div>
 
+    <!-- Service Provider Locations -->
+    <div class="mb-3" id="locationInputSection" style="display:none;">
+
+        <label class="form-label fw-semibold" id="locationInputLabel">
+            Service Provider Locations
+        </label>
+
+        <input type="text"
+            id="serviceLocationInput"
+            class="form-control mb-2"
+            placeholder="Press Enter to add location...">
+
+        <small class="text-muted d-block mb-2">
+            <i class="ti ti-info-circle"></i>
+            Type a location and press <strong>Enter</strong> to add it.
+        </small>
+
+        <div id="serviceLocationTags" class="d-flex flex-wrap gap-2"></div>
+
+        <div id="serviceLocationHiddenInputs"></div>
+
+    </div>
+
+    <!-- Home Service Radius -->
+    <div class="mb-3" id="serviceRadiusSection" style="display:none;">
+
+        <label class="form-label fw-semibold">Service Radius (KM)</label>
+
+        <input type="number"
+            name="service_radius"
+            id="serviceRadius"
+            class="form-control"
+            min="0.1"
+            step="0.1"
+            value="{{ service.service_radius|default:'' }}"
+            placeholder="Enter radius in KM">
+
+        <div class="form-text">
+            Same radius will apply to all selected home service areas.
         </div>
-        {{ locations|json_script:"existing-locations-data" }}          <!-- Home service toggle -->
-          <!-- <div class="d-flex align-items-center justify-content-between p-3 bg-light rounded border">
-            <div class="d-flex align-items-center gap-3">
-              <iconify-icon icon="solar:home-2-broken" class="fs-22 text-primary"></iconify-icon>
-              <div>
-                <div class="fw-semibold fs-14">Also Available as Home Service</div>
-                <div class="text-muted fs-12">Customer can book this service at their own location</div>
-              </div>
-            </div>
-            <div class="form-check form-switch mb-0">
-              <input class="form-check-input" type="checkbox" name="is_home_service"
-                     id="homeToggle" role="switch"
-                     {% if service.is_home_service %}checked{% endif %}
-                     style="width:42px;height:22px;cursor:pointer;">
-            </div>
-          </div> -->
 
+    </div>
+
+</div>
+
+<!-- Existing Service Locations -->
+<div id="existingServiceLocations" hidden>
+    {% for loc in service_locations %}
+        <span data-location="{{ loc.location_name }}"></span>
+    {% endfor %}
+</div>
+
+        {{ locations|json_script:"existing-locations-data" }}          <!-- Home service toggle -->
         </div>
       </div>
 
@@ -1467,118 +1473,140 @@ document.addEventListener('DOMContentLoaded', function () {
     // Location Elements
     const serviceMode = document.getElementById('serviceMode');
     const locationManagement = document.getElementById('locationManagement');
+    const locationType = document.getElementById('locationType');
     const locationScope = document.getElementById('locationScope');
 
-    const serviceLocationDiv = document.getElementById('serviceLocationDiv');
-    const serviceRadiusDiv = document.getElementById('serviceRadiusDiv');
+    const locationSection = document.getElementById('locationSection');
+    const locationInputSection = document.getElementById('locationInputSection');
+    const serviceRadiusSection = document.getElementById('serviceRadiusSection');
 
-    const locationInput = document.getElementById('location-input');
+    const locationInput = document.getElementById('serviceLocationInput');
     const serviceRadius = document.getElementById('serviceRadius');
 
-    const homeServiceToggle = document.getElementById('homeServiceToggle');
+    const locationTags = document.getElementById('serviceLocationTags');
+    const hiddenInputs = document.getElementById('serviceLocationHiddenInputs');
 
     // Existing Locations
-    const locationData = document.getElementById('existing-locations-data');
+    const locationData = document.getElementById('existingServiceLocations');
 
     let locations = [];
 
     if (locationData) {
-        try {
-            const parsedLocations = JSON.parse(locationData.textContent);
-            locations = Array.isArray(parsedLocations) ? parsedLocations : [];
-        } catch (error) {
-            locations = [];
-        }
+        locationData.querySelectorAll('[data-location]').forEach(item => {
+            const location = item.dataset.location.trim();
+
+            if (location && !locations.some(
+                loc => loc.toLowerCase() === location.toLowerCase()
+            )) {
+                locations.push(location);
+            }
+        });
     }
 
     // Update Location Fields
     function updateLocationFields() {
 
         const mode = serviceMode.value;
-        const scope = locationScope.value;
 
         if (mode === 'online') {
 
             locationManagement.style.display = 'none';
 
+            locationType.disabled = true;
+            locationScope.disabled = true;
+            serviceRadius.disabled = true;
+
             locationScope.required = false;
-            locationInput.required = false;
             serviceRadius.required = false;
+
+            locationInputSection.style.display = 'none';
+            locationSection.style.display = 'none';
+            serviceRadiusSection.style.display = 'none';
 
             return;
         }
 
-        // Offline / Hybrid
         locationManagement.style.display = 'block';
-        locationScope.required = true;
 
-        if (scope) {
+        locationType.disabled = false;
 
-            serviceLocationDiv.style.display = 'block';
-            serviceRadiusDiv.style.display = 'block';
+        const type = locationType.value;
 
-            locationInput.required = false;
-            serviceRadius.required = true;
+        const isHome = ['customer_home', 'both'].includes(type);
+        const hasProviderLocation = ['vendor_shop', 'both'].includes(type);
 
-        } else {
+        // Home Service Fields
+        locationSection.style.display = isHome ? 'block' : 'none';
+        serviceRadiusSection.style.display = isHome ? 'block' : 'none';
 
-            serviceLocationDiv.style.display = 'none';
-            serviceRadiusDiv.style.display = 'none';
+        locationScope.disabled = !isHome;
+        serviceRadius.disabled = !isHome;
 
-            locationInput.required = false;
-            serviceRadius.required = false;
-        }
+        locationScope.required = isHome;
+        serviceRadius.required = isHome;
+
+        // Provider Location Fields
+        locationInputSection.style.display = hasProviderLocation ? 'block' : 'none';
     }
 
     serviceMode.addEventListener('change', updateLocationFields);
-    locationScope.addEventListener('change', updateLocationFields);
-    homeServiceToggle.addEventListener('change', updateLocationFields);
+    locationType.addEventListener('change', updateLocationFields);
 
-    updateLocationFields();
-
-    // Render Location Tags
+    // Render Location Tags and Hidden Inputs
     function renderLocations() {
 
-        const disp = document.getElementById('locations-display');
+        locationTags.innerHTML = '';
+        hiddenInputs.innerHTML = '';
 
-        disp.innerHTML = '';
+        locations.forEach((location, index) => {
 
-        locations.forEach((location, i) => {
+            const tag = document.createElement('span');
 
-            let s = document.createElement('span');
+            tag.className = 'badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-medium';
 
-            s.className = 'badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 fw-medium';
+            const text = document.createElement('span');
+            text.textContent = location;
 
-            s.innerHTML = `${location} <span class="ms-2 text-danger" style="cursor:pointer;">✕</span>`;
+            const remove = document.createElement('span');
+            remove.className = 'ms-2 text-danger';
+            remove.style.cursor = 'pointer';
+            remove.textContent = '✕';
 
-            s.querySelector('span').addEventListener('click', function () {
-                removeLocation(i);
+            remove.addEventListener('click', function () {
+                removeLocation(index);
             });
 
-            disp.appendChild(s);
+            tag.appendChild(text);
+            tag.appendChild(remove);
 
+            locationTags.appendChild(tag);
+
+            // Separate hidden input for each location
+            const hidden = document.createElement('input');
+
+            hidden.type = 'hidden';
+            hidden.name = 'service_locations';
+            hidden.value = location;
+
+            hiddenInputs.appendChild(hidden);
         });
-
-        document.getElementById('locations-hidden').value = locations.join(',');
-
     }
 
     // Remove Location
-    function removeLocation(i) {
+    function removeLocation(index) {
 
-        locations.splice(i, 1);
+        locations.splice(index, 1);
         renderLocations();
-
     }
 
     // Add Location on Enter
-    locationInput.addEventListener('keydown', function(e) {
+    locationInput.addEventListener('keydown', function (e) {
 
         if (e.key === 'Enter') {
 
             e.preventDefault();
 
-            let value = this.value.trim();
+            const value = this.value.trim();
 
             if (value && !locations.some(
                 loc => loc.toLowerCase() === value.toLowerCase()
@@ -1587,11 +1615,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 locations.push(value);
                 renderLocations();
                 this.value = '';
-
             }
         }
     });
 
+    updateLocationFields();
     renderLocations();
 
     // Availability Days

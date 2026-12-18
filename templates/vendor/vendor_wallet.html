@@ -74,7 +74,442 @@
 
     </div>
 </div>
+{% if not show_monthly_details %}
+<div class="card mb-4">
 
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <div>
+            <h5 class="mb-1">Monthly Earnings</h5>
+            <p class="text-muted mb-0">
+                Month-wise commission and payout details
+            </p>
+        </div>
+
+        <!-- YEAR FILTER -->
+        <form method="GET">
+            <select name="year"
+                    class="form-select"
+                    onchange="this.form.submit()">
+
+                <option value="">All Years</option>
+
+                {% for year in available_years %}
+                    <option value="{{ year }}"
+                        {% if selected_year == year %}selected{% endif %}>
+                        {{ year }}
+                    </option>
+                {% endfor %}
+
+            </select>
+        </form>
+
+    </div>
+
+    <div class="card-body">
+        <div class="row g-3">
+
+            {% for item in payout_month_cards %}
+
+            <div class="col-xl-3 col-md-6">
+
+                <div class="card border rounded-3 h-100 mb-0">
+
+            <div class="card-body text-center py-3">
+
+                        <!-- MONTH & STATUS -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+
+                            <h6 class="fw-semibold mb-0">
+                                {{ item.month_label }}
+                            </h6>
+
+                            {% if item.status == 'RELEASED' %}
+                                <span class="badge bg-success-subtle text-success">
+                                    RELEASED
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning-subtle text-warning">
+                                    NOT RELEASED
+                                </span>
+                            {% endif %}
+
+                        </div>
+
+                        <!-- ICON -->
+                        <div class="avatar-sm bg-primary bg-opacity-10 rounded mx-auto mb-2 d-flex align-items-center justify-content-center">
+                            <iconify-icon icon="solar:wallet-money-bold-duotone"
+                                        class="fs-4 text-primary"></iconify-icon>
+                        </div>
+
+                        <!-- PENDING PAYOUT -->
+                        <p class="text-muted small mb-1">
+                            Pending Payout
+                        </p>
+
+                        <h4 class="fw-semibold text-primary mb-2">
+                            ₹ {{ item.final_payable|floatformat:2 }}
+                        </h4>
+
+                        <p class="text-muted small mb-2">
+                            {{ item.start_date|date:"d M Y" }} - {{ item.end_date|date:"d M Y" }}
+                        </p>
+
+                        <!-- VIEW DETAILS -->
+                        <a href="?month={{ item.month_key }}&year={{ selected_year }}"
+                        class="btn btn-primary btn-sm w-100">
+
+                            <i class="ti ti-eye me-1"></i>
+                            View Details
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <div class="col-12 text-center py-4">
+                <p class="text-muted mb-0">
+                    No monthly records available.
+                </p>
+            </div>
+
+            {% endfor %}
+
+        </div>
+    </div>
+
+</div>
+{% endif %}
+
+{% if show_monthly_details %}
+<!-- MONTHLY TRANSACTION DETAILS -->
+<div class="card mb-4">
+
+    <!-- HEADER -->
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <div class="d-flex align-items-center gap-2">
+
+            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                <iconify-icon icon="solar:transfer-horizontal-bold-duotone"
+                            class="fs-3 text-primary"></iconify-icon>
+            </span>
+
+            <div>
+                <h5 class="card-title mb-1">
+                    Monthly Transaction Details
+                </h5>
+
+                <p class="text-muted mb-0">
+                    Your product orders and completed service bookings
+                    - {{ month_date|date:"F Y" }}
+                </p>
+            </div>
+
+        </div>
+
+        <a href="{% url 'vendor_wallet' %}" class="btn btn-light border">
+            <i class="ti ti-arrow-left me-1"></i>
+            Back to Monthly Earnings
+        </a>
+
+    </div>
+    <div class="card-body">
+
+        <!-- TRANSACTION SUMMARY -->
+        <div class="row g-3">
+
+            <!-- GROSS EARNINGS -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:chart-2-bold-duotone"
+                                            class="fs-4 text-primary"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Gross Earnings</span>
+                        </div>
+
+                        <h4 class="fw-bold mb-0">
+                            ₹{{ monthly_gross_income|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMMISSION -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-danger d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:percent-bold-duotone"
+                                            class="fs-4 text-danger"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Commission</span>
+                        </div>
+
+                        <h4 class="fw-bold text-danger mb-0">
+                            ₹{{ monthly_total_commission|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BANNER CHARGES -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-warning d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:gallery-bold-duotone"
+                                            class="fs-4 text-warning"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Banner Charges</span>
+                        </div>
+
+                        <h4 class="fw-bold text-warning mb-1">
+                            ₹{{ monthly_banner_charges|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TOTAL PAID -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:wallet-money-bold-duotone"
+                                            class="fs-4 text-success"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Total Paid to You</span>
+                        </div>
+
+                        <h4 class="fw-bold text-success mb-0">
+                            ₹{{ monthly_total_withdrawn|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AVAILABLE BALANCE -->
+            <div class="col-xl col-md-6">
+                <div class="card border mb-0 h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="avatar-md rounded bg-soft-info d-flex align-items-center justify-content-center">
+                                <iconify-icon icon="solar:wallet-bold-duotone"
+                                            class="fs-4 text-info"></iconify-icon>
+                            </span>
+                            <span class="text-muted">Available Balance</span>
+                        </div>
+
+                        <h4 class="fw-bold text-info mb-0">
+                            ₹{{ wallet.available_balance|floatformat:2 }}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- TRANSACTION TABLE -->
+        <div class="table-responsive mt-3">
+            <table class="table table-hover table-centered align-middle table-nowrap">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Gross Amount</th>
+                        <th>Commission</th>
+                        <th>Net Earnings</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <!-- PRODUCT ORDERS -->
+                    {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
+
+                        {% for row in product_rows %}
+                        <tr>
+                            <td class="fw-semibold">
+                                #{{ row.order.order_id }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-primary">
+                                    <iconify-icon icon="solar:bag-4-bold-duotone" class="me-1"></iconify-icon>
+                                    Product
+                                </span>
+                            </td>
+
+                            <td class="text-muted">
+                                {{ row.date|date:"d M Y" }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                ₹{{ row.gross|floatformat:2 }}
+                            </td>
+
+                            <td class="text-danger">
+                                - ₹{{ row.platform_fee|floatformat:2 }}
+                            </td>
+
+                            <td class="fw-semibold text-success">
+                                ₹{{ row.net|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-success">
+                                    Delivered & Paid
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    {% endif %}
+
+                    <!-- SERVICE BOOKINGS -->
+                    {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
+
+                        {% for row in service_rows %}
+                        <tr>
+                            <td class="fw-semibold">
+                                #{{ row.booking.booking_id }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-info">
+                                    <iconify-icon icon="solar:case-round-bold-duotone" class="me-1"></iconify-icon>
+                                    Service
+                                </span>
+                            </td>
+
+                            <td class="text-muted">
+                                {{ row.date|date:"d M Y" }}
+                            </td>
+
+                            <td class="fw-semibold">
+                                ₹{{ row.gross|floatformat:2 }}
+                            </td>
+
+                            <td class="text-danger">
+                                - ₹{{ row.platform_fee|floatformat:2 }}
+                            </td>
+
+                            <td class="fw-semibold text-success">
+                                ₹{{ row.net|floatformat:2 }}
+                            </td>
+
+                            <td>
+                                <span class="badge badge-soft-success">
+                                    Completed & Paid
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    {% endif %}
+
+                    <!-- EMPTY STATE -->
+                    {% if not product_rows and not service_rows %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            <iconify-icon icon="solar:database-bold-duotone"
+                                          class="fs-1 d-block mb-2"></iconify-icon>
+                            No eligible transactions found for this month.
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                </tbody>
+
+                <!-- MONTHLY TOTAL -->
+                <tfoot>
+                    <tr class="table-light">
+                        <th colspan="3" class="py-3">
+                            Monthly Total
+                        </th>
+
+                        <th class="fw-bold">
+                            ₹{{ monthly_gross_income|floatformat:2 }}
+                        </th>
+
+                        <th class="fw-bold text-danger">
+                            ₹{{ monthly_total_commission|floatformat:2 }}
+                        </th>
+
+                        <th class="fw-bold text-success">
+                            ₹{{ monthly_total_net|floatformat:2 }}
+                        </th>
+
+                        <th></th>
+                    </tr>
+                </tfoot>
+
+            </table>
+        </div>
+
+            <!-- MONTHLY BANNER CHARGES SUMMARY -->
+            {% if monthly_banner_charges > 0 %}
+            <div class="border rounded p-3 mt-3">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="avatar-sm rounded bg-soft-warning d-flex align-items-center justify-content-center">
+                            <iconify-icon icon="solar:gallery-bold-duotone"
+                                        class="fs-4 text-warning"></iconify-icon>
+                        </span>
+
+                        <div>
+                            <h6 class="fw-semibold mb-0">Monthly Banner Charges</h6>
+                            <small class="text-muted">
+                                Total charges for all banners this month
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <h5 class="fw-bold text-warning mb-0">
+                            ₹{{ monthly_banner_charges|floatformat:2 }}
+                        </h5>
+                        <small class="text-muted">Total Charges</small>
+                    </div>
+
+                </div>
+
+            </div>
+            {% endif %}
+
+        <!-- FOOTER NOTE -->
+        <div class="alert alert-info d-flex align-items-start gap-2 mt-3 mb-0">
+
+            <iconify-icon icon="solar:info-circle-bold"
+                          class="fs-5"></iconify-icon>
+
+            <small class="mb-0">
+                Only delivered and paid product orders and completed and paid
+                service bookings are included in your earnings.
+                Cancelled and returned transactions are excluded.
+            </small>
+
+        </div>
+
+    </div>
+</div>
+{% endif %}
 <!-- OVERALL WALLET SUMMARY -->
 <div class="card mb-4">
 
@@ -310,7 +745,7 @@
                         </div>
 
                         <h4 class="fw-bold text-info mb-0">
-                            ₹{{ wallet.available_balance|floatformat:2 }}
+                            ₹{{ monthly_available_balance|floatformat:2 }}
                         </h4>
 
                     </div>
@@ -339,391 +774,6 @@
 
     </div>
 </div>
-
-{% if not show_monthly_details %}
-<div class="card mb-4">
-
-    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-        <div>
-            <h5 class="mb-1">Monthly Earnings</h5>
-            <p class="text-muted mb-0">
-                Month-wise commission and payout details
-            </p>
-        </div>
-
-        <!-- YEAR FILTER -->
-        <form method="GET">
-            <select name="year"
-                    class="form-select"
-                    onchange="this.form.submit()">
-
-                <option value="">All Years</option>
-
-                {% for year in available_years %}
-                    <option value="{{ year }}"
-                        {% if selected_year == year %}selected{% endif %}>
-                        {{ year }}
-                    </option>
-                {% endfor %}
-
-            </select>
-        </form>
-
-    </div>
-
-    <div class="card-body">
-        <div class="row g-3">
-
-            {% for item in payout_month_cards %}
-
-<div class="col-xl-3 col-md-6">
-
-    <div class="card border rounded-3 h-100 mb-0">
-
-<div class="card-body text-center py-3">
-
-            <!-- MONTH & STATUS -->
-            <div class="d-flex justify-content-between align-items-center mb-2">
-
-                <h6 class="fw-semibold mb-0">
-                    {{ item.month_label }}
-                </h6>
-
-                {% if item.status == 'RELEASED' %}
-                    <span class="badge bg-success-subtle text-success">
-                        RELEASED
-                    </span>
-                {% else %}
-                    <span class="badge bg-warning-subtle text-warning">
-                        NOT RELEASED
-                    </span>
-                {% endif %}
-
-            </div>
-
-            <!-- ICON -->
-            <div class="avatar-sm bg-primary bg-opacity-10 rounded mx-auto mb-2 d-flex align-items-center justify-content-center">
-                <iconify-icon icon="solar:wallet-money-bold-duotone"
-                              class="fs-4 text-primary"></iconify-icon>
-            </div>
-
-            <!-- PENDING PAYOUT -->
-            <p class="text-muted small mb-1">
-                Pending Payout
-            </p>
-
-            <h4 class="fw-semibold text-primary mb-2">
-                ₹ {{ item.final_payable|floatformat:2 }}
-            </h4>
-
-            <p class="text-muted small mb-2">
-                {{ item.start_date|date:"d M Y" }} - {{ item.end_date|date:"d M Y" }}
-            </p>
-
-            <!-- VIEW DETAILS -->
-            <a href="?month={{ item.month_key }}&year={{ selected_year }}"
-               class="btn btn-primary btn-sm w-100">
-
-                <i class="ti ti-eye me-1"></i>
-                View Details
-
-            </a>
-
-        </div>
-
-    </div>
-
-</div>
-
-            {% empty %}
-
-            <div class="col-12 text-center py-4">
-                <p class="text-muted mb-0">
-                    No monthly records available.
-                </p>
-            </div>
-
-            {% endfor %}
-
-        </div>
-    </div>
-
-</div>
-{% endif %}
-
-{% if show_monthly_details %}
-<!-- MONTHLY TRANSACTION DETAILS -->
-<div class="card mb-4">
-
-<!-- HEADER -->
-<div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-
-    <div class="d-flex align-items-center gap-2">
-
-        <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
-            <iconify-icon icon="solar:transfer-horizontal-bold-duotone"
-                          class="fs-3 text-primary"></iconify-icon>
-        </span>
-
-        <div>
-            <h5 class="card-title mb-1">
-                Monthly Transaction Details
-            </h5>
-
-            <p class="text-muted mb-0">
-                Your product orders and completed service bookings
-                - {{ month_date|date:"F Y" }}
-            </p>
-        </div>
-
-    </div>
-
-    <a href="{% url 'vendor_wallet' %}" class="btn btn-light border">
-        <i class="ti ti-arrow-left me-1"></i>
-        Back to Monthly Earnings
-    </a>
-
-</div>
-    <div class="card-body">
-
-        <!-- TRANSACTION SUMMARY -->
-        <div class="row g-3 mb-4">
-
-            {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
-            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
-                <div class="card bg-light border-0 mb-0">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="text-muted mb-1">Product Orders</p>
-                                <h4 class="fw-bold mb-1">
-                                    {{ monthly_total_orders }}
-                                </h4>
-                                <span class="text-muted small">
-                                    ₹{{ monthly_product_net|floatformat:2 }} Earnings
-                                </span>
-                            </div>
-
-                            <span class="avatar-md rounded bg-soft-primary d-flex align-items-center justify-content-center">
-                                <iconify-icon icon="solar:bag-4-bold-duotone"
-                                              class="fs-2 text-primary"></iconify-icon>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
-
-            {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
-            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
-                <div class="card bg-light border-0 mb-0">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="text-muted mb-1">Service Bookings</p>
-                                <h4 class="fw-bold mb-1">
-                                    {{ monthly_total_bookings }}
-                                </h4>
-                                <span class="text-muted small">
-                                    ₹{{ monthly_service_net|floatformat:2 }} Earnings
-                                </span>
-                            </div>
-
-                            <span class="avatar-md rounded bg-soft-success d-flex align-items-center justify-content-center">
-                                <iconify-icon icon="solar:case-round-bold-duotone"
-                                              class="fs-2 text-success"></iconify-icon>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endif %}
-
-            <!-- TOTAL TRANSACTIONS -->
-            <div class="{% if vendor.vendor_type == 'both' %}col-xl-4 col-md-6{% else %}col-xl-6 col-md-6{% endif %}">
-                <div class="card bg-light border-0 mb-0">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="text-muted mb-1">Total Transactions</p>
-                                <h4 class="fw-bold mb-1">
-                                    {{ monthly_total_transactions }}
-                                </h4>
-                                <span class="text-muted small">
-                                    ₹{{ monthly_gross_income|floatformat:2 }} Gross Earnings
-                                </span>
-                            </div>
-
-                            <span class="avatar-md rounded bg-soft-info d-flex align-items-center justify-content-center">
-                                <iconify-icon icon="solar:bill-bold-duotone"
-                                              class="fs-2 text-info"></iconify-icon>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- TRANSACTION TABLE -->
-        <div class="table-responsive">
-            <table class="table table-hover table-centered align-middle table-nowrap">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Transaction ID</th>
-                        <th>Type</th>
-                        <th>Date</th>
-                        <th>Gross Amount</th>
-                        <th>Commission</th>
-                        <th>Net Earnings</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    <!-- PRODUCT ORDERS -->
-                    {% if vendor.vendor_type == 'product' or vendor.vendor_type == 'both' %}
-
-                        {% for row in product_rows %}
-                        <tr>
-                            <td class="fw-semibold">
-                                #{{ row.order.order_id }}
-                            </td>
-
-                            <td>
-                                <span class="badge badge-soft-primary">
-                                    <iconify-icon icon="solar:bag-4-bold-duotone" class="me-1"></iconify-icon>
-                                    Product
-                                </span>
-                            </td>
-
-                            <td class="text-muted">
-                                {{ row.date|date:"d M Y" }}
-                            </td>
-
-                            <td class="fw-semibold">
-                                ₹{{ row.gross|floatformat:2 }}
-                            </td>
-
-                            <td class="text-danger">
-                                - ₹{{ row.platform_fee|floatformat:2 }}
-                            </td>
-
-                            <td class="fw-semibold text-success">
-                                ₹{{ row.net|floatformat:2 }}
-                            </td>
-
-                            <td>
-                                <span class="badge badge-soft-success">
-                                    Delivered & Paid
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-
-                    {% endif %}
-
-                    <!-- SERVICE BOOKINGS -->
-                    {% if vendor.vendor_type == 'service' or vendor.vendor_type == 'both' %}
-
-                        {% for row in service_rows %}
-                        <tr>
-                            <td class="fw-semibold">
-                                #{{ row.booking.booking_id }}
-                            </td>
-
-                            <td>
-                                <span class="badge badge-soft-info">
-                                    <iconify-icon icon="solar:case-round-bold-duotone" class="me-1"></iconify-icon>
-                                    Service
-                                </span>
-                            </td>
-
-                            <td class="text-muted">
-                                {{ row.date|date:"d M Y" }}
-                            </td>
-
-                            <td class="fw-semibold">
-                                ₹{{ row.gross|floatformat:2 }}
-                            </td>
-
-                            <td class="text-danger">
-                                - ₹{{ row.platform_fee|floatformat:2 }}
-                            </td>
-
-                            <td class="fw-semibold text-success">
-                                ₹{{ row.net|floatformat:2 }}
-                            </td>
-
-                            <td>
-                                <span class="badge badge-soft-success">
-                                    Completed & Paid
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
-
-                    {% endif %}
-
-                    <!-- EMPTY STATE -->
-                    {% if not product_rows and not service_rows %}
-                    <tr>
-                        <td colspan="7" class="text-center py-4 text-muted">
-                            <iconify-icon icon="solar:database-bold-duotone"
-                                          class="fs-1 d-block mb-2"></iconify-icon>
-                            No eligible transactions found for this month.
-                        </td>
-                    </tr>
-                    {% endif %}
-
-                </tbody>
-
-                <!-- MONTHLY TOTAL -->
-                <tfoot>
-                    <tr class="table-light">
-                        <th colspan="3" class="py-3">
-                            Monthly Total
-                        </th>
-
-                        <th class="fw-bold">
-                            ₹{{ monthly_gross_income|floatformat:2 }}
-                        </th>
-
-                        <th class="fw-bold text-danger">
-                            ₹{{ monthly_total_commission|floatformat:2 }}
-                        </th>
-
-                        <th class="fw-bold text-success">
-                            ₹{{ monthly_total_net|floatformat:2 }}
-                        </th>
-
-                        <th></th>
-                    </tr>
-                </tfoot>
-
-            </table>
-        </div>
-
-        <!-- FOOTER NOTE -->
-        <div class="alert alert-info d-flex align-items-start gap-2 mt-3 mb-0">
-
-            <iconify-icon icon="solar:info-circle-bold"
-                          class="fs-5"></iconify-icon>
-
-            <small class="mb-0">
-                Only delivered and paid product orders and completed and paid
-                service bookings are included in your earnings.
-                Cancelled and returned transactions are excluded.
-            </small>
-
-        </div>
-
-    </div>
-</div>
-{% endif %}
 
 <!-- PAYOUT HISTORY -->
 <div class="card mb-4">

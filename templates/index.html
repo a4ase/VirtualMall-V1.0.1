@@ -44,7 +44,7 @@
                                                     {{ banner.description }}
                                                 </p>
 
-                                                <a href="" class="rts-btn btn-primary radious-sm with-icon">
+                                                <a href="{% url 'banner_discount_items' banner.id %}" class="rts-btn btn-primary radious-sm with-icon">
 
                                                     <div class="btn-text">
                                                         Shop Now
@@ -282,12 +282,12 @@
                                             <a href="{% url 'product_detail' product.slug %}"
                                             class="thumbnail-preview">
 
-                                                {% if product.discounts > 0 %}
-                                                <div class="badge">
-                                                    <span>{{ product.discounts }}% <br> Off</span>
-                                                    <i class="fa-solid fa-bookmark"></i>
-                                                </div>
-                                                {% endif %}
+{% if product.offer_id %}
+<div class="badge">
+    <span>{{ product.offer_badge }} <br> Off</span>
+    <i class="fa-solid fa-bookmark"></i>
+</div>
+{% endif %}
                                                 {% if product.cover_image %}
                                                 <img src="{{ product.cover_image.url }}"
                                                     alt="{{ product.name }}"
@@ -328,17 +328,18 @@
                                                 <h4 class="title">{{ product.name }}</h4>
                                             </a>
 
-                                            <span class="availability">
-                                                {% if product.unit %}{{ product.unit }}{% endif %}
-                                            </span>
+<div class="price-area">
+    {% if product.offer_id %}
+        <span class="previous">₹{{ product.price }}</span>
+        <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ product.price }}</span>
 
-                                            <div class="price-area">
-                                                <span class="current">₹{{ product.price }}</span>
-
-                                                {% if product.compare_price %}
-                                                <div class="previous">₹{{ product.compare_price }}</div>
-                                                {% endif %}
-                                            </div>
+        {% if product.compare_price %}
+            <div class="previous">₹{{ product.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                             <div class="cart-counter-action">
                                                 <div class="quantity-edit">
@@ -349,20 +350,22 @@
                                                     </div>
                                                 </div>
 
-                                                <a href="javascript:void(0);"
-                                                class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-                                                data-product-id="{{ product.id }}">
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
 
-                                                    <div class="btn-text">Add</div>
+    <div class="btn-text">Add</div>
 
-                                                    <div class="arrow-icon">
-                                                        <i class="fa-regular fa-cart-shopping"></i>
-                                                    </div>
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
 
-                                                    <div class="arrow-icon">
-                                                        <i class="fa-regular fa-cart-shopping"></i>
-                                                    </div>
-                                                </a>
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+</a>
                                             </div>
 
                                         </div>
@@ -390,7 +393,7 @@
                             Our Popular Services
                         </h2>
 
-                    <a href="#" class="rts-btn btn-primary radious-sm with-icon">
+                    <a href="{% url 'services'%}" class="rts-btn btn-primary radious-sm with-icon">
                         <div class="btn-text">View All</div> <i class="fa-regular fa-arrow-right"></i>
                     </a>
                     </div>
@@ -437,14 +440,14 @@
                                         {% for service in services|slice:":1" %}
 
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}"class="thumbnail-preview">
 
-                                                        {% if service.active_discounts %}
-                                                            <div class="badge">
-                                                                <span>Off</span>
-                                                                <i class="fa-solid fa-bookmark"></i>
-                                                            </div>
-                                                        {% endif %}
+{% if service.offer_source %}
+    <div class="badge">
+        <span>{{ service.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                                         {% if service.cover_image %}
                                                             <img src="{{ service.cover_image.url }}" alt="{{ service.name }}">
@@ -455,7 +458,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}">
+                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -463,18 +466,23 @@
                                                             {{ service.duration }} {{ service.get_duration_unit_display }}
                                                         </span>
 
-                                                        <div class="price-area">
-                                                            <span class="current">₹{{ service.price }}</span>
-
-                                                            {% if service.compare_price %}
-                                                                <div class="previous">₹{{ service.compare_price }}</div>
-                                                            {% endif %}
-                                                        </div>
+<div class="price-area">
+    {% if service.offer_source %}
+        <div class="previous">₹{{ service.price }}</div>
+        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
+        <small class="text-success">{{ service.offer_badge }} Off</small>
+    {% else %}
+        <span class="current">₹{{ service.price }}</span>
+        {% if service.compare_price %}
+            <div class="previous">₹{{ service.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                                         <div class="cart-counter-action">
                                                             
 
-                                                            <a href="{% url 'service_detail' service.slug %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -492,14 +500,14 @@
                                             {% for service in services|slice:":2" %}
 
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
 
-                                                        {% if service.active_discounts %}
-                                                            <div class="badge">
-                                                                <span>Off</span>
-                                                                <i class="fa-solid fa-bookmark"></i>
-                                                            </div>
-                                                        {% endif %}
+{% if service.offer_source %}
+    <div class="badge">
+        <span>{{ service.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                                         {% if service.cover_image %}
                                                             <img src="{{ service.cover_image.url }}" alt="{{ service.name }}">
@@ -510,7 +518,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}">
+                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -518,18 +526,23 @@
                                                             {{ service.duration }} {{ service.get_duration_unit_display }}
                                                         </span>
 
-                                                        <div class="price-area">
-                                                            <span class="current">₹{{ service.price }}</span>
-
-                                                            {% if service.compare_price %}
-                                                                <div class="previous">₹{{ service.compare_price }}</div>
-                                                            {% endif %}
-                                                        </div>
+<div class="price-area">
+    {% if service.offer_source %}
+        <div class="previous">₹{{ service.price }}</div>
+        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
+        <small class="text-success">{{ service.offer_badge }} Off</small>
+    {% else %}
+        <span class="current">₹{{ service.price }}</span>
+        {% if service.compare_price %}
+            <div class="previous">₹{{ service.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                                         <div class="cart-counter-action">
 
 
-                                                            <a href="{% url 'service_detail' service.slug %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -551,14 +564,14 @@
                                         <div class="col-lg-6">
                                             {% for service in services|slice:"2:4" %}
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
 
-                                                        {% if service.active_discounts %}
-                                                            <div class="badge">
-                                                                <span>Off</span>
-                                                                <i class="fa-solid fa-bookmark"></i>
-                                                            </div>
-                                                        {% endif %}
+{% if service.offer_source %}
+    <div class="badge">
+        <span>{{ service.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                                         {% if service.cover_image %}
                                                             <img src="{{ service.cover_image.url }}" alt="{{ service.name }}">
@@ -569,7 +582,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}">
+                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -577,17 +590,22 @@
                                                             {{ service.duration }} {{ service.get_duration_unit_display }}
                                                         </span>
 
-                                                        <div class="price-area">
-                                                            <span class="current">₹{{ service.price }}</span>
-
-                                                            {% if service.compare_price %}
-                                                                <div class="previous">₹{{ service.compare_price }}</div>
-                                                            {% endif %}
-                                                        </div>
+<div class="price-area">
+    {% if service.offer_source %}
+        <div class="previous">₹{{ service.price }}</div>
+        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
+        <small class="text-success">{{ service.offer_badge }} Off</small>
+    {% else %}
+        <span class="current">₹{{ service.price }}</span>
+        {% if service.compare_price %}
+            <div class="previous">₹{{ service.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                                         <div class="cart-counter-action">
 
-                                                            <a href="{% url 'service_detail' service.slug %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -608,14 +626,14 @@
                                         <div class="col-lg-6">
                                             {% for service in services|slice:"4:6" %}
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
 
-                                                        {% if service.active_discounts %}
-                                                            <div class="badge">
-                                                                <span>Off</span>
-                                                                <i class="fa-solid fa-bookmark"></i>
-                                                            </div>
-                                                        {% endif %}
+{% if service.offer_source %}
+    <div class="badge">
+        <span>{{ service.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                                         {% if service.cover_image %}
                                                             <img src="{{ service.cover_image.url }}" alt="{{ service.name }}">
@@ -626,7 +644,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}">
+                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -634,18 +652,23 @@
                                                             {{ service.duration }} {{ service.get_duration_unit_display }}
                                                         </span>
 
-                                                        <div class="price-area">
-                                                            <span class="current">₹{{ service.price }}</span>
-
-                                                            {% if service.compare_price %}
-                                                                <div class="previous">₹{{ service.compare_price }}</div>
-                                                            {% endif %}
-                                                        </div>
+<div class="price-area">
+    {% if service.offer_source %}
+        <div class="previous">₹{{ service.price }}</div>
+        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
+        <small class="text-success">{{ service.offer_badge }} Off</small>
+    {% else %}
+        <span class="current">₹{{ service.price }}</span>
+        {% if service.compare_price %}
+            <div class="previous">₹{{ service.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                                         <div class="cart-counter-action">
                                                             
 
-                                                            <a href="{% url 'service_detail' service.slug %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -733,7 +756,12 @@
                                                             <img src="{% static 'landing/images/15.jpg' %}"
                                                                 alt="{{ product.name }}">
                                                         {% endif %}
-
+{% if product.offer_id %}
+    <div class="badge">
+        <span>{{ product.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
                                                     </a>
 
                                                     <div class="action-share-option">
@@ -782,24 +810,18 @@
                                                             {{ product.unit }}
                                                         {% endif %}
                                                     </span>
+<div class="price-area">
+    {% if product.offer_id %}
+        <span class="previous">₹{{ product.price }}</span>
+        <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ product.price }}</span>
 
-
-                                                    <!-- Price -->
-                                                    <div class="price-area">
-
-                                                        <span class="current">
-                                                            ₹{{ product.price }}
-                                                        </span>
-
-                                                        {% if product.compare_price %}
-                                                            <div class="previous">
-                                                                ₹{{ product.compare_price }}
-                                                            </div>
-                                                        {% endif %}
-
-                                                    </div>
-
-
+        {% if product.compare_price %}
+            <div class="previous">₹{{ product.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
                                                     <!-- Cart action -->
                                                     <div class="cart-counter-action">
 
@@ -825,7 +847,9 @@
 
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}">
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
 
     <div class="btn-text">Add</div>
 
@@ -1047,7 +1071,7 @@
                         <h2 class="title-left mb--10">
                             Top Trending Products
                         </h2>
-                        <a href="#" class="rts-btn btn-primary radious-sm with-icon">
+                        <a href="{% url 'shop' %}" class="rts-btn btn-primary radious-sm with-icon">
                             <div class="btn-text">View All</div> <i class="fa-regular fa-arrow-right"></i>
                         </a>
                     </div>
@@ -1066,15 +1090,12 @@
 
                                     <a href="{% url 'product_detail' product.slug %}" class="thumbnail-preview">
 
-                                        {% if product.compare_price and product.compare_price > product.price %}
-                                        <div class="badge">
-                                            <span>
-                                                {{ product.discount_percentage }}% <br>
-                                                Off
-                                            </span>
-                                            <i class="fa-solid fa-bookmark"></i>
-                                        </div>
-                                        {% endif %}
+{% if product.offer_source %}
+    <div class="badge">
+        <span>{{ product.offer_badge }}<br>Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                         {% if product.cover_image %}
                                             <img src="{{ product.cover_image.url }}" alt="{{ product.name }}">
@@ -1094,15 +1115,17 @@
                                             {{ product.unit }}
                                         </span>
 
-                                        <div class="price-area">
-                                            <span class="current">₹{{ product.price }}</span>
-
-                                            {% if product.compare_price %}
-                                                <div class="previous">
-                                                    ₹{{ product.compare_price }}
-                                                </div>
-                                            {% endif %}
-                                        </div>
+<div class="price-area">
+    {% if product.offer_source %}
+        <div class="previous">₹{{ product.price }}</div>
+        <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ product.price }}</span>
+        {% if product.compare_price %}
+            <div class="previous">₹{{ product.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                     </div>
                                 </div>

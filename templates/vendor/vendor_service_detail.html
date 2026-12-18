@@ -896,175 +896,117 @@
 
             </div>
 
-            <!-- Location Details -->
-            {% if service.service_mode != 'online' %}
+<!-- Location Details -->
+{% if service.service_mode != 'online' %}
 
-                <div class="border-top pt-3">
+<div class="border-top pt-3">
 
-                    <div class="small fw-semibold text-muted mb-3">
-                        <i class="bx bx-map me-1"></i>
-                        LOCATION DETAILS
-                    </div>
-                    <!-- Home Service Availability -->
-                    <div class="delivery-chip mb-3">
+    <div class="small fw-semibold text-muted mb-3">
+        <i class="bx bx-map me-1"></i>
+        LOCATION DETAILS
+    </div>
 
-                        <iconify-icon icon="solar:home-smile-broken"
-                            style="font-size:22px;color:#16a34a;flex-shrink:0;">
-                        </iconify-icon>
+    <!-- Service Availability Location -->
+    <div class="delivery-chip mb-3">
 
-                        <div>
-                            <div class="chip-title">Home Service</div>
+        <iconify-icon icon="solar:map-point-broken"
+            style="font-size:22px;color:#2563eb;flex-shrink:0;">
+        </iconify-icon>
 
-                            <div class="chip-sub">
-                                {% if service.is_home_service %}
-                                    Available
-                                {% else %}
-                                    Not Available
-                                {% endif %}
-                            </div>
-                        </div>
+        <div>
+            <div class="chip-title">Service Availability</div>
+            <div class="chip-sub">
+                {{ service.get_location_type_display }}
+            </div>
+        </div>
 
-                        {% if service.is_home_service %}
-                            <span class="badge bg-success-subtle text-success rounded-pill ms-auto">
-                                Yes
-                            </span>
-                        {% else %}
-                            <span class="badge bg-secondary-subtle text-secondary rounded-pill ms-auto">
-                                No
-                            </span>
-                        {% endif %}
+    </div>
 
-                    </div>
-                    <!-- Location Scope -->
-                    <div class="delivery-chip mb-3">
+    <!-- Home Service Details -->
+    {% if service.location_type == 'customer_home' or service.location_type == 'both' %}
 
-                        <iconify-icon icon="solar:map-point-broken"
-                            style="font-size:22px;color:#2563eb;flex-shrink:0;">
-                        </iconify-icon>
+        <div class="delivery-chip mb-3">
 
-                        <div>
-                            <div class="chip-title">Location Scope</div>
-                            <div class="chip-sub">
-                                {{ service.get_location_scope_display|default:"Not specified" }}
-                            </div>
-                        </div>
+            <iconify-icon icon="solar:home-smile-broken"
+                style="font-size:22px;color:#16a34a;flex-shrink:0;">
+            </iconify-icon>
 
-                    </div>
-
-                    <!-- Multiple Service Locations -->
-                    <div class="delivery-chip mb-3">
-
-                        <iconify-icon icon="solar:map-broken"
-                            style="font-size:22px;color:#16a34a;flex-shrink:0;">
-                        </iconify-icon>
-
-                        <div class="flex-grow-1">
-
-                            <div class="chip-title mb-2">Service Locations</div>
-
-                            {% if service.service_locations.exists %}
-
-                                <div class="d-flex flex-wrap gap-2">
-
-                                    {% for location in service.service_locations.all %}
-
-                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
-                                            <i class="bx bx-map-pin me-1"></i>
-                                            {{ location.location_name }}
-                                        </span>
-
-                                    {% endfor %}
-
-                                </div>
-
-                            {% else %}
-
-                                <div class="chip-sub">
-                                    No locations added
-                                </div>
-
-                            {% endif %}
-
-                        </div>
-
-                    </div>
-
-                    <!-- Common Radius -->
-                    <div class="delivery-chip">
-
-                        <iconify-icon icon="solar:radar-broken"
-                            style="font-size:22px;color:#d97706;flex-shrink:0;">
-                        </iconify-icon>
-
-                        <div>
-                            <div class="chip-title">Service Radius</div>
-
-                            <div class="chip-sub">
-                                {% if service.service_radius %}
-                                    {{ service.service_radius }} KM
-                                {% else %}
-                                    Not specified
-                                {% endif %}
-                            </div>
-                        </div>
-
-                    </div>
-
+            <div>
+                <div class="chip-title">Home Service Area</div>
+                <div class="chip-sub">
+                    {{ service.get_location_scope_display|default:"Not specified" }}
                 </div>
+            </div>
 
-            {% endif %}
+        </div>
+
+        <div class="delivery-chip mb-3">
+
+            <iconify-icon icon="solar:radar-broken"
+                style="font-size:22px;color:#d97706;flex-shrink:0;">
+            </iconify-icon>
+
+            <div>
+                <div class="chip-title">Service Radius</div>
+                <div class="chip-sub">
+                    {% if service.service_radius %}
+                        {{ service.service_radius }} KM
+                    {% else %}
+                        Not specified
+                    {% endif %}
+                </div>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <!-- Provider Locations -->
+    {% if service.location_type == 'vendor_shop' or service.location_type == 'both' %}
+
+        <div class="delivery-chip">
+
+            <iconify-icon icon="solar:map-broken"
+                style="font-size:22px;color:#16a34a;flex-shrink:0;">
+            </iconify-icon>
+
+            <div class="flex-grow-1">
+
+                <div class="chip-title mb-2">Service Provider Locations</div>
+
+                {% if service.service_locations.exists %}
+
+                    <div class="d-flex flex-wrap gap-2">
+
+                        {% for location in service.service_locations.all %}
+
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2">
+                                <i class="bx bx-map-pin me-1"></i>
+                                {{ location.location_name }}
+                            </span>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <div class="chip-sub">No locations added</div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
 
         </div>
     </div>
-<!-- <div class="detail-card">
-      <div class="detail-card-header">
-        <div class="icon-wrap" style="background:#fff0f0;">
-          <iconify-icon icon="solar:home-broken" style="font-size:16px;color:#ef4444;"></iconify-icon>
-        </div>
-        <div>
-          <h5>Delivery</h5>
-          <p>How service is provided</p>
-        </div>
-      </div>
-      <div class="detail-card-body d-flex flex-column gap-2">
-        <div class="delivery-chip">
-          {% if service.location_type == 'vendor_shop' %}
-            <iconify-icon icon="solar:shop-broken" style="font-size:22px;color:#2563eb;flex-shrink:0;"></iconify-icon>
-            <div>
-              <div class="chip-title">Vendor's Shop</div>
-              <div class="chip-sub">Customer visits the mall</div>
-            </div>
-          {% elif service.location_type == 'customer_home' %}
-            <iconify-icon icon="solar:home-2-broken" style="font-size:22px;color:#16a34a;flex-shrink:0;"></iconify-icon>
-            <div>
-              <div class="chip-title">Home Service</div>
-              <div class="chip-sub">Vendor visits customer</div>
-            </div>
-          {% else %}
-            <iconify-icon icon="solar:laptop-broken" style="font-size:22px;color:#0891b2;flex-shrink:0;"></iconify-icon>
-            <div>
-              <div class="chip-title">Online / Virtual</div>
-              <div class="chip-sub">Video call session</div>
-            </div>
-          {% endif %}
-        </div>
-        <div class="delivery-chip">
-          {% if service.is_home_service %}
-            <iconify-icon icon="solar:check-circle-broken" style="font-size:22px;color:#16a34a;flex-shrink:0;"></iconify-icon>
-            <div>
-              <div class="chip-title" >Home Service On</div>
-              <div class="chip-sub">Can book at customer location</div>
-            </div>
-          {% else %}
-            <iconify-icon icon="solar:close-circle-broken" style="font-size:22px;color:#9ca3af;flex-shrink:0;"></iconify-icon>
-            <div>
-              <div class="chip-title" style="color:#6b7280;">No Home Service</div>
-              <div class="chip-sub">In-store / online only</div>
-            </div>
-          {% endif %}
-        </div>
-      </div>
-    </div> -->
 
     <!-- Service Info -->
     <div class="detail-card">

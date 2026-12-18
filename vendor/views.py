@@ -1039,111 +1039,90 @@ def vendor_services(request):
         'service_mode_filter': service_mode_filter,
     }
     return render(request, 'vendor/vendor_services.html', context)
- 
- 
+
 def _save_service_from_post(request, svc, package_data=None):
-    name  = request.POST.get('name', '').strip()
+
+    name = request.POST.get('name', '').strip()
     if not name:
         return False, "Service name is required."
-    # price = request.POST.get('price', '').strip()
-    # if not name or not price:
-    #     return False, "Service name and price are required."
     # Service Mode
     service_mode = request.POST.get('service_mode', '').strip()
     if service_mode not in ['online', 'offline', 'hybrid']:
         return False, "Please select a valid service mode."
     # Location Details
+    location_type = 'vendor_shop'
     location_scope = ''
     locations = []
     service_radius = None
-    if service_mode in ['offline', 'hybrid']:
-        location_scope = request.POST.get('location_scope', '').strip()
-        valid_scopes = ['specific', 'city', 'district', 'state', 'country']
-        if location_scope not in valid_scopes:
-            return False, "Please select a valid location scope."
-        # Get multiple locations
-        locations = [
-            location.strip()
-            for location in request.POST.get('service_locations', '').split(',')
-            if location.strip()
-        ]
-        # Remove duplicate locations
-        locations = list(dict.fromkeys(locations))
-        if not locations:
-            return False, "Please add at least one service location."
-        # Common radius
-        radius = request.POST.get('service_radius', '').strip()
-        try:
-            service_radius = Decimal(radius)
-            if not service_radius.is_finite() or service_radius <= 0:
-                raise ValueError
-        except (InvalidOperation, ValueError):
-            return False, "Enter a valid service radius."
-    svc.name                = name
+    if service_mode != 'online':
+        location_type = request.POST.get('location_type', '').strip()
+        if location_type not in ['customer_home', 'vendor_shop', 'both']:
+            return False, "Please select a valid location type."
+        is_home = location_type in ['customer_home', 'both']
+        has_provider_location = location_type in ['vendor_shop', 'both']
+        # Home Service Location
+        if is_home:
+            location_scope = request.POST.get('location_scope', '').strip()
+            valid_scopes = ['specific', 'city', 'district', 'state', 'country']
+            if location_scope not in valid_scopes:
+                return False, "Please select a valid location scope."
+            radius = request.POST.get('service_radius', '').strip()
+            try:
+                service_radius = Decimal(radius)
+                if not service_radius.is_finite() or service_radius <= 0:
+                    raise ValueError
+            except (InvalidOperation, ValueError):
+                return False, "Enter a valid service radius."
+        # Provider Locations
+        if has_provider_location:
+            locations = [
+                location.strip()
+                for location in request.POST.getlist('service_locations')
+                if location.strip()
+            ]
+            # Remove duplicate locations
+            locations = list(dict.fromkeys(locations))
+            if not locations:
+                return False, "Please add at least one service location."
+    # Basic Service Details
+    svc.name = name
     svc.service_category_id = request.POST.get('service_category') or None
-    svc.short_description   = request.POST.get('short_description', '')
-    svc.description         = request.POST.get('description', '')
-    svc.requirements        = request.POST.get('requirements', '')
+    svc.short_description = request.POST.get('short_description', '')
+    svc.description = request.POST.get('description', '')
+    svc.requirements = request.POST.get('requirements', '')
     # Use first package amount as service base price
     if package_data:
         svc.price = package_data[0]['amount']
-    # svc.price               = price
-    # svc.compare_price       = request.POST.get('compare_price') or None
-    svc.duration            = request.POST.get('duration', 60)
-    svc.duration_unit       = request.POST.get('duration_unit', 'minutes')
-    svc.tags                = request.POST.get('tags', '')
-    # New Location Management
+    svc.duration = request.POST.get('duration', 60)
+    svc.duration_unit = request.POST.get('duration_unit', 'minutes')
+    svc.tags = request.POST.get('tags', '')
+    # Location Management
     svc.service_mode = service_mode
+    svc.location_type = location_type
+    svc.is_home_service = (
+        service_mode != 'online'
+        and location_type in ['customer_home', 'both']
+    )
     svc.location_scope = location_scope
     svc.service_radius = service_radius
-    # svc.is_home_service = service_mode in ['offline', 'hybrid']
-    # svc.is_home_service     = request.POST.get('is_home_service') == 'on'
-    if service_mode == 'online':
-
-        svc.is_home_service = False
-        svc.location_type = 'online'
-
-        location_scope = ''
-        locations = []
-        service_radius = None
-
-    else:
-
-        svc.is_home_service = (
-            request.POST.get('is_home_service') == 'on'
-        )
-
-        svc.location_type = (
-            'customer_home'
-            if svc.is_home_service
-            else 'vendor_shop'
-        )
-    svc.status              = request.POST.get('status', 'active')
-    # svc.location_type        = request.POST.get('location_type', 'vendor_shop')
-    svc.min_notice           = request.POST.get('min_notice', 2)
-    svc.cancellation_policy  = request.POST.get('cancellation_policy', 'flexible')
+    svc.service_location = ', '.join(locations)
+    svc.status = request.POST.get('status', 'active')
+    svc.min_notice = request.POST.get('min_notice', 2)
+    svc.cancellation_policy = request.POST.get('cancellation_policy', 'flexible')
     # Cancellation Time
     try:
         cancellation_time = int(
             request.POST.get('cancellation_time', 0) or 0
         )
-
         if cancellation_time < 0:
             return False, "Cancellation time cannot be negative."
-
     except (ValueError, TypeError):
         return False, "Enter a valid cancellation time."
-
-    cancellation_unit = request.POST.get(
-        'cancellation_unit', 'hours'
-    )
-
+    cancellation_unit = request.POST.get('cancellation_unit', 'hours')
     if cancellation_unit not in ['minutes', 'hours', 'days']:
         return False, "Please select a valid cancellation unit."
-
     svc.cancellation_time = cancellation_time
     svc.cancellation_unit = cancellation_unit
-    
     # Service Availability
     svc.availability_type = request.POST.get('availability_type', 'all')
     svc.available_days = request.POST.getlist('available_days')
@@ -1151,12 +1130,10 @@ def _save_service_from_post(request, svc, package_data=None):
     svc.end_time = request.POST.get('end_time') or None
     if request.FILES.get('cover_image'):
         svc.cover_image = request.FILES['cover_image']
-
     svc.save()
     # Delete old locations (useful during edit)
     ServiceLocation_db.objects.filter(service=svc).delete()
-
-    # Save new locations
+    # Save provider locations
     if locations:
         ServiceLocation_db.objects.bulk_create([
             ServiceLocation_db(
@@ -1165,9 +1142,8 @@ def _save_service_from_post(request, svc, package_data=None):
             )
             for location in locations
         ])
-
     return True, svc
- 
+
 @vendor_login_required
 def vendor_service_add(request):
 
@@ -1304,6 +1280,7 @@ def vendor_service_add(request):
         'page_title': 'Add Service',
         'categories': categories,
         'days': Service_db.DAY_CHOICES,
+        'service_locations': [],
     }
 
     return render(request, 'vendor/vendor_service_form.html', context)
@@ -1336,12 +1313,7 @@ def vendor_service_edit(request, service_id):
         messages.error(request, "Service not found.")
         return redirect('vendor_services')
     categories = ServiceCategory_db.objects.filter(is_active=True)
-    locations = list(
-        svc.service_locations.values_list(
-            'location_name',
-            flat=True
-        )
-    )
+    service_locations = svc.service_locations.all()
     if request.method == 'POST':
         gallery_images = request.FILES.getlist('gallery_images')
         # Existing images count
@@ -1366,6 +1338,8 @@ def vendor_service_edit(request, service_id):
                 'service': svc,
                 'categories': categories,
                 'packages': svc.packages.all(),
+                'service_locations': service_locations,
+                'days': Service_db.DAY_CHOICES,
             })
         # Get Package Details
         package_ids = request.POST.getlist('package_id[]')
@@ -1437,6 +1411,8 @@ def vendor_service_edit(request, service_id):
                 'service': svc,
                 'categories': categories,
                 'packages': svc.packages.all(),
+                'service_locations': service_locations,
+                'days': Service_db.DAY_CHOICES,
             })
         # Validate package IDs belong to this service
         submitted_ids = [
@@ -1456,6 +1432,8 @@ def vendor_service_edit(request, service_id):
                 'service': svc,
                 'categories': categories,
                 'packages': svc.packages.all(),
+                'service_locations': service_locations,
+                'days': Service_db.DAY_CHOICES,
             })
         # Update service details
         ok, result = _save_service_from_post(request, svc, package_data)
@@ -1515,7 +1493,7 @@ def vendor_service_edit(request, service_id):
         'categories': categories,
         'packages': svc.packages.all(),
         'days': Service_db.DAY_CHOICES,
-        'locations': locations,
+        'service_locations': service_locations,
     }
     return render(request, 'vendor/vendor_service_form.html', context)
 
@@ -1635,7 +1613,8 @@ def vendor_service_detail(request, service_id):
             'vendor'
         ).prefetch_related(
             'images',
-            'standalone_discounts'
+            'standalone_discounts',
+            'service_locations'
         ).get(
             id=service_id,
             vendor=vendor
@@ -8592,8 +8571,6 @@ def vendor_banner_edit(request, banner_id):
 
 # ----vendor wallet-------
 
-
-
 @vendor_login_required
 def vendor_wallet(request):
     vendor_id = request.session.get('vendor_id')
@@ -8645,21 +8622,14 @@ def vendor_wallet(request):
             month=month_start.month + 1
         )
 
-    # BANNER CHARGES
+        # BANNER CHARGES - PAYMENT STATUS NOT REQUIRED
     all_banner_charges = Banner_db.objects.filter(
         vendor=vendor,
         status='approved',
-        payment_status__in=['pending', 'paid'],
         admin_payment_amount__gt=0
     )
 
     total_banner_charges = all_banner_charges.aggregate(
-        total=Sum('admin_payment_amount')
-    )['total'] or zero
-
-    pending_banner_charges = all_banner_charges.filter(
-        payment_status='pending'
-    ).aggregate(
         total=Sum('admin_payment_amount')
     )['total'] or zero
 
@@ -8669,7 +8639,6 @@ def vendor_wallet(request):
     ).aggregate(
         total=Sum('admin_payment_amount')
     )['total'] or zero
-
     # PAID AND DELIVERED PRODUCT ORDERS
     all_orders = Order_db.objects.filter(
         vendor=vendor,
@@ -8834,11 +8803,38 @@ def vendor_wallet(request):
     monthly_payable_after_charges = (
         monthly_total_net - monthly_banner_charges
     )
-
     # PAYOUT HISTORY
     payouts = wallet.payouts.select_related(
         'paid_by'
     ).order_by('-paid_at')
+    # MONTHLY PAYOUT - FULL MONTH SETTLEMENT
+    monthly_payouts = payouts.filter(
+        settlement_year=month_date.year,
+        settlement_month=month_date.month
+    )
+
+    # Old payout records without settlement month
+    old_monthly_payouts = payouts.filter(
+        settlement_year__isnull=True,
+        settlement_month__isnull=True,
+        paid_at__date__gte=month_start,
+        paid_at__date__lt=next_month
+    )
+
+    monthly_total_withdrawn = (
+        monthly_payouts.aggregate(
+            total=Sum('amount')
+        )['total'] or zero
+    ) + (
+        old_monthly_payouts.aggregate(
+            total=Sum('amount')
+        )['total'] or zero
+    )
+
+    monthly_available_balance = max(
+        monthly_payable_after_charges - monthly_total_withdrawn,
+        zero
+    )
 
     # MONTH-WISE PAYOUT CARDS
     monthly = {}
@@ -9063,10 +9059,11 @@ def vendor_wallet(request):
 
         # BANNER CHARGES
         'total_banner_charges': total_banner_charges,
-        'pending_banner_charges': pending_banner_charges,
         'total_payable_after_charges': total_payable_after_charges,
         'monthly_banner_charges': monthly_banner_charges,
         'monthly_payable_after_charges': monthly_payable_after_charges,
+        'monthly_total_withdrawn': monthly_total_withdrawn,
+        'monthly_available_balance': monthly_available_balance,
         'monthly_product_net': monthly_data['product_net'],
         'monthly_service_net': monthly_data['service_net'],
     }

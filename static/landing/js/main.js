@@ -1075,7 +1075,9 @@ var quantity = parseInt(quantityInput.val(), 10) || 1;
 
         data: {
             product_id: productId,
-            quantity: quantity
+            quantity: quantity,
+            offer_source: button.attr('data-offer-source') || '',
+            offer_id: button.attr('data-offer-id') || ''
         },
 
         success: function (data) {
@@ -2328,6 +2330,7 @@ $(document).ready(function () {
 
 });
 
+
 // UPDATE BOOKING MODAL DETAILS
 function updateServiceBookingDetails() {
 
@@ -2351,12 +2354,10 @@ function updateServiceBookingDetails() {
 
     if (discountType === 'percentage') {
         discountAmount = originalPrice * discountValue / 100;
-    } 
-    else if (discountType === 'flat') {
+    } else if (discountType === 'flat') {
         discountAmount = discountValue;
     }
 
-    // DISCOUNT CANNOT EXCEED PACKAGE PRICE
     discountAmount = Math.min(discountAmount, originalPrice);
 
     const finalPrice = originalPrice - discountAmount;
@@ -2367,7 +2368,6 @@ function updateServiceBookingDetails() {
     $('#bookingPackageUnit').text(packageData.unit);
     $('#bookingPackageId').val(packageData.id);
 
-    // PACKAGE PRICE DETAILS
     $('#bookingOriginalPrice').text('₹' + originalPrice.toFixed(2));
     $('#bookingPackagePrice').text(finalPrice.toFixed(2));
 
@@ -2386,22 +2386,73 @@ function updateServiceBookingDetails() {
 
     }
 
-    // TOTAL SUMMARY
     $('#bookingSubtotal').text(originalPrice.toFixed(2));
     $('#bookingTotalAmount').text(finalPrice.toFixed(2));
-
 }
+
+
+
+function updateBookingLocationChoice() {
+
+    const choice = $('#bookingLocationChoice').val();
+
+    const homeSection = $('#bookingHomeLocationSection');
+    const providerSection = $('#bookingProviderLocationSection');
+
+    const address = $('#bookingAddress');
+    const location = $('#bookingLocation');
+
+    const isHome = choice === 'home';
+    const isProvider = choice === 'provider_location';
+
+    // HOME LOCATION
+    if (homeSection.length) {
+
+        homeSection.toggle(isHome);
+
+        address.prop('required', isHome);
+        address.prop('disabled', !isHome);
+
+        if (!isHome) {
+            address.val('');
+        }
+    }
+
+    // PROVIDER LOCATION
+    if (providerSection.length) {
+
+        providerSection.toggle(isProvider);
+
+        location.prop('required', isProvider);
+        location.prop('disabled', !isProvider);
+
+        if (!isProvider) {
+            location.val('');
+        }
+    }
+}
+
+
+// BOTH LOCATION CHANGE
+$(document).on('change', '#bookingLocationChoice', function () {
+
+    updateBookingLocationChoice();
+
+});
+
+
+
 // OPEN BOOKING MODAL
 function openServiceBookingModal() {
 
     updateServiceBookingDetails();
 
+    updateBookingLocationChoice();
+
     const loginElement = document.getElementById('serviceLoginOverlay');
-    const bookingElement = document.getElementById('serviceBookingOverlay');
 
     const loginInstance = bootstrap.Modal.getInstance(loginElement);
 
-    // CLOSE LOGIN MODAL FIRST
     if (loginInstance && loginElement.classList.contains('show')) {
 
         $(loginElement).one('hidden.bs.modal', function () {
@@ -2422,7 +2473,7 @@ function loadServiceBookingAddresses() {
 
     const addressSelect = $('#bookingAddress');
 
-    // CUSTOMER HOME ADDRESS ONLY
+    // CUSTOMER HOME / BOTH LOCATION
     if (addressSelect.length) {
 
         const form = $('#serviceBookingForm');
@@ -2488,7 +2539,7 @@ function loadServiceBookingAddresses() {
 
     } else {
 
-        // VENDOR SHOP / ONLINE SERVICE
+        // PROVIDER LOCATION / ONLINE
         showServiceBookingModal();
 
     }
@@ -2503,6 +2554,8 @@ function showServiceBookingModal() {
     ).show();
 
 }
+
+
 // OPEN LOGIN MODAL
 function openServiceLoginModal() {
 
@@ -2511,7 +2564,9 @@ function openServiceLoginModal() {
     const loginModal = bootstrap.Modal.getOrCreateInstance(modalElement);
 
     loginModal.show();
+
 }
+
 
 // SERVICE BOOK BUTTON
 $(document).on('click', '#serviceBookBtn', function (e) {
@@ -2520,7 +2575,6 @@ $(document).on('click', '#serviceBookBtn', function (e) {
 
     const selectedPackage = $(this).data('selected-package');
 
-    // PACKAGE NOT SELECTED
     if (!selectedPackage) {
 
         $('html, body').animate({
@@ -2543,7 +2597,9 @@ $(document).on('click', '#serviceBookBtn', function (e) {
     }
 
     openServiceBookingModal();
+
 });
+
 
 // SELECT PACKAGE AND START BOOKING
 $(document).on('click', '.service-package-select-btn', function (e) {
@@ -2555,31 +2611,27 @@ $(document).on('click', '.service-package-select-btn', function (e) {
         name: $(this).data('package-name'),
         price: $(this).data('package-price'),
         unit: $(this).data('package-unit'),
-
         discountType: $(this).data('discount-type') || '',
-        discountValue: $(this).data('discount-value') || 0
+        discountValue: $(this).data('discount-value') || 0,
+        offerSource: $(this).data('offer-source') || '',
+        offerId: $(this).data('offer-id') || ''
     };
 
-    // STORE SELECTED PACKAGE
     $('#serviceBookBtn').data('selected-package', packageData);
-
-    // UPDATE PACKAGE BUTTONS
+$('#bookingOfferSource').val(packageData.offerSource);
+$('#bookingOfferId').val(packageData.offerId);
     $('.service-package-select-btn')
         .text('Select This Option')
         .removeClass('selected');
 
-    $(this)
-        .text('Selected')
-        .addClass('selected');
+    $(this).text('Selected').addClass('selected');
 
-    const isLoggedIn =
-        $('#serviceBookBtn').attr('data-logged-in') === 'true';
+    const isLoggedIn = $('#serviceBookBtn').attr('data-logged-in') === 'true';
 
     if (!isLoggedIn) {
-
-window.pendingLoginAction = function () {
-    openServiceBookingModal();
-};
+        window.pendingLoginAction = function () {
+            openServiceBookingModal();
+        };
 
         openServiceLoginModal();
         return;

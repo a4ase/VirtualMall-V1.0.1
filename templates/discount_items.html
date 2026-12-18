@@ -41,9 +41,37 @@
 <div class="row g-3 align-items-stretch">
 
     <!-- Discount Image -->
-    <div class="col-lg-6 d-flex">
+<div class="col-lg-6 d-flex">
 
-        <div class="discount-detail-image w-100">
+    <div class="discount-detail-image w-100">
+
+        {% if is_banner_details %}
+
+            {% if banner.image %}
+                <img src="{{ banner.image.url }}" alt="{{ banner.title }}">
+            {% else %}
+                <img src="{% static 'landing/images/01.jpg' %}" alt="{{ banner.title }}">
+            {% endif %}
+
+            <div class="discount-image-overlay">
+
+                <span class="discount-overlay-value">
+                    {% if banner.offer_type == 'percentage' %}
+                        {{ banner.offer_amount|floatformat:0 }}% OFF
+                    {% else %}
+                        ₹{{ banner.offer_amount|floatformat:0 }} OFF
+                    {% endif %}
+                </span>
+
+                <h2>{{ banner.title }}</h2>
+
+                <p>
+                    {{ banner.description }}
+                </p>
+
+            </div>
+
+        {% else %}
 
             {% if discount.image %}
                 <img src="{{ discount.image.url }}" alt="{{ discount.name }}">
@@ -76,113 +104,200 @@
 
             </div>
 
-        </div>
+        {% endif %}
 
     </div>
 
-    <!-- Discount Information -->
-    <div class="col-lg-6 d-flex">
+</div>
 
-        <div class="discount-detail-info w-100">
-                    <span class="discount-status">
-                        <i class="fa-solid fa-circle"></i> Active
-                    </span>
+<!-- Discount Information -->
+<div class="col-lg-6 d-flex">
 
-                    <h2>{{ discount.name }}</h2>
+    <div class="discount-detail-info w-100">
 
-                    <h5>
-                        Get
-                        {% if discount.discount_type == 'percentage' %}
-                            {{ discount.value|floatformat:0 }}% OFF
-                        {% else %}
-                            ₹{{ discount.value|floatformat:2 }} OFF
-                        {% endif %}
-                        on selected
-                        {% if item_type == 'product' %}
-                            Products
-                        {% else %}
-                            Services
-                        {% endif %}
-                    </h5>
+        {% if is_banner_details %}
 
-<div class="discount-info-grid">
+            <span class="discount-status">
+                <i class="fa-solid fa-circle"></i> Active
+            </span>
 
-    <div class="discount-info-item">
-        <i class="fa-solid fa-tag"></i>
-        <div>
-            <small>Discount Type</small>
-            <strong>{{ discount.get_discount_type_display }}</strong>
-        </div>
-    </div>
+            <h2>{{ banner.title }}</h2>
 
-    <div class="discount-info-item">
-        <i class="fa-solid fa-percent"></i>
-        <div>
-            <small>Value</small>
-            <strong>
+            <h5>
+                Get
+                {% if banner.offer_type == 'percentage' %}
+                    {{ banner.offer_amount|floatformat:0 }}% OFF
+                {% else %}
+                    ₹{{ banner.offer_amount|floatformat:2 }} OFF
+                {% endif %}
+                on selected Products & Services
+            </h5>
+
+            <div class="discount-info-grid">
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-tag"></i>
+                    <div>
+                        <small>Offer Type</small>
+                        <strong>{{ banner.get_offer_type_display }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-percent"></i>
+                    <div>
+                        <small>Offer Amount</small>
+                        <strong>
+                            {% if banner.offer_type == 'percentage' %}
+                                {{ banner.offer_amount|floatformat:2 }}%
+                            {% else %}
+                                ₹{{ banner.offer_amount|floatformat:2 }}
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-regular fa-calendar"></i>
+                    <div>
+                        <small>Start Date</small>
+                        <strong>{{ banner.start_date|date:"M d, Y" }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-regular fa-calendar"></i>
+                    <div>
+                        <small>End Date</small>
+                        <strong>{{ banner.end_date|date:"M d, Y" }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-box"></i>
+                    <div>
+                        <small>Products</small>
+                        <strong>{{ product_count }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-list"></i>
+                    <div>
+                        <small>Services</small>
+                        <strong>{{ service_count }}</strong>
+                    </div>
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <!-- Existing Discount Information -->
+
+            <span class="discount-status">
+                <i class="fa-solid fa-circle"></i> Active
+            </span>
+
+            <h2>{{ discount.name }}</h2>
+
+            <h5>
+                Get
                 {% if discount.discount_type == 'percentage' %}
-                    {{ discount.value|floatformat:2 }}%
+                    {{ discount.value|floatformat:0 }}% OFF
                 {% else %}
-                    ₹{{ discount.value|floatformat:2 }}
+                    ₹{{ discount.value|floatformat:2 }} OFF
                 {% endif %}
-            </strong>
-        </div>
-    </div>
-
-    <div class="discount-info-item">
-        <i class="fa-regular fa-calendar"></i>
-        <div>
-            <small>Valid From</small>
-            <strong>{{ discount.valid_from|date:"M d, Y" }}</strong>
-        </div>
-    </div>
-
-    <div class="discount-info-item">
-        <i class="fa-regular fa-calendar"></i>
-        <div>
-            <small>Valid Till</small>
-            <strong>{{ discount.valid_till|date:"M d, Y" }}</strong>
-        </div>
-    </div>
-
-    <div class="discount-info-item">
-        <i class="fa-regular fa-calendar-days"></i>
-        <div>
-            <small>Valid Days</small>
-            <strong>
-                {% if discount.get_valid_days_list %}
-                    {{ discount.get_valid_days_list|join:", " }}
-                {% else %}
-                    All Days
-                {% endif %}
-            </strong>
-        </div>
-    </div>
-
-    <div class="discount-info-item">
-        <i class="fa-solid fa-circle-check"></i>
-        <div>
-            <small>Applicable For</small>
-            <strong>
-                Selected
+                on selected
                 {% if item_type == 'product' %}
                     Products
                 {% else %}
                     Services
                 {% endif %}
-            </strong>
-        </div>
+            </h5>
+
+            <div class="discount-info-grid">
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-tag"></i>
+                    <div>
+                        <small>Discount Type</small>
+                        <strong>{{ discount.get_discount_type_display }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-percent"></i>
+                    <div>
+                        <small>Value</small>
+                        <strong>
+                            {% if discount.discount_type == 'percentage' %}
+                                {{ discount.value|floatformat:2 }}%
+                            {% else %}
+                                ₹{{ discount.value|floatformat:2 }}
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-regular fa-calendar"></i>
+                    <div>
+                        <small>Valid From</small>
+                        <strong>{{ discount.valid_from|date:"M d, Y" }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-regular fa-calendar"></i>
+                    <div>
+                        <small>Valid Till</small>
+                        <strong>{{ discount.valid_till|date:"M d, Y" }}</strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-regular fa-calendar-days"></i>
+                    <div>
+                        <small>Valid Days</small>
+                        <strong>
+                            {% if discount.get_valid_days_list %}
+                                {{ discount.get_valid_days_list|join:", " }}
+                            {% else %}
+                                All Days
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+
+                <div class="discount-info-item">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <div>
+                        <small>Applicable For</small>
+                        <strong>
+                            Selected
+                            {% if item_type == 'product' %}
+                                Products
+                            {% else %}
+                                Services
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+
+            </div>
+
+        {% endif %}
+
     </div>
 
 </div>
-        </div>
-
-    </div>
 
 </div>
     </div>
 </div>
 <!-- Eligible Items -->
+
 <div class="category-feature-area rts-section-gap">
     <div class="container">
 
@@ -190,15 +305,17 @@
             <div class="col-lg-12">
                 <div class="title-area-between">
                     <h2 class="title-left">
-                        <!-- <i class="fa-solid fa-gift"></i> -->
 
-                        {% if item_type == 'product' %}
+                        {% if is_banner_details %}
+                            Eligible Products & Services
+                        {% elif item_type == 'product' %}
                             Eligible Products
                         {% else %}
                             Eligible Services
                         {% endif %}
 
-                        <small>({{ items.count }} Items)</small>
+                        <small>({{ items|length }} Items)</small>
+
                     </h2>
                 </div>
             </div>
@@ -210,9 +327,9 @@
 
             <div class="col-lg-20 col-lg-4 col-md-6 col-sm-12 col-12">
 
-                {% if item_type == 'product' %}
+                {% if is_banner_details and item.item_type == 'product' or not is_banner_details and item_type == 'product' %}
 
-                <!-- PRODUCT CARD - Same Shop Page Classes -->
+                <!-- PRODUCT CARD -->
                 <div class="single-shopping-card-one">
 
                     <div class="image-and-action-area-wrapper">
@@ -222,10 +339,18 @@
 
                             <div class="badge">
                                 <span>
-                                    {% if discount.discount_type == 'percentage' %}
-                                        {{ discount.value|floatformat:0 }}%
+                                    {% if is_banner_details %}
+                                        {% if banner.offer_type == 'percentage' %}
+                                            {{ banner.offer_amount|floatformat:0 }}%
+                                        {% else %}
+                                            ₹{{ banner.offer_amount|floatformat:0 }}
+                                        {% endif %}
                                     {% else %}
-                                        ₹{{ discount.value|floatformat:0 }}
+                                        {% if discount.discount_type == 'percentage' %}
+                                            {{ discount.value|floatformat:0 }}%
+                                        {% else %}
+                                            ₹{{ discount.value|floatformat:0 }}
+                                        {% endif %}
                                     {% endif %}
                                     <br>Off
                                 </span>
@@ -290,15 +415,17 @@
                                 {{ item.stock }} Available
                             {% endif %}
                         </span>
-<div class="price-area">
-    <span class="current">
-        ₹{{ item.final_price|floatformat:2 }}
-    </span>
 
-    <div class="previous">
-        ₹{{ item.price|floatformat:2 }}
-    </div>
-</div>
+                        <div class="price-area">
+                            <span class="current">
+                                ₹{{ item.final_price|floatformat:2 }}
+                            </span>
+
+                            <div class="previous">
+                                ₹{{ item.price|floatformat:2 }}
+                            </div>
+                        </div>
+
                         <div class="cart-counter-action">
 
                             <div class="quantity-edit">
@@ -319,41 +446,57 @@
 
                             </div>
 
-                            <a href="javascript:void(0);"
-                            class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-                            data-product-id="{{ item.id }}">
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-product-id="{{ item.id }}"
 
-                                <div class="btn-text">Add</div>
+   {% if is_banner_details %}
+       data-offer-source="banner"
+       data-offer-id="{{ banner.id }}"
+   {% else %}
+       data-offer-source="discount"
+       data-offer-id="{{ discount.id }}"
+   {% endif %}>
 
-                                <div class="arrow-icon">
-                                    <i class="fa-regular fa-cart-shopping"></i>
-                                </div>
+    <div class="btn-text">Add</div>
 
-                                <div class="arrow-icon">
-                                    <i class="fa-regular fa-cart-shopping"></i>
-                                </div>
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
 
-                            </a>
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+
+</a>
 
                         </div>
                     </div>
                 </div>
+
                 {% else %}
 
-                <!-- SERVICE CARD - Same Shop Page Card Classes -->
+                <!-- SERVICE CARD -->
                 <div class="single-shopping-card-one">
 
                     <div class="image-and-action-area-wrapper">
 
-                        <a href="{% url 'service_detail' item.slug %}"
-                           class="thumbnail-preview">
+                        <a href="{% url 'service_detail' item.slug %}{% if is_banner_details %}?offer_source=banner&offer_id={{ banner.id }}{% else %}?offer_source=discount&offer_id={{ discount.id }}{% endif %}" class="thumbnail-preview">
 
                             <div class="badge">
                                 <span>
-                                    {% if discount.discount_type == 'percentage' %}
-                                        {{ discount.value|floatformat:0 }}%
+                                    {% if is_banner_details %}
+                                        {% if banner.offer_type == 'percentage' %}
+                                            {{ banner.offer_amount|floatformat:0 }}%
+                                        {% else %}
+                                            ₹{{ banner.offer_amount|floatformat:0 }}
+                                        {% endif %}
                                     {% else %}
-                                        ₹{{ discount.value|floatformat:0 }}
+                                        {% if discount.discount_type == 'percentage' %}
+                                            {{ discount.value|floatformat:0 }}%
+                                        {% else %}
+                                            ₹{{ discount.value|floatformat:0 }}
+                                        {% endif %}
                                     {% endif %}
                                     <br>Off
                                 </span>
@@ -386,21 +529,20 @@
                             {{ item.duration }}
                             {{ item.get_duration_unit_display }}
                         </span>
-<div class="price-area">
-    <span class="current">
-        ₹{{ item.final_price|floatformat:2 }}
-    </span>
 
-    <div class="previous">
-        ₹{{ item.price|floatformat:2 }}
-    </div>
-</div>
+                        <div class="price-area">
+                            <span class="current">
+                                ₹{{ item.final_price|floatformat:2 }}
+                            </span>
 
+                            <div class="previous">
+                                ₹{{ item.price|floatformat:2 }}
+                            </div>
+                        </div>
 
                         <div class="cart-counter-action">
 
-                            <a href="{% url 'service_detail' item.slug %}"
-                               class="rts-btn btn-primary radious-sm with-icon">
+                           <a href="{% url 'service_detail' item.slug %}{% if is_banner_details %}?offer_source=banner&offer_id={{ banner.id }}{% else %}?offer_source=discount&offer_id={{ discount.id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
 
                                 <div class="btn-text">Book Now</div>
 
@@ -427,7 +569,7 @@
             {% empty %}
 
             <div class="col-12 text-center">
-                <p>No items available for this discount.</p>
+                <p>No items available.</p>
             </div>
 
             {% endfor %}
@@ -436,6 +578,7 @@
 
     </div>
 </div>
+
 <!-- Bottom Offer Banner -->
 <!-- <div class="container rts-section-gapBottom">
 

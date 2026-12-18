@@ -316,8 +316,8 @@
 
 <!-- DISCOUNT DETAILS -->
 <div class="service-package-discount"
-     data-discount-type="{{ service_discount.discount_type }}"
-     data-discount-value="{{ service_discount.value }}"
+     data-discount-type="{% if service_banner %}{{ service_banner.offer_type }}{% elif service_discount %}{{ service_discount.discount_type }}{% endif %}"
+     data-discount-value="{% if service_banner %}{{ service_banner.offer_amount }}{% elif service_discount %}{{ service_discount.value }}{% else %}0{% endif %}"
      data-package-price="{{ package.amount }}">
 
     <div class="package-original-price">
@@ -364,18 +364,19 @@
 
                     <div class="service-pricing-footer">
 
-                        <button type="button"
-                                class="service-package-select-btn"
-                                data-package-id="{{ package.id }}"
-                                data-package-name="{{ package.package_name }}"
-                                data-package-price="{{ package.amount }}"
-                                data-package-unit="{{ package.pricing_unit }}"
-                                data-discount-type="{% if service_discount %}{{ service_discount.discount_type }}{% endif %}"
-                                data-discount-value="{% if service_discount %}{{ service_discount.value }}{% else %}0{% endif %}">
+<button type="button"
+        class="service-package-select-btn"
+        data-package-id="{{ package.id }}"
+        data-package-name="{{ package.package_name }}"
+        data-package-price="{{ package.amount }}"
+        data-package-unit="{{ package.pricing_unit }}"
+        data-discount-type="{% if service_banner %}{{ service_banner.offer_type }}{% elif service_discount %}{{ service_discount.discount_type }}{% endif %}"
+        data-discount-value="{% if service_banner %}{{ service_banner.offer_amount }}{% elif service_discount %}{{ service_discount.value }}{% else %}0{% endif %}"
+        data-offer-source="{{ offer_source }}"
+        data-offer-id="{{ offer_id }}">
 
-                            Select This Option
-
-                        </button>
+    Select This Option
+</button>
 
                     </div>
 
@@ -911,330 +912,205 @@
     </div>
 
 <!-- SERVICE BOOKING MODAL -->
-<div class="modal fade" id="serviceBookingOverlay"
-     tabindex="-1" aria-hidden="true">
-
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable w-75">
-
+<div class="modal fade" id="serviceBookingOverlay" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
 
-            <!-- HEADER -->
-            <div class="modal-header">
-
-                <h5 class="modal-title">Book Your Service</h5>
-
-                <button type="button"
-                        class="btn-close"
-                        id="closeServiceBooking"
-                        aria-label="Close"></button>
-
+            <div class="modal-header py-3">
+                <div>
+                    <h5 class="modal-title mb-1">Book Your Service</h5>
+                    <small class="text-muted">Enter your booking details below.</small>
+                </div>
+                <button type="button" class="btn-close" id="closeServiceBooking" aria-label="Close"></button>
             </div>
 
-            <!-- BODY -->
-            <div class="modal-body p-4 fs-5">
-
+            <div class="modal-body p-3">
                 <form id="serviceBookingForm"
-      data-booking-url="{% url 'create_service_booking' service.slug %}"
-      data-addresses-url="{% url 'get_customer_saved_addresses' %}">
+                      data-booking-url="{% url 'create_service_booking' service.slug %}"
+                      data-addresses-url="{% url 'get_customer_saved_addresses' %}">
 
                     {% csrf_token %}
 
-
-<!-- SELECTED PACKAGE -->
-<div class="border rounded p-3 mb-4 fs-5"
-     id="selectedPackageDetails"
-     style="display:none;">
-
-    <label>Selected Package</label>
-
-    <h5 id="bookingPackageName"></h5>
-
-    <div>
-        <del class="text-muted" id="bookingOriginalPrice"></del>
-    </div>
-
-    <div class="text-success" id="bookingDiscountRow"
-         style="display:none;">
-        Discount: ₹<span id="bookingDiscountAmount">0.00</span>
-    </div>
-
-    <div class="service-booking-price">
-        Final Price: ₹<span id="bookingPackagePrice"></span>
-    </div>
-
-    <small id="bookingPackageUnit"></small>
-
-</div>
-
-<input type="hidden"
-       name="package_id"
-       id="bookingPackageId">
-
-                    <!-- BASE SERVICE -->
-                    <!-- <div class="border rounded p-3 mb-4"
-                         id="baseServiceDetails">
-
-                        <label>Selected Service</label>
-
-                        <h5>{{ service.name }}</h5>
-
-                        <div class="service-booking-price fs-5">
-                            ₹<span>{{ service.price }}</span>
-                        </div>
-
-                        <small>Base Service Price</small>
-
-                    </div> -->
-
-
-
-                    <!-- APPOINTMENT DATE -->
-                    <div class="mb-3">
-
-                        <label for="bookingDate"
-                               class="form-label fs-5">
-                            Appointment Date*
-                        </label>
-
-                        <input type="date"
-                               name="service_date"
-                               id="bookingDate"
-                               class="form-control fs-5"
-                               required>
-
-                    </div>
-
-
-                    <!-- PREFERRED TIME -->
-                    <div class="mb-3">
-
-                        <label class="form-label fs-5">
-                            Preferred Time*
-                        </label>
-
-                        <div class="row g-3">
-
-                            <div class="col-md-6">
-
-                                <label for="bookingTimeFrom"
-                                       class="form-label">
-                                    From
-                                </label>
-
-                                <input type="time"
-       name="preferred_time_from"
-       id="bookingTimeFrom"
-       class="form-control fs-5"
-       required>
+                    <!-- SELECTED PACKAGE -->
+                    <div class="border rounded p-3 mb-3" id="selectedPackageDetails" style="display:none;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <small class="text-muted d-block mb-1">SELECTED PACKAGE</small>
+                                <h6 class="mb-1" id="bookingPackageName"></h6>
+                                <small class="text-muted" id="bookingPackageUnit"></small>
                             </div>
 
-                            <div class="col-md-6">
-
-                                <label for="bookingTimeTo"
-                                       class="form-label">
-                                    To
-                                </label>
-
-                                <input type="time"
-       name="preferred_time_to"
-       id="bookingTimeTo"
-       class="form-control fs-5"
-       required>
-
+                            <div class="text-end">
+                                <del class="text-muted small" id="bookingOriginalPrice"></del>
+                                <div class="fw-semibold">₹<span id="bookingPackagePrice"></span></div>
+                                <small class="text-success" id="bookingDiscountRow" style="display:none;">
+                                    Saved ₹<span id="bookingDiscountAmount">0.00</span>
+                                </small>
                             </div>
-
                         </div>
-
                     </div>
 
+                    <!-- PACKAGE AND OFFER DETAILS -->
+                    <input type="hidden" name="package_id" id="bookingPackageId">
+                    <input type="hidden" name="offer_source" id="bookingOfferSource">
+                    <input type="hidden" name="offer_id" id="bookingOfferId">
 
-                    <!-- VENDOR SHOP LOCATION -->
-                    {% if service.location_type == 'vendor_shop' %}
+                    <!-- APPOINTMENT DETAILS -->
+                    <div class="border rounded p-3 mb-3">
+                        <h6 class="mb-3">
+                            <i class="ti ti-calendar-event me-2"></i>
+                            Appointment Details
+                        </h6>
 
-                        {% with locations=service.service_locations.all %}
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label for="bookingDate" class="form-label">
+                                    Appointment Date <span class="text-danger">*</span>
+                                </label>
+                                <input type="date" name="service_date" id="bookingDate"
+                                       class="form-select fs-5 w-100" required>
+                            </div>
 
-                            {% if locations %}
+                            <div class="col-md-4">
+                                <label for="bookingTimeFrom" class="form-label">
+                                    From <span class="text-danger">*</span>
+                                </label>
+                                <input type="time" name="preferred_time_from" id="bookingTimeFrom"
+                                       class="form-select fs-5 w-100" required>
+                            </div>
 
+                            <div class="col-md-4">
+                                <label for="bookingTimeTo" class="form-label">
+                                    To <span class="text-danger">*</span>
+                                </label>
+                                <input type="time" name="preferred_time_to" id="bookingTimeTo"
+                                       class="form-select fs-5 w-100" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SERVICE LOCATION -->
+                    {% if service.service_mode == 'online' %}
+                        <div class="alert alert-info py-2 mb-3">
+                            <i class="fa-regular fa-video me-2"></i>
+                            <strong>Online Service</strong>
+                            <small class="d-block mt-1">
+                                Meeting details will be shared by the service provider.
+                            </small>
+                        </div>
+                    {% else %}
+                        <div class="border rounded p-3 mb-3">
+                            <h6 class="mb-3">
+                                <i class="ti ti-map-pin me-2"></i>
+                                Service Location
+                            </h6>
+
+                            {% if service.location_type == 'both' %}
                                 <div class="mb-3">
-
-                                    <label for="bookingLocation"
-                                           class="form-label fs-5">
-                                        Service Location*
+                                    <label for="bookingLocationChoice" class="form-label d-block">
+                                        Where would you like to receive the service?
+                                        <span class="text-danger">*</span>
                                     </label>
-
-                                    <select name="location_id"
-                                            id="bookingLocation"
-                                            class="form-select fs-5"
-                                            required>
-
-                                        <option value="">
-                                            Select Service Location
-                                        </option>
-
-                                        {% for location in locations %}
-
-                                            <option value="{{ location.id }}">
-                                                {{ location.location_name }}
-                                            </option>
-
-                                        {% endfor %}
-
+                                    <select name="location_choice" id="bookingLocationChoice"
+                                            class="form-select w-100" required>
+                                        <option value="">Choose Location Type</option>
+                                        <option value="home">Customer Home</option>
+                                        <option value="provider_location">Service Provider Location</option>
                                     </select>
-
                                 </div>
-
-                            {% else %}
-
-                                <p class="disc">
-                                    Service location details are not available.
-                                    Please contact the service provider.
-                                </p>
-
                             {% endif %}
 
-                        {% endwith %}
+                            {% if service.location_type == 'customer_home' or service.location_type == 'both' %}
+                                <div id="bookingHomeLocationSection"
+                                     {% if service.location_type == 'both' %}style="display:none;"{% endif %}>
+                                    <label for="bookingAddress" class="form-label d-block">
+                                        Select Your Address <span class="text-danger">*</span>
+                                    </label>
+                                    <select name="address_id" id="bookingAddress"
+                                            class="form-select w-100"
+                                            {% if service.location_type == 'customer_home' %}required{% endif %}>
+                                        <option value="">Choose Your Address</option>
+                                        {% for address in saved_addresses %}
+                                            <option value="{{ address.id }}">
+                                                {{ address.full_name }} - {{ address.address }},
+                                                {{ address.city }}, {{ address.state }} - {{ address.pincode }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <small id="bookingAddressMessage" class="text-muted d-block mt-2"></small>
+                                </div>
+                            {% endif %}
 
-                    {% endif %}
-
-
-                    <!-- CUSTOMER SAVED ADDRESS -->
-                    {% if service.location_type == 'customer_home' %}
-
-                        <div class="mb-4 w-100">
-
-                            <label for="bookingAddress"
-                                   class="form-label d-block fs-5">
-                                Select Your Address*
-                            </label>
-
-                            <select name="address_id"
-        id="bookingAddress"
-        class="form-select fs-5 w-100"
-        required>
-
-                                <option value="">
-                                    Choose Your Address
-                                </option>
-
-                                {% for address in saved_addresses %}
-
-                                    <option value="{{ address.id }}">
-                                        {{ address.full_name }} - {{ address.address }},
-                                        {{ address.city }}, {{ address.state }} - {{ address.pincode }}
-                                    </option>
-
-                                {% endfor %}
-
-                            </select>
-
-                            <small id="bookingAddressMessage"
-                                   class="disc d-block mt-2 fs-5"
-                                   style="display:none;">
-                            </small>
-
+                            {% if service.location_type == 'vendor_shop' or service.location_type == 'both' %}
+                                <div id="bookingProviderLocationSection"
+                                     {% if service.location_type == 'both' %}style="display:none;"{% endif %}>
+                                    <label for="bookingLocation" class="form-label d-block">
+                                        Select Service Provider Location <span class="text-danger">*</span>
+                                    </label>
+                                    <select name="location_id" id="bookingLocation"
+                                            class="form-select w-100"
+                                            {% if service.location_type == 'vendor_shop' %}required{% endif %}>
+                                        <option value="">Choose Service Location</option>
+                                        {% for location in service.service_locations.all %}
+                                            <option value="{{ location.id }}">{{ location.location_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            {% endif %}
                         </div>
-
                     {% endif %}
-
-
-                    <!-- ONLINE SERVICE -->
-                    {% if service.location_type == 'online' %}
-
-                        <div class="alert alert-info mb-3 fs-5">
-
-                            <i class="fa-regular fa-video"></i>
-
-                            This service will be provided online.
-                            Meeting details will be shared by the service provider.
-
-                        </div>
-
-                    {% endif %}
-
 
                     <!-- ADDITIONAL NOTES -->
-                    <div class="mb-4">
-
-                        <label for="bookingNotes"
-                               class="form-label fs-5">
-                            Additional Notes (Optional)
+                    <div class="mb-3">
+                        <label for="bookingNotes" class="form-label">
+                            Additional Notes <small class="text-muted">(Optional)</small>
                         </label>
-
-                        <textarea name="customer_note"
-                                  id="bookingNotes"
-                                  class="form-control fs-5"
-                                  rows="3"
+                        <textarea name="customer_note" id="bookingNotes"
+                                  class="form-select fs-5 w-100" rows="2"
                                   placeholder="Any special instructions..."></textarea>
-
                     </div>
-<!-- TOTAL AMOUNT -->
-<div class="border rounded p-3 mb-3">
 
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <span>Package Amount</span>
-        <span>₹<span id="bookingSubtotal">0.00</span></span>
-    </div>
+                    <!-- PRICE SUMMARY -->
+                    <div class="border rounded p-3 mb-3">
+                        <h6 class="mb-3">
+                            <i class="ti ti-receipt me-2"></i>
+                            Price Summary
+                        </h6>
 
-    <div class="d-flex justify-content-between align-items-center mb-2"
-         id="bookingTotalDiscountRow"
-         style="display:none;">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Package Amount</span>
+                            <span>₹<span id="bookingSubtotal">0.00</span></span>
+                        </div>
 
-        <span>Discount</span>
+                        <div class="d-flex justify-content-between mb-2"
+                             id="bookingTotalDiscountRow" style="display:none;">
+                            <span class="text-muted">Discount</span>
+                            <span class="text-success">- ₹<span id="bookingTotalDiscount">0.00</span></span>
+                        </div>
 
-        <span class="text-success">
-            - ₹<span id="bookingTotalDiscount">0.00</span>
-        </span>
+                        <hr class="my-2">
 
-    </div>
-
-    <hr>
-
-    <div class="d-flex justify-content-between align-items-center">
-
-        <strong>Total Amount</strong>
-
-        <h4 class="mb-0">
-            ₹<span id="bookingTotalAmount">0.00</span>
-        </h4>
-
-    </div>
-
-</div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>Total Amount</strong>
+                            <h5 class="mb-0">₹<span id="bookingTotalAmount">0.00</span></h5>
+                        </div>
+                    </div>
 
                     <!-- ERROR MESSAGE -->
-                    <p id="serviceBookingError"
-                       class="text-danger mb-3"
-                       style="display:none;">
-                    </p>
-
+                    <p id="serviceBookingError" class="text-danger mb-2" style="display:none;"></p>
 
                     <!-- CONFIRM BUTTON -->
-                    <button type="submit"
-                            class="rts-btn btn-primary radious-sm with-icon"
+                    <button type="submit" class="rts-btn btn-primary radious-sm with-icon"
                             id="confirmServiceBooking">
-
-                        <div class="btn-text">
-                            Confirm Booking
-                        </div>
-
-                        <div class="arrow-icon">
-                            <i class="fa-regular fa-calendar-check"></i>
-                        </div>
-
-                        <div class="arrow-icon">
-                            <i class="fa-regular fa-calendar-check"></i>
-                        </div>
-
+                        <div class="btn-text">Confirm Booking</div>
+                        <div class="arrow-icon"><i class="fa-regular fa-calendar-check"></i></div>
+                        <div class="arrow-icon"><i class="fa-regular fa-calendar-check"></i></div>
                     </button>
 
                 </form>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
 
 <!-- BOOKING SUCCESS MODAL -->
