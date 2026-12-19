@@ -3,18 +3,46 @@ from .views import *
 
 urlpatterns = [
 
-    
-    path('customer-register/',CustomerRegisterView.as_view(),name='customer_register'),
+    # Customer Registration API
+    path('customer-register/', CustomerRegisterView.as_view(), name='customer_register'),
 
-    path('customer-login/',CustomerLoginView.as_view(), name='customer_login'),
-    
-    path('customer-list/',CustomerListView.as_view()),
+    # Customer Login API
+    path('customer-login/', CustomerLoginView.as_view(), name='customer_login'),
 
+    # Customer List API
+    path('customer-list/', CustomerListView.as_view()),
+
+    # Customer Profile List
+    path('customer-profiles/', CustomerProfileListView.as_view(), name='customer-profile-list'),
+    
+    # Customer Profile Detail
+    path('customer-profile/<int:pk>/', CustomerProfileView.as_view(), name='customer-profile-detail'),
+    
+    # Customer Profile Update API
+    path('customer-profile/update/<int:pk>/', CustomerProfileUpdateView.as_view(), name='customer-profile-update'),
+
+    # Customer Address List API
+    path('customer-addresses/', CustomerAddressListView.as_view(), name='customer-address-list'),
+
+    # Customer Address Detail API
+    path('customer-addresses/<int:pk>/', CustomerAddressDetailView.as_view(), name='customer-address-detail'),
+
+    # Add Customer Address API
+    path('customer-address-add/', CustomerAddressCreateView.as_view(), name='customer-address-add'),
+
+    # Update Customer Address API
+    path('customer-address-update/<int:pk>/', CustomerAddressUpdateView.as_view(), name='customer-address-update'),
+
+    # Delete Customer Address API
+    path('customer-address-delete/<int:pk>/', CustomerAddressDeleteView.as_view(), name='customer-address-delete'),
+
+
+    
 
     # Category List API
     path('categories/',CategoryListView.as_view(),name='category_list'),
 
-   # Retrieve category details by ID
+    # Retrieve category details by ID
     path('category/<int:pk>/',CategoryRetrieveView.as_view(),name='category-detail'),
 
     # Subcategory List API
@@ -22,6 +50,10 @@ urlpatterns = [
 
     # Retrieve active subcategory details by ID
     path('subcategory/<int:pk>/',SubCategoryRetrieveView.as_view(),name='subcategory-detail'),
+
+
+
+
 
     # Product List API (Category, Subcategory filtering & Search)
     path('products/',ProductListView.as_view(), name='product_list'),
@@ -32,29 +64,38 @@ urlpatterns = [
     # Product variant values list
     path('products/<int:product_id>/variants/',ProductVariantValueListView.as_view(),name='product-variants'), 
 
-    # Customer Profile List
-    path('customer-profiles/', CustomerProfileListView.as_view(), name='customer-profile-list'),
+    # Product Images List API
+    path('products/<int:product_id>/images/', ProductImageListView.as_view(), name='product-images'),
 
-    # Customer Profile Detail
-   
-    path('customer-profile/<int:pk>/', CustomerProfileView.as_view(), name='customer-profile-detail'),
 
-    # Banner List
-    path('banners/', BannerListView.as_view(), name='banner-list'),
 
-    # Banner Retrieve
-    path('banners/<int:pk>/', BannerRetrieveView.as_view(), name='banner-detail'),
 
+    #banner list
+    path('banners/', BannerListView.as_view(), name='banner_list'),
+
+    #banner detail
+    path('banners/<int:id>/', BannerRetrieveView.as_view(), name='banner_detail'),
+
+
+
+
+
+    # Service List, Search and Filter API
     path('services/', ServiceListView.as_view(), name='service-list'),
 
+    # Service Retrieve API
     path('services/<int:pk>/', ServiceRetrieveView.as_view(), name='service-detail'),
 
+    # Service Category List API
     path('service-categories/', ServiceCategoryListView.as_view(), name='service-category-list'),
 
+    # Service Category Retrieve API
     path('service-categories/<int:pk>/', ServiceCategoryRetrieveView.as_view(), name='service-category-detail'),
 
-    path('services/<int:service_id>/images/',ServiceImageListView.as_view(),name='service-images'),
+    # Service Images List API
+    path('services/<int:service_id>/images/', ServiceImageListView.as_view(), name='service-images'),
 
+    # Service Locations List API
     path('services/<int:service_id>/locations/', ServiceLocationListView.as_view(), name='service-locations'),
 
     # All service packages
@@ -69,17 +110,48 @@ urlpatterns = [
     # List points of a particular package
     path('service-packages/<int:package_id>/points/', ServicePackagePointByPackageView.as_view(), name='service-package-points'),
 
-    # API to list service bookings of a customer
-    path('service-bookings/', ServiceBookingListView.as_view(), name='service-booking-list'),
-
-    # List progress updates of a booking
-    path('service-bookings/<int:booking_id>/progress/', ServiceBookingProgressListView.as_view(), name='service-booking-progress'),
-
-    path('service-bookings/<int:pk>/', ServiceBookingRetrieveView.as_view(), name='service-booking-detail'),
 
 
 
+    # ==========================================
+    # CUSTOMER SERVICE BOOKING URLS
+    # ==========================================
 
+    path('customer/service-booking/create/',ServiceBookingCreateView.as_view(),name='service_booking_create'),
+
+    path('customer/<int:customer_id>/service-bookings/',ServiceBookingListView.as_view(),name='service_booking_list'),
+
+    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/',ServiceBookingRetrieveView.as_view(),name='service_booking_detail'
+    ),
+
+    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/update/',ServiceBookingUpdateView.as_view(),name='service_booking_update'),
+
+    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/cancel/',ServiceBookingCancelView.as_view(),name='service_booking_cancel'),
+
+    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/progress/',ServiceBookingProgressListView.as_view(),name='service_booking_progress'),
+
+
+    # ==========================================
+    # CUSTOMER ORDER BOOKING URLS
+    # ==========================================
+
+
+    # Customer order creation endpoint
+    path('customer/<int:customer_id>/orders/create/',CustomerOrderCreateView.as_view(),name='customer_order_create'),
+
+    # Customer order list endpoint
+    path('customer/<int:customer_id>/orders/',CustomerOrderListView.as_view(),name='customer_order_list'),
+
+     # customer order tracking
+    path('customer/<int:customer_id>/orders/tracking/',CustomerOrderTrackingView.as_view(),name='customer_order_tracking'),
+    
+
+    
+    #customer orders retrieve
+    path('customer/<int:customer_id>/orders/<str:order_id>/',CustomerOrderDetailView.as_view(),name='customer_order_detail'),
+
+    # customer cancel order
+    path('customer/<int:customer_id>/orders/<str:order_id>/cancel/',CustomerCancelOrderView.as_view(),name='customer_order_cancel'),
 
 
 ]

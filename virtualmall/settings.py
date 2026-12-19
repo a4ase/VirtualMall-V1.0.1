@@ -95,6 +95,19 @@ WSGI_APPLICATION = 'virtualmall.wsgi.application'
 #     }
 # }
 
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'virtual_mall_db',
+        'USER': 'virtual_mall_user',
+        'PASSWORD': 'VmWipzy@2026',
+        'HOST': '187.127.172.2',
+        'PORT': '5432',
+        'OPTIONS': {
+            'sslmode': 'require',
+        },
+    }
+}
 
 
 

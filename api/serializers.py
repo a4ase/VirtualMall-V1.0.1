@@ -2,6 +2,12 @@ from rest_framework import serializers
 from app.models import *
 from django.contrib.auth.hashers import make_password,check_password
 
+from datetime import datetime, timedelta
+
+
+# ==========================================
+# CUSTOMER BASED SERIALIZERS
+# ==========================================
 
 class CustomerRegisterSerializer(serializers.ModelSerializer):
 
@@ -9,7 +15,7 @@ class CustomerRegisterSerializer(serializers.ModelSerializer):
         model = Customer_db
         fields = '__all__'
 
-        read_only_fields = ['id','is_active''is_verified','created_at','updated_at']
+        read_only_fields = ['id','is_active','is_verified','created_at','updated_at']
 
         extra_kwargs = {'password':{'write_only': True}}
 
@@ -47,6 +53,29 @@ class CustomerLoginSerializer(serializers.ModelSerializer):
             "Invalid email or password"
         )
 
+       # customer profile
+
+class CustomerProfileSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Customer_db
+        fields = ['id','full_name','email','phone','username','address','city','state','pincode','landmark','preferred_currency',]
+
+
+# Customer Address Serializer
+
+class CustomerAddressSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CustomerAddress_db
+        fields = "__all__"
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+# ==========================================
+# CATEGORY BASED SERIALIZERS
+# ==========================================
+
+
     # products ,category,subcategory,variants
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -61,17 +90,24 @@ class SubCategorySerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+# ==========================================
+# PRODUCT BASED SERIALIZERS
+# ==========================================
+
+
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = "__all__"
 
+# Product Image Serializer
 
-class SubCategorySerializer(serializers.ModelSerializer):
+class ProductImageSerializer(serializers.ModelSerializer):
     class Meta:
-        model = SubCategory_db
-        fields = "__all__"
+        model = ProductImage
+        fields = ['id', 'product', 'image', 'created_at']
 
+# product variant serializer
 
 class ProductVariantValueSerializer(serializers.ModelSerializer):
     class Meta:
@@ -79,27 +115,11 @@ class ProductVariantValueSerializer(serializers.ModelSerializer):
         fields = ['id', 'product_id', 'variant', 'name', 'value']
 
 
-                # customer profile
 
-class CustomerProfileSerializer(serializers.ModelSerializer):
+# ==========================================
+# BANNER SERIALIZER
+# ==========================================
 
-    class Meta:
-        model = Customer_db
-        fields = [
-            'id',
-            'full_name',
-            'email',
-            'phone',
-            'username',
-            'address',
-            'city',
-            'state',
-            'pincode',
-            'landmark',
-            'preferred_currency',
-        ]
-
-        # Banner
 
 class BannerSerializer(serializers.ModelSerializer):
 
@@ -108,6 +128,11 @@ class BannerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Banner_db
         fields = "__all__"
+
+
+# ==========================================
+# SERVICE BASED SERIALIZERS
+# ==========================================
 
                     # Service section
 
@@ -145,19 +170,543 @@ class ServicePackagePointSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-# Serializer for service booking list
+
+# ==========================================
+# SERVICE BOOKING CREATE SERIALIZER
+# ==========================================
+
+class ServiceBookingCreateSerializer(serializers.ModelSerializer):
+
+    # Customer-side input fields
+    customer = serializers.PrimaryKeyRelatedField(
+        queryset=Customer_db.objects.filter(is_active=True)
+    )
+
+    service = serializers.PrimaryKeyRelatedField(
+        queryset=Service_db.objects.filter(status='active')
+    )
+
+    package_id = serializers.IntegerField(write_only=True)
+
+    address_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        write_only=True
+    )
+
+    location_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        write_only=True
+    )
+
+    location_choice = serializers.ChoiceField(
+        choices=[
+            ('home', 'Home'),
+            ('provider_location', 'Provider Location'),
+        ],
+        required=False,
+        write_only=True
+    )
+
+    class Meta:
+        model = ServiceBooking_db
+
+        fields = [
+            'customer',
+            'service',
+            'package_id',
+            'service_date',
+            'preferred_time_from',
+            'preferred_time_to',
+            'address_id',
+            'location_id',
+            'location_choice',
+            'customer_note',
+        ]
+
+    # ======================================
+    # VALIDATIONS
+    # ======================================
+
+    def validate(self, attrs):
+
+        customer = attrs['customer']
+        service = attrs['service']
+        booking_date = attrs['service_date']
+
+        time_from = attrs['preferred_time_from']
+        time_to = attrs['preferred_time_to']
+
+        package_id = attrs['package_id']
+
+        address_id = attrs.get('address_id')
+        location_id = attrs.get('location_id')
+        location_choice = attrs.get('location_choice')
+
+        # 1. Customer validation
+        if not customer.is_active:
+            raise serializers.ValidationError(
+                "Customer account is inactive."
+            )
+
+        # 2. Service availability
+        if service.status != 'active':
+            raise serializers.ValidationError(
+                "Service not found or unavailable."
+            )
+
+        # 3. Date and time validation
+        if time_from >= time_to:
+            raise serializers.ValidationError(
+                "Preferred To time must be later than From time."
+            )
+
+        # 4. Minimum booking notice validation
+
+        booking_datetime = timezone.make_aware(
+            datetime.combine(booking_date, time_from),
+            timezone.get_current_timezone()
+        )
+
+        minimum_booking_time = (
+            timezone.now() +
+            timedelta(hours=service.min_notice)
+        )
+
+        if booking_datetime < minimum_booking_time:
+            raise serializers.ValidationError(
+                f"Please book at least {service.min_notice} "
+                "hours in advance."
+            )
+
+        # 5. Service availability day validation
+
+        day_name = booking_date.strftime('%A').lower()
+
+        if service.availability_type == 'weekdays':
+
+            if booking_date.weekday() >= 5:
+                raise serializers.ValidationError(
+                    "This service is available only on weekdays."
+                )
+
+        elif service.availability_type == 'weekends':
+
+            if booking_date.weekday() < 5:
+                raise serializers.ValidationError(
+                    "This service is available only on weekends."
+                )
+
+        elif service.availability_type == 'custom':
+
+            if day_name not in service.available_days:
+                raise serializers.ValidationError(
+                    "This service is not available on the selected day."
+                )
+
+        # 6. Service operating time validation
+        if (
+            service.start_time and
+            time_from < service.start_time
+        ):
+            raise serializers.ValidationError(
+                "Preferred From time is before service opening time."
+            )
+
+        if (
+            service.end_time and
+            time_to > service.end_time
+        ):
+            raise serializers.ValidationError(
+                "Preferred To time exceeds service closing time."
+            )
+
+        # 7. Package validation
+        selected_package = ServicePackage.objects.filter(
+            pk=package_id,
+            service=service
+        ).first()
+
+        if not selected_package:
+            raise serializers.ValidationError(
+                "Selected package is invalid."
+            )
+
+        attrs['selected_package'] = selected_package
+
+        # 8. Service location validation
+
+        selected_location = None
+        selected_address = None
+
+        if service.service_mode == 'online':
+            pass
+
+        elif service.location_type == 'customer_home':
+
+            if not address_id:
+                raise serializers.ValidationError(
+                    "Please select your service address."
+                )
+
+            selected_address = CustomerAddress_db.objects.filter(
+                pk=address_id,
+                customer=customer
+            ).first()
+
+            if not selected_address:
+                raise serializers.ValidationError(
+                    "Selected address is invalid."
+                )
+
+        elif service.location_type == 'vendor_shop':
+
+            if not location_id:
+                raise serializers.ValidationError(
+                    "Please select a service location."
+                )
+
+            selected_location = ServiceLocation_db.objects.filter(
+                pk=location_id,
+                service=service
+            ).first()
+
+            if not selected_location:
+                raise serializers.ValidationError(
+                    "Selected service location is invalid."
+                )
+
+        elif service.location_type == 'both':
+
+            if location_choice == 'home':
+
+                if not address_id:
+                    raise serializers.ValidationError(
+                        "Please select your service address."
+                    )
+
+                selected_address = CustomerAddress_db.objects.filter(
+                    pk=address_id,
+                    customer=customer
+                ).first()
+
+                if not selected_address:
+                    raise serializers.ValidationError(
+                        "Selected address is invalid."
+                    )
+
+            elif location_choice == 'provider_location':
+
+                if not location_id:
+                    raise serializers.ValidationError(
+                        "Please select a service location."
+                    )
+
+                selected_location = ServiceLocation_db.objects.filter(
+                    pk=location_id,
+                    service=service
+                ).first()
+
+                if not selected_location:
+                    raise serializers.ValidationError(
+                        "Selected service location is invalid."
+                    )
+
+            else:
+                raise serializers.ValidationError(
+                    "Please select where you want the service."
+                )
+
+        else:
+            raise serializers.ValidationError(
+                "Invalid service location configuration."
+            )
+
+        attrs['selected_location'] = selected_location
+        attrs['selected_address'] = selected_address
+
+        return attrs
+
+    # ======================================
+    # CREATE BOOKING
+    # ======================================
+
+    def create(self, validated_data):
+
+        customer = validated_data.pop('customer')
+        service = validated_data.pop('service')
+
+        selected_package = validated_data.pop('selected_package')
+        selected_location = validated_data.pop('selected_location')
+        selected_address = validated_data.pop('selected_address')
+
+        validated_data.pop('package_id')
+        validated_data.pop('address_id', None)
+        validated_data.pop('location_id', None)
+        validated_data.pop('location_choice', None)
+
+        # Package details
+        package_price = selected_package.amount
+
+        booking_amount = package_price
+        discount_amount = Decimal('0.00')
+
+        # 9. Apply service discount
+        booking_today = timezone.localdate()
+
+        applicable_discounts = Discount.objects.filter(
+            services=service,
+            is_active=True,
+            valid_from__lte=booking_today,
+            valid_till__gte=booking_today
+        ).distinct().order_by('-created_at')
+
+        booking_day = booking_today.strftime('%A').lower()
+
+        selected_discount = None
+
+        for discount in applicable_discounts:
+
+            valid_days = discount.get_valid_days_list()
+
+            if not valid_days or booking_day in [
+                day.lower() for day in valid_days
+            ]:
+                selected_discount = discount
+                break
+
+        if selected_discount:
+
+            discount_result = selected_discount.calculate_discount(
+                package_price
+            )
+
+            discount_amount = discount_result['discount_amount']
+            booking_amount = discount_result['final_price']
+
+        # 10. Prepare customer address
+        service_address = ''
+
+        if selected_address:
+
+            service_address = (
+                f"Name: {selected_address.full_name}\n"
+                f"Phone: {selected_address.phone}\n"
+                f"Address: {selected_address.address}\n"
+                f"Landmark: {selected_address.landmark}\n"
+                f"City: {selected_address.city}\n"
+                f"State: {selected_address.state}\n"
+                f"Pincode: {selected_address.pincode}"
+            )
+
+        # 11. Create booking
+        booking = ServiceBooking_db.objects.create(
+
+            customer=customer,
+            service=service,
+
+            service_name=service.name,
+            service_price=service.price,
+
+            package=selected_package,
+            package_name=selected_package.package_name,
+            package_price=package_price,
+            pricing_unit=selected_package.pricing_unit,
+
+            discount_amount=discount_amount,
+            total_amount=booking_amount,
+
+            service_date=validated_data['service_date'],
+
+            service_time=validated_data['preferred_time_from'],
+            preferred_time_from=validated_data['preferred_time_from'],
+            preferred_time_to=validated_data['preferred_time_to'],
+
+            service_location=selected_location,
+            service_address=service_address,
+
+            customer_note=validated_data.get('customer_note', ''),
+
+            booking_status='pending',
+            payment_status='unpaid',
+        )
+
+        # 12. Calculate commission
+        booking.calculate_commission()
+
+        return booking
+
+
+# ==========================================
+# SERVICE BOOKING DISPLAY SERIALIZER
+# ==========================================
 
 class ServiceBookingSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = ServiceBooking_db
         fields = '__all__'
 
-#   service booking progress
+# ==========================================
+# SERVICE BOOKING PROGRESS SERIALIZER
+# ==========================================
 
 class ServiceBookingProgressSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = ServiceBookingProgress_db
         fields = '__all__'
 
-        
+
+# ==========================================
+# SERVICE BOOKING CANCELLATION SERIALIZER
+# ==========================================
+
+class ServiceBookingCancelSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ServiceBooking_db
+
+        fields = [
+            'cancellation_note',
+            'cancellation_status',
+            'booking_status',
+            'cancellation_requested_at',
+        ]
+
+        read_only_fields = [
+            'cancellation_status',
+            'booking_status',
+            'cancellation_requested_at',
+        ]
+
+# ==========================================
+# PRODUCT ORDER SERIALIZERS
+# ==========================================
+
+# Order Item Serializer
+class OrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem_db
+        fields = ['product', 'quantity']
+
+
+# Order Serializer
+
+from django.db import transaction
+from rest_framework import serializers
+from app.models import Order_db, OrderItem_db
+
+
+# Serializer for order items
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    product_name = serializers.CharField(read_only=True)
+    unit_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        read_only=True
+    )
+
+    class Meta:
+        model = OrderItem_db
+        fields = ['product','product_name','unit_price','quantity']
+
+# Serializer for customer order
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem_db
+        fields = ['product', 'quantity']
+
+    def validate_quantity(self, value):
+        if value < 1:
+            raise serializers.ValidationError(
+                "Quantity must be at least 1."
+            )
+        return value
+
+
+class CustomerOrderCreateSerializer(serializers.ModelSerializer):
+    customer_id = serializers.IntegerField()
+    items = OrderItemSerializer(many=True)
+
+    first_name = serializers.CharField()
+    last_name = serializers.CharField(required=False, allow_blank=True)
+    email = serializers.EmailField()
+    phone = serializers.CharField()
+    address = serializers.CharField()
+    landmark = serializers.CharField(required=False, allow_blank=True)
+    city = serializers.CharField()
+    state = serializers.ChoiceField(choices=INDIA_STATES)
+    pincode = serializers.CharField()
+    order_notes = serializers.CharField(required=False, allow_blank=True)
+    terms = serializers.BooleanField()
+
+    payment_method = serializers.ChoiceField(
+        choices=Order_db.PAYMENT_METHOD_CHOICES,
+        default='cod',
+        required=False
+    )
+
+    class Meta:
+        model = Order_db
+        fields = [
+            'customer_id', 'first_name', 'last_name',
+            'email', 'phone', 'address', 'landmark',
+            'city', 'state', 'pincode', 'order_notes',
+            'payment_method', 'terms', 'items'
+        ]
+
+    def validate(self, attrs):
+        if not attrs['terms']:
+            raise serializers.ValidationError({
+                'terms': 'Please accept the terms and conditions.'
+            })
+
+        if not attrs['items']:
+            raise serializers.ValidationError({
+                'items': 'Your cart is empty.'
+            })
+
+        product_ids = [item['product'].id for item in attrs['items']]
+
+        if len(product_ids) != len(set(product_ids)):
+            raise serializers.ValidationError({
+                'items': 'Duplicate products are not allowed.'
+            })
+
+        if attrs.get('payment_method', 'cod') != 'cod':
+            raise serializers.ValidationError({
+                'payment_method': 'Only COD is supported.'
+            })
+
+        return attrs
+
+
+class CustomerOrderItemReadSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OrderItem_db
+        fields = '__all__'
+
+
+class CustomerOrderDetailSerializer(serializers.ModelSerializer):
+    items = CustomerOrderItemReadSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Order_db
+        fields = '__all__'
+
+class CustomerOrderCancelSerializer(serializers.Serializer):
+    cancellation_reason = serializers.CharField(required=True)
+
+
+# ==========================================
+# CUSTOMER ORDER TRACKING SERIALIZER
+# ==========================================
+
+class CustomerOrderTrackingSerializer(serializers.Serializer):
+    order_id = serializers.CharField(required=True)
+    billing_email = serializers.EmailField(required=True)
 
