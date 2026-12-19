@@ -176,15 +176,12 @@
                                             <a href="{% url 'product_detail' product.slug %}"
                                             class="thumbnail-preview">
 
-                                                {% if product.discounts > 0 %}
-                                                <div class="badge">
-                                                    <span>
-                                                        {{ product.discounts }}% <br>
-                                                        Off
-                                                    </span>
-                                                    <i class="fa-solid fa-bookmark"></i>
-                                                </div>
-                                                {% endif %}
+{% if product.offer_id %}
+    <div class="badge">
+        <span>{{ product.offer_badge }} <br> Off</span>
+        <i class="fa-solid fa-bookmark"></i>
+    </div>
+{% endif %}
 
                                                 {% if product.cover_image %}
                                                     <img src="{{ product.cover_image.url }}"
@@ -247,21 +244,18 @@
                                                     {{ product.stock }} Available
                                                 {% endif %}
                                             </span>
+<div class="price-area">
+    {% if product.offer_id %}
+        <span class="previous">₹{{ product.price }}</span>
+        <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ product.price }}</span>
 
-                                            <div class="price-area">
-
-                                                <span class="current">
-                                                    ₹{{ product.price }}
-                                                </span>
-
-                                                {% if product.compare_price and product.compare_price > product.price %}
-                                                <div class="previous">
-                                                    ₹{{ product.compare_price }}
-                                                </div>
-                                                {% endif %}
-
-                                            </div>
-
+        {% if product.compare_price and product.compare_price > product.price %}
+            <div class="previous">₹{{ product.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
                                             <div class="cart-counter-action">
 
                                                 <div class="quantity-edit">
@@ -286,7 +280,9 @@
 
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}">
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
 
     <div class="btn-text">Add</div>
 

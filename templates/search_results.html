@@ -51,140 +51,83 @@
 
                             {% for product in products %}
 
-                            <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+<div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+    <div class="single-shopping-card-one">
+        <div class="image-and-action-area-wrapper">
+            <a href="{% url 'product_detail' product.slug %}" class="thumbnail-preview">
+                {% if product.offer_id %}
+                <div class="badge">
+                    <span>{{ product.offer_badge }} <br> Off</span>
+                    <i class="fa-solid fa-bookmark"></i>
+                </div>
+                {% endif %}
 
-                                <div class="single-shopping-card-one">
+                {% if product.cover_image %}
+                <img src="{{ product.cover_image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
+                {% else %}
+                <img src="{% static 'landing/images/grocery/01.jpg' %}" alt="{{ product.name }}" loading="lazy" decoding="async">
+                {% endif %}
+            </a>
 
-                                    <!-- Image and action area start -->
-                                    <div class="image-and-action-area-wrapper">
+            <div class="action-share-option">
+                <span class="single-action openuptip wishlist-btn"
+                    data-item-type="product" data-item-id="{{ product.id }}"
+                    data-flow="up" title="Add To Wishlist">
+                    <i class="fa-light fa-heart"></i>
+                </span>
+                <div class="single-action openuptip" data-flow="up" title="Compare"
+                    data-bs-toggle="modal" data-bs-target="#exampleModal">
+                    <i class="fa-solid fa-arrows-retweet"></i>
+                </div>
+                <div class="single-action openuptip cta-quickview product-details-popup-btn"
+                    data-product-id="{{ product.id }}" data-flow="up" title="Quick View">
+                    <i class="fa-regular fa-eye"></i>
+                </div>
+            </div>
+        </div>
 
-                                        <a href="#" class="thumbnail-preview">
+        <div class="body-content">
+            <a href="{% url 'product_detail' product.slug %}">
+                <h4 class="title">{{ product.name }}</h4>
+            </a>
 
-                                            {% if product.discounts > 0 %}
-                                            <div class="badge">
-                                                <span>
-                                                    {{ product.discounts }}% <br>
-                                                    Off
-                                                </span>
-                                                <i class="fa-solid fa-bookmark"></i>
-                                            </div>
-                                            {% endif %}
+            <span class="availability">
+                {% if product.unit %}{{ product.unit }}{% else %}{{ product.stock }} Available{% endif %}
+            </span>
 
-                                            {% if product.cover_image %}
-                                            <img src="{{ product.cover_image.url }}"
-                                                alt="{{ product.name }}"
-                                                loading="lazy"
-                                                decoding="async">
-                                            {% else %}
-                                            <img src=""
-                                                alt="{{ product.name }}"
-                                                loading="lazy"
-                                                decoding="async">
-                                            {% endif %}
+            <div class="price-area">
+                {% if product.offer_id %}
+                    <span class="previous">₹{{ product.price }}</span>
+                    <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+                {% else %}
+                    <span class="current">₹{{ product.price }}</span>
+                    {% if product.compare_price and product.compare_price > product.price %}
+                    <div class="previous">₹{{ product.compare_price }}</div>
+                    {% endif %}
+                {% endif %}
+            </div>
 
-                                        </a>
+            <div class="cart-counter-action">
+                <div class="quantity-edit">
+                    <input type="text" class="input" value="{{ product.min_order_quantity }}" readonly>
+                    <div class="button-wrapper-action">
+                        <button class="button"><i class="fa-regular fa-chevron-down"></i></button>
+                        <button class="button plus">+<i class="fa-regular fa-chevron-up"></i></button>
+                    </div>
+                </div>
 
-                                            <div class="action-share-option">
-                                                <span class="single-action openuptip wishlist-btn"
-                                                    data-item-type="product"
-                                                    data-item-id="{{ product.id }}"
-                                                    data-flow="up"
-                                                    title="Add To Wishlist">
-
-                                                    <i class="fa-light fa-heart"></i>
-
-                                                </span>
-                                                <div class="single-action openuptip" data-flow="up" title="Compare" data-bs-toggle="modal" data-bs-target="#exampleModal">
-                                                    <i class="fa-solid fa-arrows-retweet"></i>
-                                                </div>
-                                                <div class="single-action openuptip cta-quickview product-details-popup-btn"
-                                                    data-product-id="{{ product.product_id }}"
-                                                    data-flow="up"
-                                                    title="Quick View">
-                                                    <i class="fa-regular fa-eye"></i>
-                                                </div>
-                                            </div>
-
-                                    </div>
-                                    <!-- Image and action area end -->
-
-
-                                    <!-- Product body content start -->
-                                    <div class="body-content">
-
-                                        <a href="#">
-                                            <h4 class="title">
-                                                {{ product.name }}
-                                            </h4>
-                                        </a>
-
-                                        <span class="availability">
-                                            {% if product.unit %}
-                                                {{ product.unit }}
-                                            {% else %}
-                                                {{ product.stock }} Available
-                                            {% endif %}
-                                        </span>
-
-                                        <div class="price-area">
-
-                                            <span class="current">
-                                                ₹{{ product.price }}
-                                            </span>
-
-                                            {% if product.compare_price and product.compare_price > product.price %}
-                                            <div class="previous">
-                                                ₹{{ product.compare_price }}
-                                            </div>
-                                            {% endif %}
-
-                                        </div>
-
-                                        <div class="cart-counter-action">
-
-                                            <div class="quantity-edit">
-
-                                                <input type="text"
-                                                    class="input"
-                                                    value="{{ product.min_order_quantity }}"
-                                                    readonly>
-
-                                                <div class="button-wrapper-action">
-
-                                                    <button class="button">
-                                                        <i class="fa-regular fa-chevron-down"></i>
-                                                    </button>
-
-                                                    <button class="button plus">
-                                                        +<i class="fa-regular fa-chevron-up"></i>
-                                                    </button>
-
-                                                </div>
-                                            </div>
-
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}">
-
-    <div class="btn-text">Add</div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
+                <a href="javascript:void(0);" class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+                    data-product-id="{{ product.id }}"
+                    data-offer-source="{{ product.offer_source }}"
+                    data-offer-id="{{ product.offer_id }}">
+                    <div class="btn-text">Add</div>
+                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
+                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
+                </a>
+            </div>
+        </div>
     </div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
-
-                                        </div>
-
-                                    </div>
-                                    <!-- Product body content end -->
-
-                                </div>
-
-                            </div>
+</div>
 
                             {% endfor %}
 
@@ -231,12 +174,12 @@
                                         <a href="{% url 'service_detail' service.slug %}"
                                         class="thumbnail-preview">
 
-                                            {% if service.active_discounts %}
-                                            <div class="badge">
-                                                <span>Off</span>
-                                                <i class="fa-solid fa-bookmark"></i>
-                                            </div>
-                                            {% endif %}
+                                            {% if service.offer_id %}
+<div class="badge">
+    <span>{{ service.offer_badge }} <br> Off</span>
+    <i class="fa-solid fa-bookmark"></i>
+</div>
+{% endif %}
 
                                             {% if service.cover_image %}
                                                 <img src="{{ service.cover_image.url }}"
@@ -362,19 +305,17 @@
                                         <!-- PRICE + BOOK NOW -->
                                         <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
 
-                                            <div class="price-area mb-0">
-
-                                                <span class="current">
-                                                    ₹{{ service.price }}
-                                                </span>
-
-                                                {% if service.compare_price and service.compare_price > service.price %}
-                                                <div class="previous">
-                                                    ₹{{ service.compare_price }}
-                                                </div>
-                                                {% endif %}
-
-                                            </div>
+<div class="price-area mb-0">
+    {% if service.offer_id %}
+        <span class="previous">₹{{ service.price }}</span>
+        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ service.price }}</span>
+        {% if service.compare_price and service.compare_price > service.price %}
+        <div class="previous">₹{{ service.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                             <div class="cart-counter-action">
 

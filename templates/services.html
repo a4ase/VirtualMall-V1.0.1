@@ -159,12 +159,12 @@
 
                                         <a href="{% url 'service_detail' service.slug %}" class="thumbnail-preview">
 
-                                            {% if service.active_discounts %}
-                                            <div class="badge">
-                                                <span>Off</span>
-                                                <i class="fa-solid fa-bookmark"></i>
-                                            </div>
-                                            {% endif %}
+{% if service.offer_id %}
+<div class="badge">
+    <span>{{ service.offer_badge }} <br> Off</span>
+    <i class="fa-solid fa-bookmark"></i>
+</div>
+{% endif %}
 
                                             {% if service.cover_image %}
                                                 <img src="{{ service.cover_image.url }}"
@@ -250,19 +250,29 @@
                                         <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
 
                                             <!-- PRICE -->
-                                            <div class="price-area mb-0">
+<div class="price-area mb-0">
 
-                                                <span class="current">
-                                                    ₹{{ service.price }}
-                                                </span>
+    {% if service.offer_id %}
+        <span class="previous">
+            ₹{{ service.price }}
+        </span>
 
-                                                {% if service.compare_price and service.compare_price > service.price %}
-                                                <div class="previous">
-                                                    ₹{{ service.compare_price }}
-                                                </div>
-                                                {% endif %}
+        <span class="current">
+            ₹{{ service.offer_final_price|floatformat:2 }}
+        </span>
+    {% else %}
+        <span class="current">
+            ₹{{ service.price }}
+        </span>
 
-                                            </div>
+        {% if service.compare_price and service.compare_price > service.price %}
+        <div class="previous">
+            ₹{{ service.compare_price }}
+        </div>
+        {% endif %}
+    {% endif %}
+
+</div>
 
                                             <!-- BOOK NOW BUTTON -->
                                             <div class="cart-counter-action">

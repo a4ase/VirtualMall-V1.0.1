@@ -85,12 +85,8 @@ urlpatterns = [
     path('refunded-service-bookings/',     views.vendor_refunded_bookings,        name='vendor_refunded_bookings'),
 
     # ── Collections ─────────────────────────────────────────
-    path('collections/',                   views.vendor_collections,             name='vendor_collections'),
-    path('collections/add/',               views.vendor_add_collection,          name='vendor_add_collection'),
-    path('collections/search-products/',   views.vendor_collection_search_products, name='vendor_collection_search_products'),
+    path('collections/',                   views.vendor_collections,             name='vendor_collections'),    path('collections/search-products/',   views.vendor_collection_search_products, name='vendor_collection_search_products'),
     path('collections/<int:pk>/',          views.vendor_view_collection,         name='vendor_view_collection'),
-    path('collections/<int:pk>/edit/',     views.vendor_edit_collection,         name='vendor_edit_collection'),
-    path('collections/<int:pk>/delete/',   views.vendor_delete_collection,       name='vendor_delete_collection'),
     path('collections/<int:pk>/add-products/', views.vendor_add_products_to_collection, name='vendor_add_products_to_collection'),
     path('collections/<int:pk>/remove-product/', views.vendor_remove_collection_product, name='vendor_remove_collection_product'),
 

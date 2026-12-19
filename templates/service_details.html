@@ -279,121 +279,70 @@
                             <div class="tab-content" id="myTabContent">
 
                                 <!-- SERVICE PACKAGES -->
-<div class="tab-pane fade show active"
-     id="home-tab-pane"
-     role="tabpanel"
-     aria-labelledby="home-tab"
-     tabindex="0">
-
+<div class="tab-pane fade show active" id="home-tab-pane" role="tabpanel" aria-labelledby="home-tab" tabindex="0">
     <div class="single-tab-content-shop-details">
-
         <div class="service-package-heading">
             <h4 class="title">Choose Your Package</h4>
             <p>Select a package for your service booking.</p>
         </div>
 
         {% if service_packages %}
-
         <div class="row g-3 service-pricing-row">
-
             {% for package in service_packages %}
-
             <div class="col-lg-4 col-md-6">
-
                 <div class="service-pricing-card">
-
                     <div class="service-pricing-header">
+                        <h5>{{ package.package_name }}</h5>
 
-
-<h5>{{ package.package_name }}</h5>
-
-<!-- PACKAGE PRICE -->
 {% if package.discount_amount > 0 %}
-
 <div class="service-pricing-amount">
     <span class="pricing-currency">₹</span>{{ package.final_price|floatformat:2 }}
 </div>
-
-<!-- DISCOUNT DETAILS -->
 <div class="service-package-discount"
-     data-discount-type="{% if service_banner %}{{ service_banner.offer_type }}{% elif service_discount %}{{ service_discount.discount_type }}{% endif %}"
-     data-discount-value="{% if service_banner %}{{ service_banner.offer_amount }}{% elif service_discount %}{{ service_discount.value }}{% else %}0{% endif %}"
+     data-discount-type="{{ package.discount_type }}"
+     data-discount-value="{{ package.discount_value }}"
      data-package-price="{{ package.amount }}">
-
-    <div class="package-original-price">
-        <del>₹{{ package.amount|floatformat:2 }}</del>
-    </div>
-
-    <div class="package-discount-amount">
-        Discount: <span class="discount-value">
-            ₹{{ package.discount_amount|floatformat:2 }}
-        </span>
-    </div>
-
+    <div class="package-original-price"><del>₹{{ package.amount|floatformat:2 }}</del></div>
+    <div class="package-discount-amount">Discount: <span class="discount-value">₹{{ package.discount_amount|floatformat:2 }}</span></div>
 </div>
-
 {% else %}
-
 <div class="service-pricing-amount">
     <span class="pricing-currency">₹</span>{{ package.amount|floatformat:2 }}
 </div>
-
 {% endif %}
-
-
                     </div>
 
                     <div class="service-pricing-features">
-
                         {% for point in package.points.all %}
-
                         <div class="service-pricing-feature">
                             <i class="fa-solid fa-circle-check"></i>
                             <span>{{ point.point }}</span>
                         </div>
-
                         {% empty %}
-
-                        <div class="service-pricing-feature">
-                            <span>No features listed</span>
-                        </div>
-
+                        <div class="service-pricing-feature"><span>No features listed</span></div>
                         {% endfor %}
-
                     </div>
 
                     <div class="service-pricing-footer">
-
-<button type="button"
-        class="service-package-select-btn"
+<button type="button" class="service-package-select-btn"
         data-package-id="{{ package.id }}"
         data-package-name="{{ package.package_name }}"
         data-package-price="{{ package.amount }}"
         data-package-unit="{{ package.pricing_unit }}"
-        data-discount-type="{% if service_banner %}{{ service_banner.offer_type }}{% elif service_discount %}{{ service_discount.discount_type }}{% endif %}"
-        data-discount-value="{% if service_banner %}{{ service_banner.offer_amount }}{% elif service_discount %}{{ service_discount.value }}{% else %}0{% endif %}"
-        data-offer-source="{{ offer_source }}"
-        data-offer-id="{{ offer_id }}">
-
+        data-discount-type="{{ package.discount_type }}"
+        data-discount-value="{{ package.discount_value }}"
+        data-offer-source="{{ package.offer_source }}"
+        data-offer-id="{{ package.offer_id }}">
     Select This Option
 </button>
-
                     </div>
-
                 </div>
-
             </div>
-
             {% endfor %}
-
         </div>
-
         {% else %}
-
         <p class="disc">No packages available for this service.</p>
-
         {% endif %}
-
     </div>
 </div>
                                 <!-- SERVICE INFORMATION TAB -->
@@ -678,12 +627,12 @@
 
                                             <a href="{% url 'service_detail' related.slug %}" class="thumbnail-preview">
 
-                                                {% if related.active_discounts %}
-                                                <div class="badge">
-                                                    <span>Off</span>
-                                                    <i class="fa-solid fa-bookmark"></i>
-                                                </div>
-                                                {% endif %}
+{% if related.offer_id %}
+<div class="badge">
+    <span>{{ related.offer_badge }} <br> Off</span>
+    <i class="fa-solid fa-bookmark"></i>
+</div>
+{% endif %}
 
                                                 {% if related.cover_image %}
                                                     <img src="{{ related.cover_image.url }}"
@@ -762,19 +711,17 @@
                                             <!-- PRICE + BOOK NOW -->
                                             <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
 
-                                                <div class="price-area mb-0">
-
-                                                    <span class="current">
-                                                        ₹{{ related.price }}
-                                                    </span>
-
-                                                    {% if related.compare_price and related.compare_price > related.price %}
-                                                    <div class="previous">
-                                                        ₹{{ related.compare_price }}
-                                                    </div>
-                                                    {% endif %}
-
-                                                </div>
+<div class="price-area mb-0">
+    {% if related.offer_id %}
+        <span class="previous">₹{{ related.price }}</span>
+        <span class="current">₹{{ related.offer_final_price|floatformat:2 }}</span>
+    {% else %}
+        <span class="current">₹{{ related.price }}</span>
+        {% if related.compare_price and related.compare_price > related.price %}
+            <div class="previous">₹{{ related.compare_price }}</div>
+        {% endif %}
+    {% endif %}
+</div>
 
                                                 <div class="cart-counter-action">
 

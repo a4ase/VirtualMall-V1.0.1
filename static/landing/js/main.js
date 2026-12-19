@@ -2331,9 +2331,9 @@ $(document).ready(function () {
 });
 
 
+
 // UPDATE BOOKING MODAL DETAILS
 function updateServiceBookingDetails() {
-
     const packageData = $('#serviceBookBtn').data('selected-package');
 
     if (!packageData) {
@@ -2347,9 +2347,8 @@ function updateServiceBookingDetails() {
     }
 
     const originalPrice = parseFloat(packageData.price) || 0;
-    const discountType = packageData.discountType;
+    const discountType = packageData.discountType || '';
     const discountValue = parseFloat(packageData.discountValue) || 0;
-
     let discountAmount = 0;
 
     if (discountType === 'percentage') {
@@ -2359,36 +2358,64 @@ function updateServiceBookingDetails() {
     }
 
     discountAmount = Math.min(discountAmount, originalPrice);
-
     const finalPrice = originalPrice - discountAmount;
 
     $('#selectedPackageDetails').show();
-
     $('#bookingPackageName').text(packageData.name);
     $('#bookingPackageUnit').text(packageData.unit);
     $('#bookingPackageId').val(packageData.id);
-
     $('#bookingOriginalPrice').text('₹' + originalPrice.toFixed(2));
     $('#bookingPackagePrice').text(finalPrice.toFixed(2));
 
     if (discountAmount > 0) {
-
         $('#bookingDiscountAmount').text(discountAmount.toFixed(2));
         $('#bookingDiscountRow').show();
-
         $('#bookingTotalDiscount').text(discountAmount.toFixed(2));
         $('#bookingTotalDiscountRow').show();
-
     } else {
-
         $('#bookingDiscountRow').hide();
         $('#bookingTotalDiscountRow').hide();
-
     }
 
     $('#bookingSubtotal').text(originalPrice.toFixed(2));
     $('#bookingTotalAmount').text(finalPrice.toFixed(2));
 }
+
+// SELECT PACKAGE AND START BOOKING
+$(document).on('click', '.service-package-select-btn', function (e) {
+    e.preventDefault();
+
+    const packageData = {
+        id: $(this).attr('data-package-id'),
+        name: $(this).attr('data-package-name'),
+        price: $(this).attr('data-package-price'),
+        unit: $(this).attr('data-package-unit'),
+        discountType: $(this).attr('data-discount-type') || '',
+        discountValue: $(this).attr('data-discount-value') || 0,
+        offerSource: $(this).attr('data-offer-source') || '',
+        offerId: $(this).attr('data-offer-id') || ''
+    };
+
+    $('#serviceBookBtn').removeData('selected-package').data('selected-package', packageData);
+    $('#bookingOfferSource').val(packageData.offerSource);
+    $('#bookingOfferId').val(packageData.offerId);
+
+    $('.service-package-select-btn').text('Select This Option').removeClass('selected');
+    $(this).text('Selected').addClass('selected');
+
+    const isLoggedIn = $('#serviceBookBtn').attr('data-logged-in') === 'true';
+
+    if (!isLoggedIn) {
+        window.pendingLoginAction = function () {
+            openServiceBookingModal();
+        };
+        openServiceLoginModal();
+        return;
+    }
+
+    openServiceBookingModal();
+});
+
 
 
 

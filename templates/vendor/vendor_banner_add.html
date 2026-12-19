@@ -270,71 +270,92 @@
                     </div>
 
 
-                    <!-- Services Section -->
-                    <div id="services-section" style="display:none;">
+<!-- Services Section -->
+<div id="services-section" style="display:none;">
 
-                        <label class="form-label fw-semibold">
-                            Search Service
-                        </label>
+    <label class="form-label fw-semibold">Search Services</label>
 
-                        <input type="text"
-                            id="service-search"
-                            class="form-control mb-3"
-                            placeholder="Search service name...">
+    <input type="text"
+        id="service-search"
+        class="form-control mb-3"
+        placeholder="Search service name...">
 
-                        <div class="border rounded p-3" id="service-list"
-                            style="max-height:250px; overflow-y:auto;">
+    <div class="border rounded p-3" id="service-list"
+        style="max-height:350px; overflow-y:auto;">
 
-            
-            {% for service in services %}
-                <div class="form-check service-item mb-2 p-2 border rounded">
+        {% for service in services %}
+        <div class="service-item mb-3 p-3 border rounded">
 
-                    <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-3">
 
-                        <input class="form-check-input mt-0"
-                            type="radio"
-                            name="services"
-                            value="{{ service.id }}"
-                            id="service_{{ service.id }}">
+                <input class="form-check-input service-checkbox mt-0"
+                    type="checkbox"
+                    name="services"
+                    value="{{ service.id }}"
+                    id="service_{{ service.id }}">
 
-                        <!-- Service Image -->
-                        {% if service.cover_image %}
-                            <img src="{{ service.cover_image.url }}"
-                                alt="{{ service.name }}"
-                                width="55"
-                                height="55"
-                                class="rounded"
-                                style="object-fit: cover;">
-                        {% else %}
-                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
-                                style="width:55px; height:55px;">
-                                <i class="bx bx-image text-muted fs-3"></i>
-                            </div>
-                        {% endif %}
-
-                        <!-- Service Name -->
-                        <label class="form-check-label flex-grow-1"
-                            for="service_{{ service.id }}">
-                            {{ service.name }}
-                        </label>
-
+                {% if service.cover_image %}
+                    <img src="{{ service.cover_image.url }}"
+                        alt="{{ service.name }}"
+                        width="55" height="55"
+                        class="rounded"
+                        style="object-fit:cover;">
+                {% else %}
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                        style="width:55px;height:55px;">
+                        <i class="bx bx-image text-muted fs-3"></i>
                     </div>
+                {% endif %}
+
+                <label class="form-check-label fw-semibold flex-grow-1"
+                    for="service_{{ service.id }}">
+                    {{ service.name }}
+                </label>
+
+            </div>
+
+            <!-- Service Packages -->
+            <div class="service-packages mt-3 ms-4"
+                id="packages_{{ service.id }}"
+                style="display:none;">
+
+                <label class="form-label fw-semibold">Select Packages</label>
+
+                {% for package in service.packages.all %}
+                <div class="form-check mb-2">
+
+                    <input class="form-check-input package-checkbox"
+                        type="checkbox"
+                        name="selected_packages"
+                        value="{{ package.id }}"
+                        id="package_{{ package.id }}"
+                        disabled>
+
+                    <label class="form-check-label"
+                        for="package_{{ package.id }}">
+                        {{ package.package_name }}
+                        - ₹{{ package.amount }}
+                    </label>
 
                 </div>
-            {% empty %}
-                <p class="text-muted mb-0">No services available.</p>
-            {% endfor %}
+                {% empty %}
+                    <small class="text-muted">No packages available.</small>
+                {% endfor %}
 
+            </div>
 
+        </div>
+        {% empty %}
+            <p class="text-muted mb-0">No services available.</p>
+        {% endfor %}
 
-                        </div>
+    </div>
 
-                        <small class="text-muted d-block mt-2">
-                            You can select only one service.
-                        </small>
+    <small class="text-muted d-block mt-2">
+        You can select multiple services and their packages.
+    </small>
 
-                    </div>
-
+</div>
                 </div>
             </div>
         </div>
@@ -503,213 +524,200 @@
     </div>
 </form>
 
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
-    const normal = document.getElementById('banner_normal');
-    const priority = document.getElementById('banner_priority');
+    // 1. BANNER TYPE - PRIORITY SHOW / HIDE
+    const normalRadio = document.getElementById('banner_normal');
+    const priorityRadio = document.getElementById('banner_priority');
     const prioritySection = document.getElementById('priority-section');
     const prioritySelect = document.getElementById('priority');
     const orderIdInput = document.getElementById('order_id');
 
     function togglePriority() {
+        const isPriority = priorityRadio.checked;
 
-        if (priorityRadio.checked) {
-            prioritySection.style.display = 'block';
-            prioritySelect.required = true;
-            orderIdInput.required = true;
+        prioritySection.style.display = isPriority ? 'block' : 'none';
+        prioritySelect.required = isPriority;
+        orderIdInput.required = isPriority;
 
-        } else {
-            prioritySection.style.display = 'none';
-            prioritySelect.required = false;
+        if (!isPriority) {
             prioritySelect.value = '';
-
-            orderIdInput.required = false;
             orderIdInput.value = '';
-        }
-    }
-    normal.addEventListener('change', togglePriority);
-    priority.addEventListener('change', togglePriority);
-
-    togglePriority();
-});
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    const productRadio = document.getElementById('select_products');
-    const serviceRadio = document.getElementById('select_services');
-
-    const productsSection = document.getElementById('products-section');
-    const servicesSection = document.getElementById('services-section');
-
-    const productsSelect = document.getElementById('products-select');
-    const servicesSelect = document.getElementById('services-select');
-
-    function toggleSelection() {
-
-        if (productRadio.checked) {
-            productsSection.style.display = 'block';
-            servicesSection.style.display = 'none';
-
-            productsSelect.required = true;
-            servicesSelect.required = false;
-            servicesSelect.selectedIndex = -1;
-
-        } else if (serviceRadio.checked) {
-            servicesSection.style.display = 'block';
-            productsSection.style.display = 'none';
-
-            servicesSelect.required = true;
-            productsSelect.required = false;
-            productsSelect.selectedIndex = -1;
-        }
-    }
-
-    productRadio.addEventListener('change', toggleSelection);
-    serviceRadio.addEventListener('change', toggleSelection);
-
-});
-
-document.addEventListener('DOMContentLoaded', function () {
-
-    
-// BANNER IMAGE PREVIEW AND VALIDATION
-const imageInput = document.getElementById('banner-image-input');
-const imagePreview = document.getElementById('banner-image-preview');
-const imagePlaceholder = document.getElementById('banner-image-placeholder');
-const imageError = document.getElementById('banner-image-error');
-
-imageInput.addEventListener('change', function () {
-
-    const file = this.files[0];
-
-    imageError.textContent = '';
-    imagePreview.classList.add('d-none');
-    imagePlaceholder.classList.remove('d-none');
-
-    if (!file) return;
-
-    // Maximum 5 MB
-    const maxSize = 5 * 1024 * 1024;
-
-    if (file.size > maxSize) {
-        imageError.textContent = 'Image size must not exceed 5 MB.';
-        this.value = '';
-        return;
-    }
-
-    // Allowed image formats
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-
-    if (!allowedTypes.includes(file.type)) {
-        imageError.textContent = 'Only JPG, PNG and WEBP images are allowed.';
-        this.value = '';
-        return;
-    }
-
-    const reader = new FileReader();
-
-    reader.onload = function (e) {
-
-        const img = new Image();
-
-        img.onload = function () {
-
-            // Exact dimension validation
-            if (img.width !== 1950 || img.height !== 750) {
-
-                imageError.textContent =
-                    'Image dimensions must be exactly 1950 × 750 pixels.';
-
-                imageInput.value = '';
-                return;
-            }
-
-            // Show preview
-            imagePreview.src = e.target.result;
-            imagePreview.classList.remove('d-none');
-            imagePlaceholder.classList.add('d-none');
-        };
-
-        img.onerror = function () {
-            imageError.textContent = 'Unable to load this image.';
-            imageInput.value = '';
-        };
-
-        img.src = e.target.result;
-    };
-
-    reader.readAsDataURL(file);
-});
-
-
-
-    // 2. BANNER TYPE - PRIORITY SHOW / HIDE
-    const normalRadio = document.getElementById('banner_normal');
-    const priorityRadio = document.getElementById('banner_priority');
-    const prioritySection = document.getElementById('priority-section');
-    const prioritySelect = document.getElementById('priority');
-
-    function togglePriority() {
-
-        if (priorityRadio.checked) {
-            prioritySection.style.display = 'block';
-            prioritySelect.required = true;
-
-        } else {
-            prioritySection.style.display = 'none';
-            prioritySelect.required = false;
-            prioritySelect.value = '';
         }
     }
 
     normalRadio.addEventListener('change', togglePriority);
     priorityRadio.addEventListener('change', togglePriority);
-
     togglePriority();
 
 
-    // 3. PRODUCTS / SERVICES SELECTION
+    // 2. PRODUCTS / SERVICES SELECTION
     const productRadio = document.getElementById('select_products');
     const serviceRadio = document.getElementById('select_services');
 
     const productsSection = document.getElementById('products-section');
     const servicesSection = document.getElementById('services-section');
 
-    const productsSelect = document.getElementById('products-select');
-    const servicesSelect = document.getElementById('services-select');
+    const productSearch = document.getElementById('product-search');
+    const serviceSearch = document.getElementById('service-search');
 
     function toggleSelection() {
 
-        if (productRadio.checked) {
+        const isProduct = productRadio.checked;
+        const isService = serviceRadio.checked;
 
-            productsSection.style.display = 'block';
-            servicesSection.style.display = 'none';
+        productsSection.style.display = isProduct ? 'block' : 'none';
+        servicesSection.style.display = isService ? 'block' : 'none';
 
-            productsSelect.required = true;
-            servicesSelect.required = false;
-            servicesSelect.selectedIndex = -1;
+        // Product selection
+        document.querySelectorAll('input[name="products"]').forEach(input => {
+            input.disabled = !isProduct;
 
-        } else if (serviceRadio.checked) {
+            if (!isProduct) {
+                input.checked = false;
+            }
+        });
 
-            servicesSection.style.display = 'block';
-            productsSection.style.display = 'none';
+        // Service selection
+        document.querySelectorAll('.service-checkbox').forEach(input => {
+            input.disabled = !isService;
 
-            servicesSelect.required = true;
-            productsSelect.required = false;
-            productsSelect.selectedIndex = -1;
-        }
+            if (!isService) {
+                input.checked = false;
+                toggleServicePackages(input);
+            }
+        });
     }
+
+
+    // 3. SERVICE PACKAGE SHOW / HIDE
+    function toggleServicePackages(serviceCheckbox) {
+
+        const packageSection = document.getElementById(
+            'packages_' + serviceCheckbox.value
+        );
+
+        if (!packageSection) return;
+
+        const isSelected = serviceCheckbox.checked;
+
+        packageSection.style.display = isSelected ? 'block' : 'none';
+
+        packageSection.querySelectorAll('.package-checkbox').forEach(input => {
+            input.disabled = !isSelected;
+
+            if (!isSelected) {
+                input.checked = false;
+            }
+        });
+    }
+
+    document.querySelectorAll('.service-checkbox').forEach(input => {
+        input.addEventListener('change', function () {
+            toggleServicePackages(this);
+        });
+    });
 
     productRadio.addEventListener('change', toggleSelection);
     serviceRadio.addEventListener('change', toggleSelection);
 
+    toggleSelection();
 
-    // 4. START DATE / END DATE VALIDATION
+
+    // 4. PRODUCT SEARCH
+    productSearch.addEventListener('input', function () {
+
+        const searchValue = this.value.toLowerCase();
+
+        document.querySelectorAll('.product-item').forEach(item => {
+            item.style.display = item.textContent.toLowerCase().includes(searchValue)
+                ? '' : 'none';
+        });
+    });
+
+
+    // 5. SERVICE SEARCH
+    serviceSearch.addEventListener('input', function () {
+
+        const searchValue = this.value.toLowerCase();
+
+        document.querySelectorAll('.service-item').forEach(item => {
+            item.style.display = item.textContent.toLowerCase().includes(searchValue)
+                ? '' : 'none';
+        });
+    });
+
+
+    // 6. BANNER IMAGE PREVIEW AND VALIDATION
+    const imageInput = document.getElementById('banner-image-input');
+    const imagePreview = document.getElementById('banner-image-preview');
+    const imagePlaceholder = document.getElementById('banner-image-placeholder');
+    const imageError = document.getElementById('banner-image-error');
+
+    imageInput.addEventListener('change', function () {
+
+        const file = this.files[0];
+
+        imageError.textContent = '';
+        imagePreview.classList.add('d-none');
+        imagePlaceholder.classList.remove('d-none');
+
+        if (!file) return;
+
+        if (file.size > 5 * 1024 * 1024) {
+            imageError.textContent = 'Image size must not exceed 5 MB.';
+            this.value = '';
+            return;
+        }
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+        if (!allowedTypes.includes(file.type)) {
+            imageError.textContent = 'Only JPG, PNG and WEBP images are allowed.';
+            this.value = '';
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (e) {
+
+            const img = new Image();
+
+            img.onload = function () {
+
+                if (img.width !== 1950 || img.height !== 750) {
+                    imageError.textContent =
+                        'Image dimensions must be exactly 1950 × 750 pixels.';
+                    imageInput.value = '';
+                    return;
+                }
+
+                imagePreview.src = e.target.result;
+                imagePreview.classList.remove('d-none');
+                imagePlaceholder.classList.add('d-none');
+            };
+
+            img.onerror = function () {
+                imageError.textContent = 'Unable to load this image.';
+                imageInput.value = '';
+            };
+
+            img.src = e.target.result;
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+
+    // 7. START DATE / END DATE VALIDATION
     const startDate = document.getElementById('start_date');
     const endDate = document.getElementById('end_date');
 
     startDate.addEventListener('change', function () {
+
         endDate.min = this.value;
 
         if (endDate.value && endDate.value <= this.value) {
@@ -718,6 +726,7 @@ imageInput.addEventListener('change', function () {
     });
 
     endDate.addEventListener('change', function () {
+
         if (startDate.value && this.value <= startDate.value) {
             alert('End date must be after start date.');
             this.value = '';
@@ -725,74 +734,7 @@ imageInput.addEventListener('change', function () {
     });
 
 });
-
-
-const productRadio = document.getElementById('select_products');
-const serviceRadio = document.getElementById('select_services');
-
-const productsSection = document.getElementById('products-section');
-const servicesSection = document.getElementById('services-section');
-
-const productSearch = document.getElementById('product-search');
-const serviceSearch = document.getElementById('service-search');
-
-function toggleSelection() {
-
-    if (productRadio.checked) {
-
-        productsSection.style.display = 'block';
-        servicesSection.style.display = 'none';
-
-        // Clear selected service
-        document.querySelectorAll('input[name="services"]')
-            .forEach(input => input.checked = false);
-
-    } else if (serviceRadio.checked) {
-
-        servicesSection.style.display = 'block';
-        productsSection.style.display = 'none';
-
-        // Clear selected products
-        document.querySelectorAll('input[name="products"]')
-            .forEach(input => input.checked = false);
-    }
-}
-
-productRadio.addEventListener('change', toggleSelection);
-serviceRadio.addEventListener('change', toggleSelection);
-
-
-// Product Search
-productSearch.addEventListener('input', function () {
-
-    const searchValue = this.value.toLowerCase();
-
-    document.querySelectorAll('.product-item').forEach(item => {
-
-        const productName = item.textContent.toLowerCase();
-
-        item.style.display = productName.includes(searchValue)
-            ? 'block'
-            : 'none';
-    });
-});
-
-
-// Service Search
-serviceSearch.addEventListener('input', function () {
-
-    const searchValue = this.value.toLowerCase();
-
-    document.querySelectorAll('.service-item').forEach(item => {
-
-        const serviceName = item.textContent.toLowerCase();
-
-        item.style.display = serviceName.includes(searchValue)
-            ? 'block'
-            : 'none';
-    });
-});
-
 </script>
+
 
 {% endblock %}

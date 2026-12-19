@@ -150,18 +150,17 @@
                                             {% endif %}
                                         </p>
 
-                                        <span class="product-price mb--15 d-block"
-                                            style="color: #DC2626; font-weight: 600;">
-
-                                            ₹{{ product.price }}
-
-                                            {% if product.compare_price and product.compare_price > product.price %}
-                                                <span class="old-price ml--15">
-                                                    ₹{{ product.compare_price }}
-                                                </span>
-                                            {% endif %}
-
-                                        </span>
+<span class="product-price mb--15 d-block" style="color: #DC2626; font-weight: 600;">
+    {% if product.offer_id %}
+        <span class="old-price">₹{{ product.price }}</span>
+        ₹{{ product.offer_final_price|floatformat:2 }}
+    {% else %}
+        ₹{{ product.price }}
+        {% if product.compare_price and product.compare_price > product.price %}
+            <span class="old-price ml--15">₹{{ product.compare_price }}</span>
+        {% endif %}
+    {% endif %}
+</span>
 
                                         <div class="product-bottom-action">
 
@@ -186,7 +185,9 @@
 
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}">
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
 
     <div class="btn-text">Add to Cart</div>
 
@@ -683,11 +684,12 @@
                                             <a href="{% url 'product_detail' related.slug %}"
                                             class="thumbnail-preview">
 
-                                                {% if related.compare_price and related.compare_price > related.price %}
-                                                <div class="badge">
-                                                    <span>Offer</span>
-                                                </div>
-                                                {% endif %}
+{% if related.offer_id %}
+<div class="badge">
+    <span>{{ related.offer_badge }} <br> Off</span>
+    <i class="fa-solid fa-bookmark"></i>
+</div>
+{% endif %}
 
                                                 {% if related.cover_image %}
                                                     <img src="{{ related.cover_image.url }}"
@@ -749,17 +751,29 @@
                                                 {% endif %}
                                             </span>
 
-                                            <div class="price-area">
-                                                <span class="current">
-                                                    ₹{{ related.price }}
-                                                </span>
+<div class="price-area">
 
-                                                {% if related.compare_price and related.compare_price > related.price %}
-                                                <div class="previous">
-                                                    ₹{{ related.compare_price }}
-                                                </div>
-                                                {% endif %}
-                                            </div>
+    {% if related.offer_id %}
+        <span class="previous">
+            ₹{{ related.price }}
+        </span>
+
+        <span class="current">
+            ₹{{ related.offer_final_price|floatformat:2 }}
+        </span>
+    {% else %}
+        <span class="current">
+            ₹{{ related.price }}
+        </span>
+
+        {% if related.compare_price and related.compare_price > related.price %}
+        <div class="previous">
+            ₹{{ related.compare_price }}
+        </div>
+        {% endif %}
+    {% endif %}
+
+</div>
 
                                             <div class="cart-counter-action">
 
@@ -773,6 +787,8 @@
                                                 <div class="button-wrapper-action">
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-offer-source="{{ related.offer_source }}"
+   data-offer-id="{{ related.offer_id }}"
    data-product-id="{{ related.id }}">
 
     <div class="btn-text">Add</div>

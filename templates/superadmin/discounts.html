@@ -231,6 +231,7 @@
                data-days="{{ discount.valid_days }}"
                data-products="{% for product in discount.products.all %}{{ product.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
                data-services="{% for service in discount.services.all %}{{ service.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
+               data-packages="{% for package in discount.selected_packages.all %}{{ package.pk }}{% if not forloop.last %},{% endif %}{% endfor %}"
                title="Edit"
                {% if discount.image %}
                     data-image="{{ discount.image.url }}"
@@ -397,17 +398,17 @@
 
                             </div>
 
-                            <!-- Services -->
-                            <div id="view-services-section" class="d-none">
+<!-- Services & Selected Packages -->
+<div id="view-services-section" class="d-none">
 
-                                <span class="badge bg-success mb-1">Services</span>
+    <span class="badge bg-success mb-1">Services & Selected Packages</span>
 
-                                <div id="view-service-list"
-                                     class="border rounded px-2"
-                                     style="max-height:120px;overflow-y:auto;">
-                                </div>
+    <div id="view-service-list"
+         class="border rounded px-2"
+         style="max-height:180px;overflow-y:auto;">
+    </div>
 
-                            </div>
+</div>
 
                             <div id="view-no-items"
                                  class="text-muted small d-none">
@@ -436,7 +437,6 @@
 <!-- ══════════════════════════════════════════════════════════
      ADD DISCOUNT MODAL
 ══════════════════════════════════════════════════════════ -->
-
 <div class="modal fade" id="add-discount">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -664,47 +664,53 @@
                             </div>
                         </div>
 
-                        <!-- SERVICE SECTION -->
-                        <div class="col-12"
-                             id="service-selection-section"
-                             style="display:none;">
+<!-- SERVICE SECTION -->
+<div class="col-12" id="service-selection-section" style="display:none;">
+    <label class="form-label fw-medium">
+        Select Service <span class="text-danger">*</span>
+    </label>
 
-                            <label class="form-label fw-medium">
-                                Select Service
-                                <span class="text-danger">*</span>
-                            </label>
+    <input type="text" id="add-service-search"
+           class="form-control form-control-sm mb-2"
+           placeholder="Search services...">
 
-                            <input type="text"
-                                   id="add-service-search"
-                                   class="form-control form-control-sm mb-2"
-                                   placeholder="Search services...">
+    <div class="border rounded p-3" style="max-height:300px; overflow-y:auto;">
+        <div id="add-service-list">
+            {% for s in services %}
+            <div class="add-service-item mb-3" data-name="{{ s.name|lower }}">
+                <label class="form-check d-flex align-items-center gap-2 mb-2">
+                    <input type="checkbox" name="service_id"
+                           value="{{ s.pk }}"
+                           class="form-check-input m-0 add-service-check"
+                           disabled>
+                    <span>{{ s.name }}</span>
+                </label>
 
-                            <div class="border rounded p-3"
-                                 style="max-height:230px; overflow-y:auto;">
+                <div class="add-service-packages ms-4"
+                     id="add-packages-{{ s.pk }}" style="display:none;">
+                    <small class="form-label fw-semibold">Select Packages</small>
 
-                                <div id="add-service-list">
-
-                                    {% for s in services %}
-                                    <label class="form-check d-flex align-items-center gap-2 mb-2 add-service-item"
-                                           data-name="{{ s.name|lower }}">
-
-<input type="checkbox"
-       name="service_id"
-       value="{{ s.pk }}"
-       class="form-check-input m-0 add-service-check"
-       disabled>
-                                        <span>{{ s.name }}</span>
-
-                                    </label>
-                                    {% empty %}
-                                    <p class="text-muted mb-0">
-                                        No active services found.
-                                    </p>
-                                    {% endfor %}
-
-                                </div>
-                            </div>
-                        </div>
+                    {% for package in s.packages.all %}
+                    <div class="form-check mb-2">
+                        <input type="checkbox" name="selected_packages"
+                               value="{{ package.pk }}"
+                               class="form-check-input add-package-check"
+                               data-service-id="{{ s.pk }}" disabled>
+                        <label class="form-check-label">
+                            {{ package.package_name }} - ₹{{ package.amount }}
+                        </label>
+                    </div>
+                    {% empty %}
+                    <small class="text-muted">No packages available.</small>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-muted mb-0">No active services found.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
 
                     </div>
                 </div>
@@ -726,7 +732,6 @@
         </div>
     </div>
 </div>
-
 
 <!-- ══════════════════════════════════════════════════════════
      EDIT DISCOUNT MODAL
@@ -914,47 +919,54 @@
     </div>
 </div>
 
-
 <!-- SERVICE SECTION -->
-<div class="col-12"
-     id="edit-service-selection-section"
-     style="display:none;">
+<div class="col-12" id="edit-service-selection-section" style="display:none;">
 
     <label class="form-label fw-medium">
         Select Service <span class="text-danger">*</span>
     </label>
 
-    <input type="text"
-           id="edit-service-search"
+    <input type="text" id="edit-service-search"
            class="form-control form-control-sm mb-2"
            placeholder="Search services...">
 
-    <div class="border rounded p-3"
-         style="max-height:230px; overflow-y:auto;">
-
+    <div class="border rounded p-3" style="max-height:300px; overflow-y:auto;">
         <div id="edit-service-list">
 
             {% for service in services %}
+            <div class="edit-service-item mb-3" data-name="{{ service.name|lower }}">
 
-            <label class="form-check d-flex align-items-center gap-2 mb-2 edit-service-item"
-                   data-name="{{ service.name|lower }}">
+                <label class="form-check d-flex align-items-center gap-2 mb-2">
+                    <input type="checkbox" name="service_id"
+                           value="{{ service.pk }}"
+                           class="form-check-input m-0 edit-service-radio"
+                           disabled>
+                    <span>{{ service.name }}</span>
+                </label>
 
-                <input type="checkbox"
-                       name="service_id"
-                       value="{{ service.pk }}"
-                       class="form-check-input m-0 edit-service-radio"
-                       disabled>
+                <div class="edit-service-packages ms-4"
+                     id="edit-packages-{{ service.pk }}" style="display:none;">
 
-                <span>{{ service.name }}</span>
+                    <small class="form-label fw-semibold">Select Packages</small>
 
-            </label>
+                    {% for package in service.packages.all %}
+                    <div class="form-check mb-2">
+                        <input type="checkbox" name="selected_packages"
+                               value="{{ package.pk }}"
+                               class="form-check-input edit-package-check"
+                               data-service-id="{{ service.pk }}" disabled>
+                        <label class="form-check-label">
+                            {{ package.package_name }} - ₹{{ package.amount }}
+                        </label>
+                    </div>
+                    {% empty %}
+                    <small class="text-muted">No packages available.</small>
+                    {% endfor %}
 
+                </div>
+            </div>
             {% empty %}
-
-            <p class="text-muted mb-0">
-                No active admin services found.
-            </p>
-
+            <p class="text-muted mb-0">No active admin services found.</p>
             {% endfor %}
 
         </div>
@@ -1039,44 +1051,65 @@ document.addEventListener('DOMContentLoaded', function () {
     );
 
     // PRODUCT / SERVICE TOGGLE
-    function toggleDiscountTarget() {
+function toggleDiscountTarget() {
 
-        if (productRadio.checked) {
+    if (productRadio.checked) {
+        productSection.style.display = 'block';
+        serviceSection.style.display = 'none';
 
-            productSection.style.display = 'block';
-            serviceSection.style.display = 'none';
+        productInputs.forEach(input => {
+            input.disabled = false;
+        });
 
-            productInputs.forEach(input => {
-                input.disabled = false;
-            });
+        serviceInputs.forEach(input => {
+            input.disabled = true;
+            input.checked = false;
+        });
 
-            serviceInputs.forEach(input => {
-                input.disabled = true;
-                input.checked = false;
-            });
+    } else {
+        productSection.style.display = 'none';
+        serviceSection.style.display = 'block';
 
-        } else {
+        serviceInputs.forEach(input => {
+            input.disabled = false;
+        });
 
-            productSection.style.display = 'none';
-            serviceSection.style.display = 'block';
-
-            serviceInputs.forEach(input => {
-                input.disabled = false;
-            });
-
-            productInputs.forEach(input => {
-                input.disabled = true;
-                input.checked = false;
-            });
-        }
+        productInputs.forEach(input => {
+            input.disabled = true;
+            input.checked = false;
+        });
     }
+
+    // SERVICE PACKAGE TOGGLE
+    document.querySelectorAll('.add-service-packages').forEach(section => {
+        const serviceId = section.id.replace('add-packages-', '');
+
+        const serviceChecked = [...serviceInputs].some(
+            input => input.value === serviceId &&
+                     input.checked &&
+                     !input.disabled
+        );
+
+        section.style.display = serviceChecked ? 'block' : 'none';
+
+        section.querySelectorAll('.add-package-check').forEach(input => {
+            input.disabled = !serviceChecked;
+
+            if (!serviceChecked) {
+                input.checked = false;
+            }
+        });
+    });
+}
 
     productRadio.addEventListener('change', toggleDiscountTarget);
     serviceRadio.addEventListener('change', toggleDiscountTarget);
 
     toggleDiscountTarget();
 
-
+serviceInputs.forEach(input => {
+    input.addEventListener('change', toggleDiscountTarget);
+});
     // PRODUCT SEARCH
     document.getElementById('add-product-search').addEventListener('input', function () {
 
@@ -1103,28 +1136,34 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
-    // MULTIPLE SELECTION VALIDATION
-    addForm.addEventListener('submit', function (e) {
+// MULTIPLE SELECTION VALIDATION
+addForm.addEventListener('submit', function (e) {
+    let valid = false;
 
-        let selectedItems = [];
+    if (productRadio.checked) {
+        valid = [...productInputs].some(input => input.checked && !input.disabled);
+    } else if (serviceRadio.checked) {
+        const selectedServices = [...serviceInputs].filter(
+            input => input.checked && !input.disabled
+        );
+        const selectedPackages = document.querySelectorAll(
+            '.add-package-check:checked:not(:disabled)'
+        );
 
-        if (productRadio.checked) {
-            selectedItems = [...productInputs].filter(input =>
-                input.checked && !input.disabled
-            );
-        } else {
-            selectedItems = [...serviceInputs].filter(input =>
-                input.checked && !input.disabled
-            );
-        }
+        valid = selectedServices.length > 0 && selectedPackages.length > 0;
 
-        if (selectedItems.length === 0) {
+        if (selectedServices.length > 0 && selectedPackages.length === 0) {
+            alert('Please select at least one service package.');
             e.preventDefault();
-            alert('Please select at least one Product or Service.');
+            return;
         }
+    }
 
-    });
-
+    if (!valid) {
+        e.preventDefault();
+        alert('Please select at least one Product or Service.');
+    }
+});
 
     // DISCOUNT IMAGE PREVIEW
     const discountImageInput = document.getElementById('add-discount-image');
@@ -1145,31 +1184,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
-    // ── ADD MODAL: Select All ─────────────────────────────────────────
-    // const addSelectAll = document.getElementById('add-select-all-products');
-    // const addChecks    = () => document.querySelectorAll('.add-product-check');
-
-    // addSelectAll.addEventListener('change', function () {
-    //     addChecks().forEach(cb => cb.checked = this.checked);
-    // });
-
-    // document.getElementById('add-product-list').addEventListener('change', function (e) {
-    //     if (e.target.classList.contains('add-product-check')) {
-    //         const all     = addChecks();
-    //         const checked = document.querySelectorAll('.add-product-check:checked');
-    //         addSelectAll.checked = all.length === checked.length;
-    //     }
-    // });
-
-    // ── ADD MODAL: Product Search ─────────────────────────────────────
-    // document.getElementById('add-product-search').addEventListener('input', function () {
-    //     const q = this.value.toLowerCase();
-    //     document.querySelectorAll('.add-product-item').forEach(function (item) {
-    //         item.style.display = item.dataset.name.includes(q) ? '' : 'none';
-    //     });
-    // });
-
-
 // ======================================
 // EDIT DISCOUNT MODAL
 // ======================================
@@ -1177,25 +1191,19 @@ document.addEventListener('DOMContentLoaded', function () {
 const editModal = document.getElementById('edit-discount');
 
 if (editModal) {
-
     const editForm = document.getElementById('edit-discount-form');
-
     const productRadio = document.getElementById('edit-discount-product');
     const serviceRadio = document.getElementById('edit-discount-service');
-
     const productSection = document.getElementById('edit-product-selection-section');
     const serviceSection = document.getElementById('edit-service-selection-section');
-
     const productInputs = document.querySelectorAll('.edit-product-radio');
     const serviceInputs = document.querySelectorAll('.edit-service-radio');
-
+    const packageInputs = document.querySelectorAll('.edit-package-check');
     const imageInput = document.getElementById('edit-discount-image');
     const imagePreview = document.getElementById('edit-discount-image-preview');
 
-
-    // TOGGLE PRODUCT / SERVICE
+    // TOGGLE PRODUCT / SERVICE / PACKAGES
     function toggleEditDiscountTarget() {
-
         const isProduct = productRadio.checked;
         const isService = serviceRadio.checked;
 
@@ -1204,212 +1212,118 @@ if (editModal) {
 
         productInputs.forEach(input => {
             input.disabled = !isProduct;
-            input.required = false;
-
-            if (!isProduct) {
-                input.checked = false;
-            }
+            if (!isProduct) input.checked = false;
         });
 
         serviceInputs.forEach(input => {
             input.disabled = !isService;
-            input.required = false;
+            if (!isService) input.checked = false;
+        });
 
-            if (!isService) {
-                input.checked = false;
-            }
+        document.querySelectorAll('.edit-service-packages').forEach(section => {
+            const serviceId = section.id.replace('edit-packages-', '');
+            const checked = isService && [...serviceInputs].some(
+                input => input.value === serviceId && input.checked
+            );
+
+            section.style.display = checked ? 'block' : 'none';
+            section.querySelectorAll('.edit-package-check').forEach(input => {
+                input.disabled = !checked;
+                if (!checked) input.checked = false;
+            });
         });
     }
 
-
     // OPEN EDIT MODAL
     editModal.addEventListener('show.bs.modal', function (event) {
-
         const btn = event.relatedTarget;
-
         if (!btn) return;
 
-        // Form URL
         editForm.action = btn.dataset.editUrl;
-
-        // Reset form
         editForm.reset();
 
-        // Basic fields
         document.getElementById('edit-name').value = btn.dataset.name || '';
+        document.getElementById('edit-discount-type').value = btn.dataset.type || 'percentage';
+        document.getElementById('edit-value').value = btn.dataset.value || '';
+        document.getElementById('edit-valid-from').value = btn.dataset.from || '';
+        document.getElementById('edit-valid-till').value = btn.dataset.till || '';
+        document.getElementById('edit-status').checked = btn.dataset.active?.toLowerCase() === 'true';
 
-        document.getElementById('edit-discount-type').value =
-            btn.dataset.type || 'percentage';
+        const selectedDays = (btn.dataset.days || '').split(',').map(day => day.trim()).filter(Boolean);
+        document.querySelectorAll('.edit-day-check').forEach(cb => cb.checked = selectedDays.includes(cb.value));
 
-        document.getElementById('edit-value').value =
-            btn.dataset.value || '';
+        const selectedProducts = (btn.dataset.products || '').split(',').filter(Boolean);
+        const selectedServices = (btn.dataset.services || '').split(',').filter(Boolean);
+        const selectedPackages = (btn.dataset.packages || '').split(',').filter(Boolean);
 
-        document.getElementById('edit-valid-from').value =
-            btn.dataset.from || '';
+        productInputs.forEach(input => input.checked = selectedProducts.includes(input.value));
+        serviceInputs.forEach(input => input.checked = selectedServices.includes(input.value));
+        packageInputs.forEach(input => input.checked = false);
 
-        document.getElementById('edit-valid-till').value =
-            btn.dataset.till || '';
+        productRadio.checked = selectedProducts.length > 0;
+        serviceRadio.checked = selectedServices.length > 0;
 
-        // Status
-        document.getElementById('edit-status').checked =
-            btn.dataset.active?.toLowerCase() === 'true';
-
-
-        // VALID DAYS
-        const selectedDays = (btn.dataset.days || '')
-            .split(',')
-            .map(day => day.trim())
-            .filter(Boolean);
-
-        document.querySelectorAll('.edit-day-check').forEach(cb => {
-            cb.checked = selectedDays.includes(cb.value);
-        });
-
-
-        // SELECTED PRODUCT IDS
-        const selectedProducts = (btn.dataset.products || '')
-            .split(',')
-            .map(id => id.trim())
-            .filter(Boolean);
-
-
-        // SELECTED SERVICE IDS
-        const selectedServices = (btn.dataset.services || '')
-            .split(',')
-            .map(id => id.trim())
-            .filter(Boolean);
-
-
-        // RESET PREVIOUS SELECTIONS
-        productInputs.forEach(input => {
-            input.checked = false;
-        });
-
-        serviceInputs.forEach(input => {
-            input.checked = false;
-        });
-
-
-        // SELECT PRODUCT OR SERVICE
-        if (selectedProducts.length > 0) {
-
-            productRadio.checked = true;
-            serviceRadio.checked = false;
-
-            productInputs.forEach(input => {
-                input.checked = selectedProducts.includes(input.value);
-            });
-
-        } else if (selectedServices.length > 0) {
-
-            serviceRadio.checked = true;
-            productRadio.checked = false;
-
-            serviceInputs.forEach(input => {
-                input.checked = selectedServices.includes(input.value);
-            });
-
-        } else {
-
-            productRadio.checked = false;
-            serviceRadio.checked = false;
-        }
-
-
-        // TOGGLE SECTIONS
         toggleEditDiscountTarget();
 
-
-        // EXISTING IMAGE PREVIEW
-        imageInput.value = '';
-
-        if (btn.dataset.image) {
-            imagePreview.src = btn.dataset.image;
-            imagePreview.style.display = 'block';
-        } else {
-            imagePreview.src = '';
-            imagePreview.style.display = 'none';
+        if (serviceRadio.checked) {
+            packageInputs.forEach(input => {
+                input.checked = selectedPackages.includes(input.value);
+            });
         }
 
+        imageInput.value = '';
+        imagePreview.src = btn.dataset.image || '';
+        imagePreview.style.display = btn.dataset.image ? 'block' : 'none';
 
-        // RESET SEARCH
         document.getElementById('edit-product-search').value = '';
         document.getElementById('edit-service-search').value = '';
 
-        document.querySelectorAll(
-            '.edit-product-item, .edit-service-item'
-        ).forEach(item => {
+        document.querySelectorAll('.edit-product-item, .edit-service-item').forEach(item => {
             item.style.display = '';
         });
-
     });
 
-
-    // PRODUCT / SERVICE RADIO CHANGE
+    // RADIO / SERVICE CHANGE
     productRadio.addEventListener('change', toggleEditDiscountTarget);
     serviceRadio.addEventListener('change', toggleEditDiscountTarget);
-
+    serviceInputs.forEach(input => input.addEventListener('change', toggleEditDiscountTarget));
 
     // NEW IMAGE PREVIEW
     imageInput.addEventListener('change', function () {
-
-        const file = this.files[0];
-
-        if (file) {
-            imagePreview.src = URL.createObjectURL(file);
+        if (this.files[0]) {
+            imagePreview.src = URL.createObjectURL(this.files[0]);
             imagePreview.style.display = 'block';
         }
     });
 
-
     // FORM VALIDATION
     editForm.addEventListener('submit', function (e) {
+        const products = document.querySelectorAll('.edit-product-radio:checked:not(:disabled)');
+        const services = document.querySelectorAll('.edit-service-radio:checked:not(:disabled)');
+        const packages = document.querySelectorAll('.edit-package-check:checked:not(:disabled)');
 
-        const selectedProducts = document.querySelectorAll(
-            '.edit-product-radio:checked:not(:disabled)'
-        );
-
-        const selectedServices = document.querySelectorAll(
-            '.edit-service-radio:checked:not(:disabled)'
-        );
-
-        let valid = false;
-
-        if (productRadio.checked && selectedProducts.length > 0) {
-            valid = true;
-        }
-
-        if (serviceRadio.checked && selectedServices.length > 0) {
-            valid = true;
-        }
+        const valid = (productRadio.checked && products.length > 0) ||
+                      (serviceRadio.checked && services.length > 0 && packages.length > 0);
 
         if (!valid) {
             e.preventDefault();
-
-            const errorElement = document.getElementById('edit-item-error');
-
-            if (errorElement) {
-                errorElement.classList.remove('d-none');
-            } else {
-                console.warn('Please select at least one Product or Service.');
+            const error = document.getElementById('edit-item-error');
+            if (error) {
+                error.textContent = serviceRadio.checked
+                    ? 'Please select at least one Service and Package.'
+                    : 'Please select at least one Product or Service.';
+                error.classList.remove('d-none');
             }
         }
     });
 
-
-    // HIDE VALIDATION ERROR ON SELECTION
-    [...productInputs, ...serviceInputs].forEach(input => {
-        input.addEventListener('change', function () {
-            const errorElement = document.getElementById('edit-item-error');
-
-            if (errorElement) {
-                errorElement.classList.add('d-none');
-            }
+    // HIDE VALIDATION ERROR
+    [...productInputs, ...serviceInputs, ...packageInputs].forEach(input => {
+        input.addEventListener('change', () => {
+            document.getElementById('edit-item-error')?.classList.add('d-none');
         });
     });
-
 }
-
 
     // ── EDIT MODAL: Select All ────────────────────────────────────────
     // const editSelectAll = document.getElementById('edit-select-all-products');
@@ -1472,47 +1386,37 @@ if (viewModal) {
     viewModal.addEventListener('show.bs.modal', function (event) {
 
         const btn = event.relatedTarget;
-
         if (!btn) return;
 
         const id = btn.dataset.id;
 
         // Reset modal
         document.getElementById('view-name').textContent = 'Loading...';
-
         document.getElementById('view-image').style.display = 'none';
         document.getElementById('view-image-placeholder').style.display = 'flex';
-
         document.getElementById('view-product-list').innerHTML = '';
         document.getElementById('view-service-list').innerHTML = '';
-
         document.getElementById('view-products-section').classList.add('d-none');
         document.getElementById('view-services-section').classList.add('d-none');
         document.getElementById('view-all-items').classList.add('d-none');
         document.getElementById('view-no-items').classList.add('d-none');
-
         document.getElementById('view-days').innerHTML = '—';
 
         fetch(`/web/discounts/data/${id}/`)
             .then(response => {
-                if (!response.ok) {
-                    throw new Error('Failed to fetch discount data');
-                }
-
+                if (!response.ok) throw new Error('Failed to fetch discount data');
                 return response.json();
             })
             .then(data => {
 
                 // Discount Name
-                document.getElementById('view-name').textContent =
-                    data.name || '—';
+                document.getElementById('view-name').textContent = data.name || '—';
 
                 // Discount Image
                 const image = document.getElementById('view-image');
                 const placeholder = document.getElementById('view-image-placeholder');
 
                 if (data.image) {
-
                     image.src = data.image;
                     image.style.display = 'block';
                     placeholder.style.display = 'none';
@@ -1521,40 +1425,29 @@ if (viewModal) {
                         image.style.display = 'none';
                         placeholder.style.display = 'flex';
                     };
-
                 } else {
-
                     image.src = '';
                     image.style.display = 'none';
                     placeholder.style.display = 'flex';
-
                 }
 
                 // Discount Type
                 document.getElementById('view-type').textContent =
-                    data.discount_type === 'percentage'
-                        ? 'Percentage (%)'
-                        : 'Flat (₹)';
+                    data.discount_type === 'percentage' ? 'Percentage (%)' : 'Flat (₹)';
 
                 // Discount Value
                 document.getElementById('view-value').textContent =
-                    data.discount_type === 'percentage'
-                        ? data.value + '%'
-                        : '₹' + data.value;
+                    data.discount_type === 'percentage' ? data.value + '%' : '₹' + data.value;
 
                 // Applicable For
                 document.getElementById('view-applicable').textContent =
-                    data.applicable_for === 'all'
-                        ? 'All Products & Services'
-                        : 'Selected Items';
+                    data.applicable_for === 'all' ? 'All Products & Services' : 'Selected Items';
 
                 // Date Format
                 function formatDate(dateString) {
-
                     if (!dateString) return '—';
 
                     const parts = dateString.split('-');
-
                     if (parts.length !== 3) return dateString;
 
                     const date = new Date(
@@ -1577,68 +1470,45 @@ if (viewModal) {
                     formatDate(data.valid_till);
 
                 // Status
-                const statusEl = document.getElementById('view-status');
-
-                statusEl.innerHTML = data.is_active
+                document.getElementById('view-status').innerHTML = data.is_active
                     ? '<span class="badge bg-success">Active</span>'
                     : '<span class="badge bg-danger">Inactive</span>';
 
                 // Valid Days
                 const daysEl = document.getElementById('view-days');
-
                 daysEl.innerHTML = '';
 
                 if (data.valid_days && data.valid_days.length > 0) {
-
                     data.valid_days.forEach(day => {
-
                         const badge = document.createElement('span');
-
                         badge.className = 'badge bg-primary';
                         badge.textContent = day;
-
                         daysEl.appendChild(badge);
-
                     });
-
                 } else {
-
                     const badge = document.createElement('span');
-
                     badge.className = 'badge bg-success';
                     badge.textContent = 'All Days';
-
                     daysEl.appendChild(badge);
-
                 }
 
                 // Products & Services
                 const products = data.products || [];
                 const services = data.services || [];
+                const packages = data.selected_packages || [];
 
-                const productSection =
-                    document.getElementById('view-products-section');
-
-                const serviceSection =
-                    document.getElementById('view-services-section');
-
-                const productList =
-                    document.getElementById('view-product-list');
-
-                const serviceList =
-                    document.getElementById('view-service-list');
+                const productSection = document.getElementById('view-products-section');
+                const serviceSection = document.getElementById('view-services-section');
+                const productList = document.getElementById('view-product-list');
+                const serviceList = document.getElementById('view-service-list');
 
                 // Product List
                 if (products.length > 0) {
-
                     productSection.classList.remove('d-none');
 
                     products.forEach(product => {
-
                         const item = document.createElement('div');
-
-                        item.className =
-                            'd-flex justify-content-between align-items-center py-2 border-bottom';
+                        item.className = 'd-flex justify-content-between align-items-center py-2 border-bottom';
 
                         const name = document.createElement('span');
                         name.className = 'fs-13 fw-medium';
@@ -1650,57 +1520,67 @@ if (viewModal) {
 
                         item.appendChild(name);
                         item.appendChild(idText);
-
                         productList.appendChild(item);
-
                     });
-
                 }
 
-                // Service List
+                // Service List with Selected Packages
                 if (services.length > 0) {
-
                     serviceSection.classList.remove('d-none');
 
                     services.forEach(service => {
-
                         const item = document.createElement('div');
+                        item.className = 'py-2 border-bottom';
 
-                        item.className =
-                            'd-flex justify-content-between align-items-center py-2 border-bottom';
-
-                        const name = document.createElement('span');
-                        name.className = 'fs-13 fw-medium';
-                        name.textContent = service.name;
-
-                        const idText = document.createElement('small');
-                        idText.className = 'text-muted';
-                        idText.textContent = 'ID: ' + service.id;
-
+                        const name = document.createElement('div');
+                        name.className = 'fw-semibold fs-13';
+                        name.textContent = service.name + ' (ID: ' + service.id + ')';
                         item.appendChild(name);
-                        item.appendChild(idText);
+
+                        const servicePackages = packages.filter(
+                            packageItem => String(packageItem.service_id) === String(service.id)
+                        );
+
+                        if (servicePackages.length > 0) {
+                            const packageList = document.createElement('div');
+                            packageList.className = 'ms-3 mt-2';
+
+                            servicePackages.forEach(packageItem => {
+                                const packageRow = document.createElement('div');
+                                packageRow.className = 'd-flex justify-content-between align-items-center py-1';
+
+                                const packageName = document.createElement('span');
+                                packageName.className = 'small';
+                                packageName.textContent = packageItem.package_name;
+
+                                const amount = document.createElement('small');
+                                amount.className = 'text-muted';
+                                amount.textContent = '₹' + packageItem.amount;
+
+                                packageRow.appendChild(packageName);
+                                packageRow.appendChild(amount);
+                                packageList.appendChild(packageRow);
+                            });
+
+                            item.appendChild(packageList);
+                        } else {
+                            const noPackages = document.createElement('small');
+                            noPackages.className = 'text-muted ms-3';
+                            noPackages.textContent = 'No packages selected.';
+                            item.appendChild(noPackages);
+                        }
 
                         serviceList.appendChild(item);
-
                     });
-
                 }
 
-                // No selected items
+                // No Selected Items
                 if (products.length === 0 && services.length === 0) {
-
                     if (data.applicable_for === 'all') {
-
-                        document.getElementById('view-all-items')
-                            .classList.remove('d-none');
-
+                        document.getElementById('view-all-items').classList.remove('d-none');
                     } else {
-
-                        document.getElementById('view-no-items')
-                            .classList.remove('d-none');
-
+                        document.getElementById('view-no-items').classList.remove('d-none');
                     }
-
                 }
 
                 // Refresh feather icons
@@ -1710,132 +1590,14 @@ if (viewModal) {
 
             })
             .catch(error => {
-
                 console.error('Failed to load discount details:', error);
-
                 document.getElementById('view-name').textContent =
                     'Unable to load discount details';
-
             });
 
     });
-
 }
-/*
-    // ── EDIT BUTTON: Load data via AJAX ──────────────────────────────
-    document.querySelectorAll('.btn-edit-discount').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const id = this.dataset.id;
 
-            // Reset search & show all items
-            document.getElementById('edit-product-search').value = '';
-            document.querySelectorAll('.edit-product-item').forEach(i => i.style.display = '');
-
-            fetch(`/web/discounts/data/${id}/`)
-                .then(r => r.json())
-                .then(data => {
-                    document.getElementById('edit-name').value          = data.name;
-                    document.getElementById('edit-discount-type').value = data.discount_type;
-                    document.getElementById('edit-value').value         = data.value;
-                    document.getElementById('edit-valid-from').value    = data.valid_from;
-                    document.getElementById('edit-valid-till').value    = data.valid_till;
-                    document.getElementById('edit-status').checked      = data.is_active;
-
-                    // Tick correct product checkboxes
-                    editChecks().forEach(cb => {
-                        cb.checked = data.product_ids.includes(parseInt(cb.dataset.productId));
-                    });
-
-                    // Update Select All state
-                    const all     = editChecks();
-                    const checked = document.querySelectorAll('.edit-product-check:checked');
-                    editSelectAll.checked = all.length > 0 && all.length === checked.length;
-
-                    // Tick correct days
-                    document.querySelectorAll('.edit-day-check').forEach(cb => {
-                        cb.checked = data.valid_days.includes(cb.value);
-                    });
-
-                    document.getElementById('edit-discount-form').action = `/web/discounts/edit/${id}/`;
-                })
-                .catch(err => console.error('Failed to load discount data:', err));
-        });
-    });
-*/
-
-
-
-    // EDIT DISCOUNT MODAL
-
-    // const editModal = document.getElementById('edit-discount');
-
-    // editModal.addEventListener('show.bs.modal', function (event) {
-
-
-    //     const btn = event.relatedTarget;
-    //     const id = btn.dataset.id;
-    //     const discountVendorId = btn.dataset.vendorId || '';
-
-        
-    //     const editUrl = "{% url 'edit_discount' 9999 %}".replace('9999', id);
-    //     document.getElementById('edit-discount-form').action = editUrl;
-
-
-    //     document.getElementById('edit-discount-form').reset();
-
-    //     document.getElementById('edit-name').value = btn.dataset.name || '';
-    //     document.getElementById('edit-discount-type').value = btn.dataset.type || '';
-    //     document.getElementById('edit-value').value = btn.dataset.value || '';
-    //     document.getElementById('edit-valid-from').value = btn.dataset.from || '';
-    //     document.getElementById('edit-valid-till').value = btn.dataset.till || '';
-
-    //     document.getElementById('edit-status').checked =
-    //         btn.dataset.active === 'True';
-
-    //     const selectedDays = btn.dataset.days
-    //         ? btn.dataset.days.split(',').map(day => day.trim())
-    //         : [];
-
-    //     document.querySelectorAll('.edit-day-check').forEach(cb => {
-    //         cb.checked = selectedDays.includes(cb.value);
-    //     });
-
-    //     const selectedProducts = btn.dataset.products
-    //         ? btn.dataset.products.split(',').map(id => id.trim())
-    //         : [];
-
-    //     document.querySelectorAll('.edit-product-item').forEach(function (item) {
-
-    //         const productVendorId = item.dataset.vendorId || '';
-    //         const checkbox = item.querySelector('.edit-product-check');
-
-    //         const vendorHidden =
-    //             discountVendorId !== '' &&
-    //             productVendorId !== discountVendorId;
-
-    //         item.dataset.vendorHidden = vendorHidden ? 'true' : 'false';
-
-    //         item.style.display = vendorHidden ? 'none' : '';
-
-    //         checkbox.checked =
-    //             !vendorHidden && selectedProducts.includes(checkbox.value);
-    //     });
-
-
-    //     const searchInput = document.getElementById('edit-product-search');
-    //     searchInput.value = '';
-
-    //     const visibleChecks = Array.from(editChecks()).filter(cb =>
-    //         cb.closest('.edit-product-item').style.display !== 'none'
-    //     );
-
-    //     editSelectAll.checked =
-    //         visibleChecks.length > 0 &&
-    //         visibleChecks.every(cb => cb.checked);
-
-    // });
-
-    
 
     // ── DELETE BUTTON: Set form action ────────────────────────────────
     document.querySelectorAll('.btn-delete-discount').forEach(function (btn) {

@@ -185,10 +185,23 @@
                             </span>
                         </td>
 
-                        <!-- Name -->
-                        <td>
-                            <span class="fw-semibold">{{ col.name }}</span>
-                        </td>
+<!-- Name + Image -->
+<td>
+    <div class="userimgname">
+        <span class="avatar avatar-md me-2">
+            <a href="{% url 'view_collection' col.id %}">
+                {% if col.image %}
+                    <img src="{{ col.image.url }}" alt="{{ col.name }}">
+                {% else %}
+                    <img src="{% static 'assets/img/users/user-33.png' %}" alt="Collection">
+                {% endif %}
+            </a>
+        </span>
+        <a href="{% url 'view_collection' col.id %}" class="fw-semibold">
+            {{ col.name }}
+        </a>
+    </div>
+</td>
 
                         <!-- Created By (NEW COLUMN) -->
                         <td>
@@ -250,35 +263,40 @@
                             {% endif %}
                         </td>
 
-                        <!-- Actions -->
-                        <td>
-                            <div class="edit-delete-action d-flex align-items-center justify-content-end gap-2">
-                                <a href="{% url 'view_collection' col.id %}"
-                                   class="p-2 d-flex align-items-center justify-content-center border rounded"
-                                   title="View Collection">
-                                    <i data-feather="eye" class="feather-eye"></i>
-                                </a>
-                                <a href="javascript:void(0);"
-                                   class="p-2 d-flex align-items-center justify-content-center border rounded edit-collection-btn"
-                                   data-id="{{ col.id }}"
-                                   data-name="{{ col.name|escapejs }}"
-                                   data-order="{{ col.order_id|default:'' }}"
-                                   data-expiry="{% if col.expiry_date %}{{ col.expiry_date|date:'Y-m-d' }}{% endif %}"
-                                   data-status="{{ col.status }}"
-                                   title="Edit Collection">
-                                    <i data-feather="edit" class="feather-edit"></i>
-                                </a>
-                                <a href="javascript:void(0);"
-                                   class="p-2 d-flex align-items-center justify-content-center border rounded delete-collection-btn"
-                                   data-id="{{ col.id }}"
-                                   data-name="{{ col.name|escapejs }}"
-                                   data-creator="{{ col.created_by }}"
-                                   data-vendor="{% if col.vendor %}{{ col.vendor.name|escapejs }}{% endif %}"
-                                   title="Delete Collection">
-                                    <i data-feather="trash-2" class="feather-trash-2"></i>
-                                </a>
-                            </div>
-                        </td>
+<!-- Actions -->
+<td>
+    <div class="edit-delete-action d-flex align-items-center justify-content-end gap-2">
+        <a href="{% url 'view_collection' col.id %}"
+           class="p-2 d-flex align-items-center justify-content-center border rounded"
+           title="View Collection">
+            <i data-feather="eye" class="feather-eye"></i>
+        </a>
+
+        <a href="javascript:void(0);"
+           class="p-2 d-flex align-items-center justify-content-center border rounded edit-collection-btn"
+           data-id="{{ col.id }}"
+           data-name="{{ col.name|escapejs }}"
+           data-order="{{ col.order_id|default:'' }}"
+           data-expiry="{% if col.expiry_date %}{{ col.expiry_date|date:'Y-m-d' }}{% endif %}"
+           data-status="{{ col.status }}"
+           data-image="{% if col.image %}{{ col.image.url }}{% endif %}"
+           data-creator="{{ col.created_by }}"
+           data-vendor="{% if col.vendor %}{{ col.vendor.name|escapejs }}{% endif %}"
+           title="Edit Collection">
+            <i data-feather="edit" class="feather-edit"></i>
+        </a>
+
+        <a href="javascript:void(0);"
+           class="p-2 d-flex align-items-center justify-content-center border rounded delete-collection-btn"
+           data-id="{{ col.id }}"
+           data-name="{{ col.name|escapejs }}"
+           data-creator="{{ col.created_by }}"
+           data-vendor="{% if col.vendor %}{{ col.vendor.name|escapejs }}{% endif %}"
+           title="Delete Collection">
+            <i data-feather="trash-2" class="feather-trash-2"></i>
+        </a>
+    </div>
+</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -305,21 +323,50 @@
                 <h4 class="modal-title">Add New Collection</h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form method="POST" action="{% url 'add_collection' %}" id="add-collection-form">
+
+            <form method="POST" action="{% url 'add_collection' %}" id="add-collection-form" enctype="multipart/form-data">
                 {% csrf_token %}
                 <div class="modal-body">
                     <div class="row">
+<div class="col-12 mb-3">
+    <label class="form-label">Collection Image <span class="text-danger">*</span></label>
+
+    <div class="border-2 border-dashed rounded p-3 text-center"
+         id="admin-image-drop-zone"
+         style="cursor:pointer; background:#f8f9fa; border-color:#dee2e6;">
+
+        <div id="admin-image-preview" class="d-none">
+            <img id="admin-preview-img" src="" alt="Preview"
+                 style="width:100%; max-width:300px; aspect-ratio:3/2; object-fit:cover; border-radius:6px;">
+            <p class="mt-2 mb-0">Click or drag to change image</p>
+        </div>
+
+        <div id="admin-image-placeholder">
+            <i class="ti ti-cloud-upload fs-1 text-muted"></i>
+            <p class="mb-1">Drop image here or click to browse</p>
+            <small class="text-muted">
+                Required size: <strong>600 × 400 pixels</strong> (Landscape, 3:2 ratio)<br>
+                Formats: JPG, PNG, WEBP | Maximum size: 5 MB
+            </small>
+        </div>
+
+        <input type="file" name="image" id="admin-add-image-input"
+               class="d-none" accept="image/jpeg,image/png,image/webp" required>
+    </div>
+</div>
+
                         <div class="col-12 mb-3">
                             <label class="form-label">Collection Name <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control"
-                                   placeholder="e.g. Onam Special, Summer Sale" required>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Onam Special, Summer Sale" required>
                             <small class="text-muted">Give your collection a descriptive name</small>
                         </div>
+
                         <div class="col-lg-6 mb-3">
                             <label class="form-label">Expiry Date</label>
                             <input type="date" name="expiry_date" class="form-control">
                             <small class="text-muted">Leave blank for no expiry</small>
                         </div>
+
                         <div class="col-lg-6 mb-3">
                             <label class="form-label">Status</label>
                             <select name="status" class="form-select">
@@ -329,6 +376,7 @@
                         </div>
                     </div>
                 </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">
@@ -349,24 +397,57 @@
                 <h4 class="modal-title">Edit Collection</h4>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form method="POST" action="" id="edit-collection-form">
+
+            <form method="POST" action="" id="edit-collection-form" enctype="multipart/form-data">
                 {% csrf_token %}
-                <!-- Banner shown when editing a vendor collection -->
+
                 <div id="edit-vendor-banner" class="alert alert-info mx-3 mt-3 mb-0 py-2 d-none">
                     <i class="ti ti-building-store me-1"></i>
                     You are editing a vendor collection owned by <strong id="edit-vendor-name-label"></strong>.
                 </div>
+
                 <div class="modal-body">
                     <div class="row">
+
+<div class="col-12 mb-3">
+    <label class="form-label">Collection Image</label>
+
+    <div class="border-2 border-dashed rounded p-3 text-center"
+         id="edit-image-drop-zone"
+         style="cursor:pointer; background:#f8f9fa; border-color:#dee2e6;">
+
+        <div id="edit-image-preview" class="d-none">
+            <img id="edit-preview-img" src="" alt="Preview"
+                 style="width:100%; max-width:300px; aspect-ratio:3/2; object-fit:cover; border-radius:6px;">
+            <p class="mt-2 mb-0">Click or drag to change image</p>
+        </div>
+
+        <div id="edit-image-placeholder">
+            <i class="ti ti-cloud-upload fs-1 text-muted"></i>
+            <p class="mb-1">Drop image here or click to browse</p>
+            <small class="text-muted">
+                Required size: <strong>600 × 400 pixels</strong> (Landscape, 3:2 ratio)<br>
+                Formats: JPG, PNG, WEBP | Maximum size: 5 MB
+            </small>
+        </div>
+
+        <input type="file" name="image" id="edit-image-input"
+               class="d-none" accept="image/jpeg,image/png,image/webp">
+    </div>
+
+    <small class="text-muted">Optional – Leave unchanged to keep the current image.</small>
+</div>
                         <div class="col-12 mb-3">
                             <label class="form-label">Collection Name <span class="text-danger">*</span></label>
                             <input type="text" name="name" id="edit-name" class="form-control" required>
                         </div>
+
                         <div class="col-lg-6 mb-3">
                             <label class="form-label">Display Order</label>
                             <input type="number" name="order_id" id="edit-order" min="1" class="form-control">
                             <small class="text-muted">Controls display position</small>
                         </div>
+
                         <div class="col-lg-6 mb-3">
                             <label class="form-label">Status</label>
                             <select name="status" id="edit-status" class="form-select">
@@ -374,13 +455,16 @@
                                 <option value="hide">Hidden</option>
                             </select>
                         </div>
+
                         <div class="col-12 mb-0">
                             <label class="form-label">Expiry Date</label>
                             <input type="date" name="expiry_date" id="edit-expiry" class="form-control">
                             <small class="text-muted">Leave blank for no expiry</small>
                         </div>
+
                     </div>
                 </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">
@@ -444,10 +528,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-// ── Toast ─────────────────────────────────────────────────────────────────────
+
+// ── Toast ────────────────────────────────────────────────────────────────
 const Toast = Swal.mixin({
-    toast: true, position: 'top-end',
-    showConfirmButton: false, timer: 3000, timerProgressBar: true,
+    toast: true, position: 'top-end', showConfirmButton: false,
+    timer: 3000, timerProgressBar: true,
     didOpen: t => {
         t.addEventListener('mouseenter', Swal.stopTimer);
         t.addEventListener('mouseleave', Swal.resumeTimer);
@@ -462,20 +547,124 @@ const Toast = Swal.mixin({
     {% endfor %}
 {% endif %}
 
-// ── Edit modal ────────────────────────────────────────────────────────────────
+// ── Image Preview & Drag Drop ────────────────────────────────────────────
+function setupImageUpload(dropId, inputId, previewId, placeholderId, imgId) {
+    const zone = document.getElementById(dropId);
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    const placeholder = document.getElementById(placeholderId);
+    const img = document.getElementById(imgId);
+
+    if (!zone || !input || !preview || !placeholder || !img) return;
+
+    function showImage(file) {
+        if (!file) return;
+
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            Toast.fire({icon: 'error', title: 'Only JPG, PNG or WEBP images below 5MB are allowed.'});
+            input.value = '';
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        const image = new Image();
+
+        image.onload = function () {
+            if (Math.abs(image.width - 600) > 2 || Math.abs(image.height - 400) > 2) {
+                Toast.fire({icon: 'error', title: 'Image dimensions should be approximately 600 × 400 pixels.'});
+                input.value = '';
+                URL.revokeObjectURL(objectUrl);
+                return;
+            }
+
+            img.src = objectUrl;
+            preview.classList.remove('d-none');
+            placeholder.classList.add('d-none');
+        };
+
+        image.onerror = function () {
+            Toast.fire({icon: 'error', title: 'Invalid image file.'});
+            input.value = '';
+            URL.revokeObjectURL(objectUrl);
+        };
+
+        image.src = objectUrl;
+    }
+
+    zone.addEventListener('click', e => {
+        if (e.target !== input) input.click();
+    });
+
+    input.addEventListener('click', e => e.stopPropagation());
+    input.addEventListener('change', () => showImage(input.files[0]));
+
+    zone.addEventListener('dragover', e => {
+        e.preventDefault();
+        zone.style.borderColor = '#0d6efd';
+    });
+
+    zone.addEventListener('dragleave', () => zone.style.borderColor = '#dee2e6');
+
+    zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.style.borderColor = '#dee2e6';
+
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        input.files = transfer.files;
+        showImage(file);
+    });
+
+    return {
+        input, img, preview, placeholder,
+        reset() {
+            input.value = '';
+            img.src = '';
+            preview.classList.add('d-none');
+            placeholder.classList.remove('d-none');
+        },
+        existing(url) {
+            input.value = '';
+            if (url) {
+                img.src = url;
+                preview.classList.remove('d-none');
+                placeholder.classList.add('d-none');
+            } else {
+                this.reset();
+            }
+        }
+    };
+}
+
+const addImage = setupImageUpload(
+    'admin-image-drop-zone', 'admin-add-image-input',
+    'admin-image-preview', 'admin-image-placeholder', 'admin-preview-img'
+);
+
+const editImage = setupImageUpload(
+    'edit-image-drop-zone', 'edit-image-input',
+    'edit-image-preview', 'edit-image-placeholder', 'edit-preview-img'
+);
+// ── Edit Modal ───────────────────────────────────────────────────────────
 document.querySelectorAll('.edit-collection-btn').forEach(btn => {
     btn.addEventListener('click', function () {
-        const creator   = this.dataset.creator || 'admin';
-        const vendor    = this.dataset.vendor  || '';
+        const creator = this.dataset.creator || 'admin';
+        const vendor = this.dataset.vendor || '';
 
-        document.getElementById('edit-name').value   = this.dataset.name;
-        document.getElementById('edit-order').value  = this.dataset.order  || '';
+        document.getElementById('edit-name').value = this.dataset.name || '';
+        document.getElementById('edit-order').value = this.dataset.order || '';
         document.getElementById('edit-expiry').value = this.dataset.expiry || '';
         document.getElementById('edit-status').value = this.dataset.status || 'show';
 
-        // Show informational banner if this is a vendor collection
+        // Existing image preview
+        editImage?.existing(this.dataset.image || '');
+
         const banner = document.getElementById('edit-vendor-banner');
-        const label  = document.getElementById('edit-vendor-name-label');
+        const label = document.getElementById('edit-vendor-name-label');
+
         if (creator === 'vendor' && vendor) {
             label.textContent = vendor;
             banner.classList.remove('d-none');
@@ -490,17 +679,17 @@ document.querySelectorAll('.edit-collection-btn').forEach(btn => {
     });
 });
 
-// ── Delete modal ──────────────────────────────────────────────────────────────
+// ── Delete Modal ─────────────────────────────────────────────────────────
 document.querySelectorAll('.delete-collection-btn').forEach(btn => {
     btn.addEventListener('click', function () {
         const creator = this.dataset.creator || 'admin';
-        const vendor  = this.dataset.vendor  || '';
+        const vendor = this.dataset.vendor || '';
 
         document.getElementById('delete-collection-name').textContent = this.dataset.name;
 
-        // Show vendor warning note if applicable
-        const note  = document.getElementById('delete-vendor-note');
+        const note = document.getElementById('delete-vendor-note');
         const label = document.getElementById('delete-vendor-label');
+
         if (creator === 'vendor' && vendor) {
             label.textContent = vendor;
             note.classList.remove('d-none');
@@ -515,25 +704,26 @@ document.querySelectorAll('.delete-collection-btn').forEach(btn => {
     });
 });
 
-// ── Reset modals on close ─────────────────────────────────────────────────────
+// ── Reset Modals ─────────────────────────────────────────────────────────
 document.getElementById('add-collection-modal').addEventListener('hidden.bs.modal', function () {
     document.getElementById('add-collection-form').reset();
+    addImage?.reset();
 });
+
 document.getElementById('edit-collection-modal').addEventListener('hidden.bs.modal', function () {
-    document.getElementById('edit-name').value   = '';
-    document.getElementById('edit-order').value  = '';
-    document.getElementById('edit-expiry').value = '';
-    document.getElementById('edit-status').value = 'show';
+    document.getElementById('edit-collection-form').reset();
+    editImage?.reset();
     document.getElementById('edit-vendor-banner').classList.add('d-none');
 });
 
-// ── Client-side search ────────────────────────────────────────────────────────
+// ── Client-side Search ───────────────────────────────────────────────────
 document.getElementById('search-input').addEventListener('input', function () {
     const q = this.value.toLowerCase();
     document.querySelectorAll('tbody tr').forEach(row => {
         row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
 });
+
 </script>
 
 {% endblock %}

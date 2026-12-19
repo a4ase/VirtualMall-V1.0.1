@@ -283,66 +283,67 @@
     {% endif %}
 
 
-    <!-- SELECTED SERVICES -->
-    {% if banner.services.exists %}
+<!-- SELECTED SERVICES -->
+{% if banner.services.exists %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
 
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-4">
+            <div>
+                <h5 class="mb-1">
+                    <i class="bx bx-briefcase text-primary me-1"></i>
+                    Selected Services
+                </h5>
+                <small class="text-muted">Services and packages included in this banner</small>
+            </div>
+            <span class="badge bg-primary-subtle text-primary">
+                {{ banner.services.count }} Services
+            </span>
+        </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-4">
-                    <div>
-                        <h5 class="mb-1">
-                            <i class="bx bx-briefcase text-primary me-1"></i>
-                            Selected Services
-                        </h5>
-                        <small class="text-muted">
-                            Services included in this banner
-                        </small>
-                    </div>
+        <div class="row g-3">
+            {% for service in banner.services.all %}
+            <div class="col-xl-3 col-md-4 col-sm-6">
+                <div class="border rounded p-3 h-100">
 
-                    <span class="badge bg-primary-subtle text-primary">
-                        {{ banner.services.count }} Services
-                    </span>
-                </div>
-
-                <div class="row g-3">
-
-                    {% for service in banner.services.all %}
-
-                        <div class="col-xl-3 col-md-4 col-sm-6">
-
-                            <div class="border rounded p-3 h-100">
-
-                                {% if service.cover_image %}
-                                    <img src="{{ service.cover_image.url }}"
-                                         class="w-100 rounded mb-3"
-                                         style="height:150px; object-fit:cover;"
-                                         alt="{{ service.name }}">
-                                {% else %}
-                                    <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3"
-                                         style="height:150px;">
-                                        <i class="bx bx-image fs-1 text-muted"></i>
-                                    </div>
-                                {% endif %}
-
-                                <h6 class="mb-1">{{ service.name }}</h6>
-
-                                <small class="text-muted">
-                                    Service
-                                </small>
-
-                            </div>
-
+                    {% if service.cover_image %}
+                        <img src="{{ service.cover_image.url }}"
+                             class="w-100 rounded mb-3"
+                             style="height:150px; object-fit:cover;"
+                             alt="{{ service.name }}">
+                    {% else %}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center mb-3"
+                             style="height:150px;">
+                            <i class="bx bx-image fs-1 text-muted"></i>
                         </div>
+                    {% endif %}
 
+                    <h6 class="mb-1">{{ service.name }}</h6>
+                    <small class="text-muted">Service</small>
+
+                    <hr>
+
+                    <h6 class="mb-2">Selected Packages</h6>
+
+                    {% for package in banner.selected_packages.all %}
+                        {% if package.service_id == service.id %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small">{{ package.package_name }}</span>
+                                <span class="small fw-semibold">₹{{ package.amount }}</span>
+                            </div>
+                        {% endif %}
+                    {% empty %}
+                        <small class="text-muted">No packages selected.</small>
                     {% endfor %}
 
                 </div>
-
             </div>
+            {% endfor %}
         </div>
 
-    {% endif %}
+    </div>
+</div>
+{% endif %}
 
 
 <!-- DELETE CONFIRMATION MODAL -->

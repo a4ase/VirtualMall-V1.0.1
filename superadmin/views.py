@@ -789,23 +789,6 @@ def delete_admin(request, id):
 
 # -------------categories---------------------
 
-
-# @login_required(login_url='superadmin_login')
-# def category_list(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     if request.method == "POST":
-#         name   = request.POST.get('name', '').strip()
-#         status = request.POST.get('status')
-#         if Category_db.objects.filter(name__iexact=name).exists():
-#             messages.error(request, "A category with this name already exists.")
-#             return redirect('category_list')
-#         Category_db.objects.create(name=name, is_active=True if status == "on" else False)
-#         messages.success(request, "Category added successfully!")
-#         return redirect('category_list')
-#     categories = Category_db.objects.all().order_by('-id')
-#     return render(request, 'superadmin/category.html', {'categories': categories})
-
 @login_required(login_url='superadmin_login')
 def category_list(request):
 
@@ -1523,27 +1506,6 @@ def business_category_list(request):
         'superadmin/business_category.html',
         context
     )
-# def business_category_list(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     if request.method == "POST":
-#         name = request.POST.get('name', '').strip()
-#         if BusinessCategory.objects.filter(name__iexact=name).exists():
-#             messages.error(request, "A business category with this name already exists.")
-#             return redirect('business_category_list')
-#         BusinessCategory.objects.create(
-#             name=name,
-#             description=request.POST.get('description', '').strip(),
-#             icon=request.FILES.get('icon', None),
-#             order=request.POST.get('order', 0),
-#             is_active=True if request.POST.get('status') == 'on' else False,
-#         )
-#         messages.success(request, "Business category added successfully!")
-#         return redirect('business_category_list')
-#     categories = BusinessCategory.objects.all().order_by('order', 'name')
-#     return render(request, 'superadmin/business_category.html', {'categories': categories})
-
-
 
 @login_required(login_url='superadmin_login')
 def edit_business_category(request, id):
@@ -1956,15 +1918,6 @@ def delete_product(request, pk):
     else:
         return redirect('vendor_products_list')
     
-# def delete_product(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     product = get_object_or_404(Product, pk=pk)
-#     name = product.name
-#     product.delete()
-#     messages.success(request, f"Product '{name}' deleted.")
-#     return redirect('admin_products_list')
- 
 
 @login_required(login_url='superadmin_login')
 def delete_product_image(request, pk):
@@ -2552,57 +2505,10 @@ def discounts_list(request):
         'search': search,
     })
 
-# @login_required(login_url='superadmin_login')
-# def discounts_list(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-
-#     discounts = (
-#         Discount.objects
-#         .prefetch_related('products')
-#         .select_related('vendor')
-#         .order_by('-created_at')
-#     )
-
-#     products = (
-#         Product.objects
-#         .filter(status='active')
-#         .select_related('vendor')
-#         .order_by('name')
-#     )
-
-#     status = request.GET.get('status', '').strip()
-#     search = request.GET.get('search', '').strip()
-#     owner = request.GET.get('owner', '').strip()
-
-#     # Status filter
-#     if status == 'active':
-#         discounts = discounts.filter(is_active=True)
-#     elif status == 'inactive':
-#         discounts = discounts.filter(is_active=False)
-
-#     # Admin / Vendor filter
-#     if owner == 'admin':
-#         discounts = discounts.filter(vendor__isnull=True)
-#     elif owner == 'vendor':
-#         discounts = discounts.filter(vendor__isnull=False)
-
-#     # Automatic search
-#     if search:
-#         discounts = discounts.filter(name__icontains=search)
-
-#     return render(request, 'superadmin/discounts.html', {
-#         'discounts': discounts,
-#         'products': products,
-#         'selected_status': status,
-#         'selected_owner': owner,
-#         'search': search,
-#     })
 
 @login_required(login_url='superadmin_login')
 @require_POST
 def add_discount(request):
-
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
 
@@ -2613,15 +2519,14 @@ def add_discount(request):
     valid_till = request.POST.get('valid_till', '').strip()
     valid_days = ','.join(request.POST.getlist('valid_days'))
 
-    # Product or Service selection
     item_type = request.POST.get('item_type', '').strip()
     product_ids = request.POST.getlist('product_id')
     service_ids = request.POST.getlist('service_id')
+    package_ids = request.POST.getlist('selected_packages')
 
     image = request.FILES.get('image')
     is_active = request.POST.get('status') == 'on'
 
-    # BASIC VALIDATION
     if not all([name, discount_type, value, valid_from, valid_till]):
         messages.error(request, 'Please fill in all required fields.')
         return redirect('discounts_list')
@@ -2630,21 +2535,17 @@ def add_discount(request):
         messages.error(request, 'Invalid discount type.')
         return redirect('discounts_list')
 
-    # PRODUCT / SERVICE VALIDATION
-
     products = Product.objects.none()
     services = Service_db.objects.none()
+    selected_packages = ServicePackage.objects.none()
 
     if item_type == 'product':
-
         if not product_ids:
             messages.error(request, 'Please select at least one product.')
             return redirect('discounts_list')
 
         products = Product.objects.filter(
-            id__in=product_ids,
-            added_by_admin=True,
-            status='active'
+            id__in=product_ids, added_by_admin=True, status='active'
         )
 
         if products.count() != len(set(product_ids)):
@@ -2652,22 +2553,34 @@ def add_discount(request):
             return redirect('discounts_list')
 
     elif item_type == 'service':
-
         if not service_ids:
             messages.error(request, 'Please select at least one service.')
             return redirect('discounts_list')
 
         services = Service_db.objects.filter(
-            id__in=service_ids,
-            vendor__isnull=True,
-            status='active'
+            id__in=service_ids, vendor__isnull=True, status='active'
         )
 
         if services.count() != len(set(service_ids)):
             messages.error(request, 'Invalid admin service selected.')
             return redirect('discounts_list')
 
-    # DISCOUNT VALUE VALIDATION
+        if not package_ids:
+            messages.error(request, 'Please select at least one service package.')
+            return redirect('discounts_list')
+
+        selected_packages = ServicePackage.objects.filter(
+            id__in=package_ids, service__in=services
+        )
+
+        if selected_packages.count() != len(set(package_ids)):
+            messages.error(request, 'Invalid admin service package selected.')
+            return redirect('discounts_list')
+
+    else:
+        messages.error(request, 'Please select a valid item type.')
+        return redirect('discounts_list')
+
     try:
         discount_value = Decimal(value)
 
@@ -2681,9 +2594,8 @@ def add_discount(request):
     except (InvalidOperation, ValueError):
         messages.error(request, 'Invalid discount value.')
         return redirect('discounts_list')
-    # CREATE DISCOUNT
-    try:
 
+    try:
         discount = Discount.objects.create(
             vendor=None,
             name=name,
@@ -2699,14 +2611,11 @@ def add_discount(request):
 
         if item_type == 'product':
             discount.products.set(products)
-
-        elif item_type == 'service':
+        else:
             discount.services.set(services)
+            discount.selected_packages.set(selected_packages)
 
-        messages.success(
-            request,
-            f'Discount "{name}" created successfully.'
-        )
+        messages.success(request, f'Discount "{name}" created successfully.')
 
     except Exception as e:
         messages.error(request, f'Error creating discount: {e}')
@@ -2714,21 +2623,14 @@ def add_discount(request):
     return redirect('discounts_list')
 
 
-@login_required(login_url='superadmin_login')
-@require_POST
 
 @login_required(login_url='superadmin_login')
 @require_POST
 def edit_discount(request, pk):
-
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
 
-    discount = get_object_or_404(
-        Discount,
-        pk=pk,
-        vendor__isnull=True
-    )
+    discount = get_object_or_404(Discount, pk=pk, vendor__isnull=True)
 
     name = request.POST.get('name', '').strip()
     discount_type = request.POST.get('discount_type', '').strip()
@@ -2737,15 +2639,12 @@ def edit_discount(request, pk):
     valid_till = request.POST.get('valid_till', '').strip()
     valid_days = ','.join(request.POST.getlist('valid_days'))
 
-    # Product or Service selection
     item_type = request.POST.get('item_type', '').strip()
-
     product_ids = request.POST.getlist('product_id')
     service_ids = request.POST.getlist('service_id')
-
+    package_ids = request.POST.getlist('selected_packages')
     is_active = request.POST.get('status') == 'on'
 
-    # BASIC VALIDATION
     if not all([name, discount_type, value, valid_from, valid_till]):
         messages.error(request, 'Please fill in all required fields.')
         return redirect('discounts_list')
@@ -2754,24 +2653,21 @@ def edit_discount(request, pk):
         messages.error(request, 'Invalid discount type.')
         return redirect('discounts_list')
 
-    # PRODUCT / SERVICE VALIDATION
     if item_type not in ['product', 'service']:
         messages.error(request, 'Please select Product or Service.')
         return redirect('discounts_list')
 
     products = Product.objects.none()
     services = Service_db.objects.none()
+    selected_packages = ServicePackage.objects.none()
 
     if item_type == 'product':
-
         if not product_ids:
             messages.error(request, 'Please select at least one product.')
             return redirect('discounts_list')
 
         products = Product.objects.filter(
-            id__in=product_ids,
-            added_by_admin=True,
-            status='active'
+            id__in=product_ids, added_by_admin=True, status='active'
         )
 
         if products.count() != len(set(product_ids)):
@@ -2779,24 +2675,31 @@ def edit_discount(request, pk):
             return redirect('discounts_list')
 
     elif item_type == 'service':
-
         if not service_ids:
             messages.error(request, 'Please select at least one service.')
             return redirect('discounts_list')
 
         services = Service_db.objects.filter(
-            id__in=service_ids,
-            vendor__isnull=True,
-            status='active'
+            id__in=service_ids, vendor__isnull=True, status='active'
         )
 
         if services.count() != len(set(service_ids)):
             messages.error(request, 'Invalid admin service selected.')
             return redirect('discounts_list')
 
-    # DISCOUNT VALUE VALIDATION
-    try:
+        if not package_ids:
+            messages.error(request, 'Please select at least one service package.')
+            return redirect('discounts_list')
 
+        selected_packages = ServicePackage.objects.filter(
+            id__in=package_ids, service__in=services
+        )
+
+        if selected_packages.count() != len(set(package_ids)):
+            messages.error(request, 'Invalid admin service package selected.')
+            return redirect('discounts_list')
+
+    try:
         discount_value = Decimal(value)
 
         if discount_value <= 0:
@@ -2810,9 +2713,7 @@ def edit_discount(request, pk):
         messages.error(request, 'Invalid discount value.')
         return redirect('discounts_list')
 
-    # UPDATE DISCOUNT
     try:
-
         discount.name = name
         discount.discount_type = discount_type
         discount.value = discount_value
@@ -2822,68 +2723,28 @@ def edit_discount(request, pk):
         discount.valid_days = valid_days
         discount.is_active = is_active
 
-        # Update image only when a new image is selected
         new_image = request.FILES.get('image')
-
         if new_image:
             discount.image = new_image
 
         discount.save()
 
-        # Clear previous selections
         discount.products.clear()
         discount.services.clear()
+        discount.selected_packages.clear()
 
-        # Save multiple selected items
         if item_type == 'product':
             discount.products.set(products)
-
-        elif item_type == 'service':
+        else:
             discount.services.set(services)
+            discount.selected_packages.set(selected_packages)
 
-        messages.success(
-            request,
-            f'Discount "{discount.name}" updated successfully.'
-        )
+        messages.success(request, f'Discount "{discount.name}" updated successfully.')
 
     except Exception as e:
         messages.error(request, f'Error updating discount: {e}')
 
     return redirect('discounts_list')
-
-
-# def edit_discount(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     discount = get_object_or_404(Discount, pk=pk)
-#     name          = request.POST.get('name', '').strip()
-#     discount_type = request.POST.get('discount_type', '').strip()
-#     value         = request.POST.get('value', '0').strip()
-#     valid_from    = request.POST.get('valid_from', '').strip()
-#     valid_till    = request.POST.get('valid_till', '').strip()
-#     valid_days    = ','.join(request.POST.getlist('valid_days'))
-#     product_ids   = request.POST.getlist('product_ids')
-#     is_active     = request.POST.get('status') == 'on'
-#     if not all([name, discount_type, value, valid_from, valid_till]):
-#         messages.error(request, 'Please fill in all required fields.')
-#         return redirect('discounts_list')
-#     try:
-#         discount.name           = name
-#         discount.discount_type  = discount_type
-#         discount.value          = value
-#         discount.applicable_for = 'specific' if product_ids else 'all'
-#         discount.valid_from     = valid_from
-#         discount.valid_till     = valid_till
-#         discount.valid_days     = valid_days
-#         discount.is_active      = is_active
-#         discount.save()
-#         discount.products.set(product_ids)
-#         messages.success(request, f'Discount "{discount.name}" updated successfully.')
-#     except Exception as e:
-#         messages.error(request, f'Error updating discount: {e}')
-#     return redirect('discounts_list')
-
-
 
 
 @login_required(login_url='superadmin_login')
@@ -2904,64 +2765,34 @@ def delete_discount(request, pk):
 
 @login_required(login_url='superadmin_login')
 def get_discount_data(request, pk):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return JsonResponse({'error': 'Permission denied'}, status=403)
 
-    # Admin Login
-    if request.user.is_superuser or request.user.is_staff:
+    discount = get_object_or_404(Discount, pk=pk)
 
-        discount = get_object_or_404(
-            Discount,
-            pk=pk
-        )
-
-    else:
-        return JsonResponse(
-            {'error': 'Permission denied'},
-            status=403
-        )
-
-    products = discount.products.all().values(
-        'id',
-        'name'
-    )
-
-    services = discount.services.all().values(
-        'id',
-        'name'
+    products = discount.products.all().values('id', 'name')
+    services = discount.services.all().values('id', 'name')
+    packages = discount.selected_packages.all().values(
+        'id', 'package_name', 'amount', 'service_id'
     )
 
     return JsonResponse({
-
         'id': discount.pk,
-
         'name': discount.name,
-
         'image': discount.image.url if discount.image else '',
-
         'discount_type': discount.discount_type,
-
         'value': str(discount.value),
-
         'valid_from': discount.valid_from.strftime('%Y-%m-%d') if discount.valid_from else '',
-
         'valid_till': discount.valid_till.strftime('%Y-%m-%d') if discount.valid_till else '',
-
-        'valid_days': [
-            day.strip()
-            for day in (discount.valid_days or '').split(',')
-            if day.strip()
-        ],
-
+        'valid_days': [day.strip() for day in (discount.valid_days or '').split(',') if day.strip()],
         'is_active': discount.is_active,
-
         'applicable_for': discount.applicable_for,
-
         'products': list(products),
-
         'services': list(services),
-
+        'selected_packages': list(packages),
         'created_by': discount.vendor.store_name if discount.vendor else 'Admin',
-
     })
+
 # ----------------------bank accounts-------------------
 
 @login_required(login_url='superadmin_login')
@@ -3407,37 +3238,6 @@ def edit_subcategory(request, pk):
         f'Sub Category "{name}" updated successfully.'
     )
     return redirect('subcategory_list')
-
-# def edit_subcategory(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-
-#     subcat      = get_object_or_404(SubCategory_db, pk=pk)
-#     category_id = request.POST.get('category_id') or None
-#     name        = request.POST.get('name', '').strip()
-#     code        = request.POST.get('code', '').strip()
-#     description = request.POST.get('description', '').strip()
-#     is_active   = request.POST.get('status') == 'on'
-#     if not name or not category_id:
-#         messages.error(request, 'Category and Sub Category name are required.')
-#         return redirect('subcategory_list')
-#     category = Category_db.objects.filter(id=category_id).first()
-#     if not category:
-#         messages.error(request, 'Selected category not found.')
-#         return redirect('subcategory_list')
-#     subcat.category    = category
-#     subcat.name        = name
-#     subcat.code        = code
-#     subcat.description = description
-#     subcat.is_active   = is_active
-#     if 'image' in request.FILES:
-#         subcat.image = request.FILES['image']
-#     subcat.save()
-#     messages.success(request, f'Sub Category "{name}" updated successfully.')
-#     return redirect('subcategory_list')
-
-
-
 
 
 @login_required(login_url='superadmin_login')
@@ -4695,154 +4495,6 @@ def admin_vendor_sales_returns(request):
         }
     )
 
-# @login_required(login_url='superadmin_login')
-# @require_POST
-# def add_sales_return(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     try:
-#         customer_id = request.POST.get('customer_id') or None
-#         date        = request.POST.get('date', '')
-#         reference   = request.POST.get('reference', '').strip()
-#         order_tax   = Decimal(request.POST.get('order_tax', '0') or '0')
-#         discount    = Decimal(request.POST.get('discount', '0') or '0')
-#         shipping    = Decimal(request.POST.get('shipping', '0') or '0')
-#         status      = request.POST.get('return_status', 'pending')
-#         paid_amount = Decimal(request.POST.get('paid_amount', '0') or '0')
-#         note        = request.POST.get('note', '').strip()
-#         if not date:
-#             messages.error(request, 'Date is required.')
-#             return redirect('sales_return_list')
-#         customer = Customer_db.objects.filter(id=customer_id).first() if customer_id else None
-#         sales_return = SalesReturn.objects.create(
-#             customer       = customer,
-#             date           = date,
-#             reference      = reference,
-#             order_tax      = order_tax,
-#             discount       = discount,
-#             shipping       = shipping,
-#             return_status  = status if status in ['pending', 'received'] else 'pending',
-#             paid_amount    = paid_amount,
-#             created_by     = request.user,
-#             note           = note,
-#         )
-#         product_ids  = request.POST.getlist('product_id[]')
-#         unit_prices  = request.POST.getlist('unit_price[]')
-#         quantities   = request.POST.getlist('quantity[]')
-#         discounts    = request.POST.getlist('item_discount[]')
-#         taxes        = request.POST.getlist('tax_percent[]')
-#         for i, product_id in enumerate(product_ids):
-#             if not product_id:
-#                 continue
-#             product = Product.objects.filter(id=product_id).first()
-#             if not product:
-#                 continue
-#             try:
-#                 SalesReturnItem.objects.create(
-#                     sales_return    = sales_return,
-#                     product         = product,
-#                     product_name    = product.name,
-#                     product_image   = product.cover_image.url if product.cover_image else '',
-#                     unit_price      = Decimal(unit_prices[i] or '0'),
-#                     stock           = product.stock,
-#                     quantity        = int(quantities[i] or 1),
-#                     discount_amount = Decimal(discounts[i] or '0'),
-#                     tax_percent     = Decimal(taxes[i] or '0'),
-#                 )
-#             except (InvalidOperation, IndexError):
-#                 continue
-#         sales_return.recalculate_totals()
-#         if sales_return.due_amount <= 0:
-#             pay_status = 'paid'
-#         elif sales_return.paid_amount == 0:
-#             pay_status = 'unpaid'
-#         else:
-#             pay_status = 'overdue'
-#         SalesReturn.objects.filter(pk=sales_return.pk).update(payment_status=pay_status)
-#         messages.success(request, f'Sales return {sales_return.return_number} created successfully.')
-#     except Exception as e:
-#         messages.error(request, f'Error creating sales return: {e}')
-#     return redirect('sales_return_list')
- 
-
- 
-# @login_required(login_url='superadmin_login')
-# @require_POST
-# def edit_sales_return(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     sales_return = get_object_or_404(SalesReturn, pk=pk)
-#     try:
-#         customer_id = request.POST.get('customer_id') or None
-#         date        = request.POST.get('date', '')
-#         reference   = request.POST.get('reference', '').strip()
-#         order_tax   = Decimal(request.POST.get('order_tax', '0') or '0')
-#         discount    = Decimal(request.POST.get('discount', '0') or '0')
-#         shipping    = Decimal(request.POST.get('shipping', '0') or '0')
-#         status      = request.POST.get('return_status', sales_return.return_status)
-#         paid_amount = Decimal(request.POST.get('paid_amount', '0') or '0')
-#         note        = request.POST.get('note', '').strip()
-#         sales_return.customer      = Customer_db.objects.filter(id=customer_id).first() if customer_id else sales_return.customer
-#         sales_return.date          = date or sales_return.date
-#         sales_return.reference     = reference
-#         sales_return.order_tax     = order_tax
-#         sales_return.discount      = discount
-#         sales_return.shipping      = shipping
-#         sales_return.return_status = status if status in ['pending', 'received'] else sales_return.return_status
-#         sales_return.paid_amount   = paid_amount
-#         sales_return.note          = note
-#         sales_return.save()
-#         sales_return.items.all().delete()
-#         product_ids = request.POST.getlist('product_id[]')
-#         unit_prices = request.POST.getlist('unit_price[]')
-#         quantities  = request.POST.getlist('quantity[]')
-#         discounts   = request.POST.getlist('item_discount[]')
-#         taxes       = request.POST.getlist('tax_percent[]')
-#         for i, product_id in enumerate(product_ids):
-#             if not product_id:
-#                 continue
-#             product = Product.objects.filter(id=product_id).first()
-#             if not product:
-#                 continue
-#             try:
-#                 SalesReturnItem.objects.create(
-#                     sales_return    = sales_return,
-#                     product         = product,
-#                     product_name    = product.name,
-#                     product_image   = product.cover_image.url if product.cover_image else '',
-#                     unit_price      = Decimal(unit_prices[i] or '0'),
-#                     stock           = product.stock,
-#                     quantity        = int(quantities[i] or 1),
-#                     discount_amount = Decimal(discounts[i] or '0'),
-#                     tax_percent     = Decimal(taxes[i] or '0'),
-#                 )
-#             except (InvalidOperation, IndexError):
-#                 continue
-#         sales_return.recalculate_totals()
-#         sales_return.refresh_from_db()
-#         if sales_return.due_amount <= 0:
-#             pay_status = 'paid'
-#         elif sales_return.paid_amount == 0:
-#             pay_status = 'unpaid'
-#         else:
-#             pay_status = 'overdue'
-#         SalesReturn.objects.filter(pk=sales_return.pk).update(payment_status=pay_status)
-#         messages.success(request, f'Sales return {sales_return.return_number} updated successfully.')
-#     except Exception as e:
-#         messages.error(request, f'Error updating sales return: {e}')
-#     return redirect('sales_return_list')
- 
- 
-# @login_required(login_url='superadmin_login')
-# @require_POST
-# def delete_sales_return(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     sales_return = get_object_or_404(SalesReturn, pk=pk)
-#     ref = sales_return.return_number
-#     sales_return.delete()
-#     messages.success(request, f'Sales return {ref} deleted successfully.')
-#     return redirect('sales_return_list')
  
 @login_required(login_url='superadmin_login')
 def get_sales_return_data(request, pk):
@@ -4944,43 +4596,6 @@ def update_sales_return_status(request, pk):
     messages.success(request, "Return status updated successfully.")
 
     return redirect('sales_return_list')
-# @login_required(login_url='superadmin_login')
-# def get_sales_return_data(request, pk):
-#     sr = get_object_or_404(SalesReturn, pk=pk)
-#     items = [
-#         {
-#             'product_id':    item.product_id or '',
-#             'product_name':  item.product_name,
-#             'product_image': item.product_image,
-#             'unit_price':    str(item.unit_price),
-#             'stock':         item.stock,
-#             'quantity':      item.quantity,
-#             'discount':      str(item.discount_amount),
-#             'tax_percent':   str(item.tax_percent),
-#             'line_total':    str(item.line_total),
-#         }
-#         for item in sr.items.all()
-#     ]
-#     return JsonResponse({
-#         'id':             sr.pk,
-#         'return_number':  sr.return_number,
-#         'reference':      sr.reference,
-#         'customer_id':    sr.customer_id or '',
-#         'customer_name':  sr.customer.full_name if sr.customer else '',
-#         'date':           sr.date.strftime('%Y-%m-%d') if sr.date else '',
-#         'order_tax':      str(sr.order_tax),
-#         'discount':       str(sr.discount),
-#         'shipping':       str(sr.shipping),
-#         'subtotal':       str(sr.subtotal),
-#         'grand_total':    str(sr.grand_total),
-#         'paid_amount':    str(sr.paid_amount),
-#         'due_amount':     str(sr.due_amount),
-#         'return_status':  sr.return_status,
-#         'payment_status': sr.payment_status,
-#         'note':           sr.note,
-#         'items':          items,
-#     })
- 
  
 @login_required(login_url='superadmin_login')
 def get_product_for_return(request):
@@ -6116,41 +5731,6 @@ def vendor_wallet_detail(request, vendor_id):
     )
 
 
-# @login_required(login_url='superadmin_login')
-# def vendor_wallet_detail(request, vendor_id):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-#     wallet, _ = VendorWallet.objects.get_or_create(vendor=vendor)
-#     wallet.recalculate()
-#     commission_rate = vendor.plan.commission_rate if vendor.plan else 0
-#     from decimal import Decimal
-#     delivered_orders = Order_db.objects.filter(
-#         vendor=vendor,
-#         payment_status='paid',
-#         order_status='delivered',
-#     ).select_related('customer').order_by('-created_at')
-#     earnings_rows = []
-#     for order in delivered_orders:
-#         gross = order.total_amount
-#         fee   = (gross * Decimal(str(commission_rate)) / Decimal('100')).quantize(Decimal('0.01'))
-#         net   = gross - fee
-#         earnings_rows.append({
-#             'order':        order,
-#             'gross':        gross,
-#             'platform_fee': fee,
-#             'net':          net,
-#             'date':         order.created_at,
-#         })
-#     payouts = wallet.payouts.all()
-#     return render(request, 'superadmin/vendor_wallet_detail.html', {
-#         'vendor':          vendor,
-#         'wallet':          wallet,
-#         'commission_rate': commission_rate,
-#         'earnings_rows':   earnings_rows,
-#         'payouts':         payouts,
-#     })
-
 # -------------------pAYOUT-------------------
 
 def refresh_vendor_wallet(wallet):
@@ -6529,74 +6109,24 @@ def delete_payout(request, pk):
         vendor_id=vendor_id
     )
 
-# @login_required(login_url='superadmin_login')
-# @require_POST
-# def add_payout(request, vendor_id):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-#     wallet, _ = VendorWallet.objects.get_or_create(vendor=vendor)
-#     wallet.recalculate()
-#     from decimal import Decimal, InvalidOperation
-#     amount = request.POST.get('amount', '0').strip()
-#     method = request.POST.get('method', 'bank_transfer')
-#     txn_ref = request.POST.get('transaction_ref', '').strip()
-#     note   = request.POST.get('note', '').strip()
-#     try:
-#         amount = Decimal(amount)
-#     except InvalidOperation:
-#         messages.error(request, 'Invalid amount.')
-#         return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-#     if amount <= 0:
-#         messages.error(request, 'Amount must be greater than zero.')
-#         return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-#     if amount > wallet.available_balance:
-#         messages.error(request, f'Amount ₹{amount} exceeds available balance ₹{wallet.available_balance}.')
-#         return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-#     PayoutHistory.objects.create(
-#         wallet=wallet,
-#         amount=amount,
-#         method=method,
-#         transaction_ref=txn_ref,
-#         note=note,
-#         paid_by=request.user,
-#     )
-#     wallet.recalculate()
-#     messages.success(request, f'Payout of ₹{amount} recorded successfully.')
-#     return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-
-
-
-# @login_required(login_url='superadmin_login')
-# @require_POST
-# def delete_payout(request, pk):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-
-#     payout = get_object_or_404(PayoutHistory, pk=pk)
-#     vendor_id = payout.wallet.vendor.id
-#     ref = payout.reference
-#     payout.delete()
-#     payout.wallet.recalculate()
-#     messages.success(request, f'Payout {ref} deleted.')
-#     return redirect('vendor_wallet_detail', vendor_id=vendor_id)
-
-
-
 @login_required(login_url='superadmin_login')
 def collections_list(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-    collections = Collection_db.objects.prefetch_related('products').select_related('vendor').all()
+
+    collections = Collection_db.objects.prefetch_related(
+        'products'
+    ).select_related('vendor').all()
+
     status_filter = request.GET.get('status', '').strip()
-    sort_filter   = request.GET.get('sort', 'order').strip()
+    sort_filter = request.GET.get('sort', 'order').strip()
     creator_filter = request.GET.get('creator', '').strip()
+
     if status_filter and status_filter != 'all':
         collections = collections.filter(status=status_filter)
-    if creator_filter == 'admin':
-        collections = collections.filter(created_by='admin')
-    elif creator_filter == 'vendor':
-        collections = collections.filter(created_by='vendor')
+    if creator_filter in ['admin', 'vendor']:
+        collections = collections.filter(created_by=creator_filter)
+
     sort_label = "Display Order"
     if sort_filter == 'recent':
         collections = collections.order_by('-created_at')
@@ -6609,117 +6139,146 @@ def collections_list(request):
         sort_label = "Expiry Date"
     else:
         collections = collections.order_by('order_id', '-created_at')
-    all_col           = Collection_db.objects.all()
+
+    all_col = Collection_db.objects.all()
     total_collections = all_col.count()
     active_collections = all_col.filter(status='show').count()
-    admin_count       = all_col.filter(created_by='admin').count()
-    vendor_count      = all_col.filter(created_by='vendor').count()
-    today             = date.today()
-    expiry_threshold  = today + timedelta(days=7)
+    admin_count = all_col.filter(created_by='admin').count()
+    vendor_count = all_col.filter(created_by='vendor').count()
+
+    today = date.today()
+    expiry_threshold = today + timedelta(days=7)
+
     for col in collections:
         col.is_expiring_soon = bool(
-            col.expiry_date and
-            col.expiry_date >= today and
-            col.expiry_date <= expiry_threshold
+            col.expiry_date and today <= col.expiry_date <= expiry_threshold
         )
+        col.image_url = col.image.url if col.image else ''
+
     vendors = Vendor_db.objects.filter(
         collections__isnull=False
     ).distinct().order_by('name')
+
     return render(request, 'superadmin/collections_list.html', {
-        'collections':       collections,
-        'vendors':           vendors,
+        'collections': collections,
+        'vendors': vendors,
         'total_collections': total_collections,
         'active_collections': active_collections,
-        'admin_count':       admin_count,
-        'vendor_count':      vendor_count,
-        'expiring_soon':     all_col.filter(
-                                 expiry_date__isnull=False,
-                                 expiry_date__gte=today,
-                                 expiry_date__lte=expiry_threshold
-                             ).count(),
-        'selected_status':   status_filter,
-        'selected_creator':  creator_filter,
-        'sort':              sort_filter,
-        'sort_label':        sort_label,
+        'admin_count': admin_count,
+        'vendor_count': vendor_count,
+        'expiring_soon': all_col.filter(
+            expiry_date__isnull=False,
+            expiry_date__gte=today,
+            expiry_date__lte=expiry_threshold
+        ).count(),
+        'selected_status': status_filter,
+        'selected_creator': creator_filter,
+        'sort': sort_filter,
+        'sort_label': sort_label,
     })
- 
-
  
 @login_required(login_url='superadmin_login')
 @require_POST
 def add_collection(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-    name        = request.POST.get('name', '').strip()
+
+    name = request.POST.get('name', '').strip()
+    image = request.FILES.get('image')
     expiry_date = request.POST.get('expiry_date') or None
-    status      = request.POST.get('status', 'show')
-    if not name:
-        messages.error(request, "Collection name is required!")
+    status = request.POST.get('status', 'show')
+
+    if not name or not image or image.size > 5 * 1024 * 1024 or image.content_type not in ['image/jpeg', 'image/png', 'image/webp'] or status not in ['show', 'hide']:
+        messages.error(request, "Invalid details or image! Check image format and 5MB size limit.")
         return redirect('collections_list')
-    last = Collection_db.objects.order_by('-order_id').first()
-    next_order = (last.order_id + 1) if last and last.order_id else 1
+
     try:
+        img = Image.open(image)
+        if abs(img.width - 600) > 2 or abs(img.height - 400) > 2:
+            messages.error(request, "Image dimensions should be approximately 600 × 400 pixels.")
+            return redirect('collections_list')
+        img.verify()
+        image.seek(0)
+
+        last = Collection_db.objects.order_by('-order_id').first()
         Collection_db.objects.create(
-            name=name,
-            expiry_date=expiry_date,
-            status=status,
-            order_id=next_order,
-            created_by='admin',  
-            vendor=None  
+            name=name, image=image, expiry_date=expiry_date, status=status,
+            order_id=(last.order_id + 1) if last and last.order_id else 1,
+            created_by='admin', vendor=None
         )
         messages.success(request, f"Collection '{name}' created successfully!")
-    except Exception as e:
-        messages.error(request, f"Error creating collection: {e}")
+    except Exception:
+        messages.error(request, "Invalid image file.")
+
     return redirect('collections_list')
- 
- 
+
 
 @login_required(login_url='superadmin_login')
 @require_POST
 def edit_collection(request, pk):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-    collection = get_object_or_404(Collection_db, pk=pk)
-    name         = request.POST.get('name', '').strip()
-    expiry_date  = request.POST.get('expiry_date') or None
-    status       = request.POST.get('status', collection.status)
+
+    collection = get_object_or_404(Collection_db, pk=pk, created_by='admin', vendor__isnull=True)
+    name = request.POST.get('name', '').strip()
+    image = request.FILES.get('image')
+    expiry_date = request.POST.get('expiry_date') or None
+    status = request.POST.get('status', collection.status)
     new_order_id = request.POST.get('order_id')
-    if not name:
-        messages.error(request, "Collection name is required!")
+
+    if not name or status not in ['show', 'hide']:
+        messages.error(request, "Invalid collection name or status!")
         return redirect('collections_list')
+
+    if image:
+        if image.size > 5 * 1024 * 1024 or image.content_type not in ['image/jpeg', 'image/png', 'image/webp']:
+            messages.error(request, "Invalid image! Only JPG, PNG and WEBP below 5MB allowed.")
+            return redirect('collections_list')
+
+        try:
+            img = Image.open(image)
+            if abs(img.width - 600) > 2 or abs(img.height - 400) > 2:
+                messages.error(request, "Image dimensions should be approximately 600 × 400 pixels.")
+                return redirect('collections_list')
+            img.verify()
+            image.seek(0)
+        except Exception:
+            messages.error(request, "Invalid image file.")
+            return redirect('collections_list')
+
     try:
-        collection.name = name
-        collection.expiry_date = expiry_date
-        collection.status = status
+        collection.name, collection.expiry_date, collection.status = name, expiry_date, status
+        if image:
+            collection.image = image
+
         if new_order_id:
             new_order_id = int(new_order_id)
+            if new_order_id < 1:
+                raise ValueError("Invalid display order.")
+
             if new_order_id != collection.order_id:
-                with transaction.atomic():           
+                with transaction.atomic():
                     conflict = Collection_db.objects.filter(
-                        order_id=new_order_id,
-                        created_by='admin'
+                        order_id=new_order_id, created_by='admin'
                     ).exclude(pk=pk).first()
- 
+
                     if conflict:
                         old_order = collection.order_id
                         conflict.order_id = 99999
-                        conflict.save()
+                        conflict.save(update_fields=['order_id'])
                         collection.order_id = new_order_id
                         collection.save()
                         conflict.order_id = old_order
-                        conflict.save()
+                        conflict.save(update_fields=['order_id'])
                     else:
                         collection.order_id = new_order_id
-                        collection.save()
-            else:
-                collection.save()
-        else:
-            collection.save()
+
+        collection.save()
         messages.success(request, "Collection updated successfully!")
     except Exception as e:
         messages.error(request, f"Error updating collection: {e}")
+
     return redirect('collections_list')
- 
  
 @login_required(login_url='superadmin_login')
 @require_POST
@@ -7329,83 +6888,6 @@ def sales_report(request):
         'superadmin/sales_report.html',
         context
     )
-# @login_required(login_url='superadmin_login')
-# def sales_report(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     date_from   = request.GET.get('date_from', '')
-#     date_to     = request.GET.get('date_to', '')
-#     vendor_id   = request.GET.get('vendor', '')
-#     product_id  = request.GET.get('product', '')
-#     orders_qs = Order_db.objects.filter(
-#         payment_status='paid'
-#     )
-#     items_qs = OrderItem_db.objects.filter(
-#         order__payment_status='paid'
-#     )
-#     if date_from:
-#         try:
-#             df = datetime.datetime.strptime(date_from, '%d/%m/%Y').date()
-#             orders_qs = orders_qs.filter(created_at__date__gte=df)
-#             items_qs  = items_qs.filter(order__created_at__date__gte=df)
-#         except ValueError:
-#             pass
-#     if date_to:
-#         try:
-#             dt = datetime.datetime.strptime(date_to, '%d/%m/%Y').date()
-#             orders_qs = orders_qs.filter(created_at__date__lte=dt)
-#             items_qs  = items_qs.filter(order__created_at__date__lte=dt)
-#         except ValueError:
-#             pass
-#     if vendor_id:
-#         orders_qs = orders_qs.filter(vendor_id=vendor_id)
-#         items_qs  = items_qs.filter(vendor_id=vendor_id)
-#     if product_id:
-#         items_qs = items_qs.filter(product_id=product_id)
-#     total_amount  = orders_qs.aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
-#     total_paid    = orders_qs.filter(payment_status='paid').aggregate(
-#                         t=Sum('total_amount'))['t'] or Decimal('0')
-#     total_unpaid  = orders_qs.filter(payment_status='unpaid').aggregate(
-#                         t=Sum('total_amount'))['t'] or Decimal('0')
-#     total_overdue = orders_qs.filter(
-#                         payment_status='unpaid',
-#                         created_at__date__lt=timezone.now().date() - timedelta(days=30)
-#                     ).aggregate(t=Sum('total_amount'))['t'] or Decimal('0')
-#     product_sales = (
-#         items_qs
-#         .values(
-#             'product__id',
-#             'product__product_id',
-#             'product__name',
-#             'product__brand',
-#             'product__category__name',
-#             'product__stock',
-#             'product__cover_image',
-#             'product__sku',
-#         )
-#         .annotate(
-#             sold_qty    = Sum('quantity'),
-#             sold_amount = Sum('line_total'),
-#         )
-#         .order_by('-sold_amount')
-#     )
-#     all_vendors  = Vendor_db.objects.filter(is_active=True).order_by('name')
-#     all_products = Product.objects.filter(status='active').order_by('name')
-#     context = {
-#         'total_amount':   total_amount,
-#         'total_paid':     total_paid,
-#         'total_unpaid':   total_unpaid,
-#         'total_overdue':  total_overdue,
-#         'product_sales':  product_sales,
-#         'all_vendors':    all_vendors,
-#         'all_products':   all_products,
-#         'selected_vendor':  vendor_id,
-#         'selected_product': product_id,
-#         'date_from':        date_from,
-#         'date_to':          date_to,
-#     }
-#     return render(request, 'superadmin/sales_report.html', context)
-
 
 # ------------booking repot-------------
 
@@ -8692,75 +8174,6 @@ def invoice_report(request):
         context
     )
 
-# @login_required(login_url='superadmin_login')
-# def invoice_report(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-#     orders = Order_db.objects.select_related('customer').all()
-#     start_date = request.GET.get('start_date')
-#     end_date = request.GET.get('end_date')
-#     if start_date and end_date:
-#         try:
-#             start = datetime.strptime(start_date, '%d/%m/%Y').date()
-#             end = datetime.strptime(end_date, '%d/%m/%Y').date()
-#             orders = orders.filter(created_at__date__range=[start, end])
-#         except:
-#             pass
-#     customer = request.GET.get('customer')
-#     if customer and customer != 'All':
-#         orders = orders.filter(customer__full_name__icontains=customer)
-#     status = request.GET.get('status')
-#     if status and status != 'All':
-#         if status == 'Paid':
-#             orders = orders.filter(payment_status='paid')
-#         elif status == 'Unpaid':
-#             orders = orders.filter(payment_status__in=['unpaid', 'partial', 'failed'])
-#     total_amount = orders.aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-#     total_paid = orders.filter(payment_status='paid').aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-#     total_unpaid = orders.filter(payment_status__in=['unpaid', 'partial', 'failed']).aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-#     thirty_days_ago = timezone.now().date() - timedelta(days=30)
-#     overdue_orders = orders.filter(created_at__date__lt=thirty_days_ago, payment_status__in=['unpaid', 'partial', 'failed'])
-#     total_overdue = overdue_orders.aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-#     invoice_data = []
-#     for order in orders:
-#         customer_name = order.customer.full_name if order.customer else 'Guest'
-#         due_date = (order.created_at.date() + timedelta(days=30)).strftime('%d %b %Y')
-#         if order.payment_status == 'paid':
-#             amount_due = Decimal('0.00')
-#             paid_amount = order.total_amount
-#         else:
-#             amount_due = order.total_amount
-#             paid_amount = Decimal('0.00')
-#         invoice_data.append({
-#             'order': order,
-#             'invoice_no': order.order_number,
-#             'customer_name': customer_name,
-#             'due_date': due_date,
-#             'amount': order.total_amount,
-#             'paid': paid_amount,
-#             'amount_due': amount_due,
-#             'payment_status': order.payment_status,
-#         })
-#     customers = Order_db.objects.exclude(customer__isnull=True).values_list('customer__full_name', flat=True).distinct()
-#     context = {
-#         'invoices': invoice_data,
-#         'total_amount': float(total_amount),
-#         'total_paid': float(total_paid),
-#         'total_unpaid': float(total_unpaid),
-#         'total_overdue': float(total_overdue),
-#         'customers': ['All'] + list(set(customers)),
-#         'selected_customer': customer or 'All',
-#         'selected_status': status or 'All',
-#         'total_invoices': orders.count(),
-#     } 
-#     return render(request, 'superadmin/invoice_report.html', context)
-
-
-
-# REPLACE WITH THIS:
- # If you need the module separately
-
-
 
 # --------anual report---------
 
@@ -9232,96 +8645,6 @@ def annual_report(request):
         'superadmin/annual_report.html',
         context
     )
-
-
-# @login_required(login_url='superadmin_login')
-# def annual_report(request):
-#     if not (request.user.is_superuser or request.user.is_staff):
-#         return redirect('superadmin_login')
-    
-#     selected_year = int(request.GET.get('year', timezone.now().year))
-#     months = []
-#     month_names = ['January', 'February', 'March', 'April', 'May', 'June',
-#                    'July', 'August', 'September', 'October', 'November', 'December']
-    
-#     # Loop through all 12 months
-#     for month_num in range(1, 13):
-#         # Use the datetime class directly (not datetime.datetime)
-#         month_start = datetime(selected_year, month_num, 1).date()
-#         if month_num == 12:
-#             month_end = datetime(selected_year + 1, 1, 1).date() - timedelta(days=1)
-#         else:
-#             month_end = datetime(selected_year, month_num + 1, 1).date() - timedelta(days=1)
-        
-#         month_orders = Order_db.objects.filter(
-#             payment_status='paid',
-#             created_at__date__range=[month_start, month_end]
-#         )  
-#         month_revenue = month_orders.aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')  
-        
-#         months.append({
-#             'name': month_names[month_num - 1],
-#             'short_name': month_names[month_num - 1][:3],
-#             'number': month_num,
-#             'revenue': float(month_revenue),
-#         })
-    
-#     total_annual_revenue = sum(m['revenue'] for m in months)
-    
-#     # Build month columns
-#     month_columns = []
-#     for month_num in range(1, 5): 
-#         month_start = datetime(selected_year, month_num, 1).date()
-#         if month_num == 12:
-#             month_end = datetime(selected_year + 1, 1, 1).date() - timedelta(days=1)
-#         else:
-#             month_end = datetime(selected_year, month_num + 1, 1).date() - timedelta(days=1)
-        
-#         month_orders = Order_db.objects.filter(
-#             payment_status='paid',
-#             created_at__date__range=[month_start, month_end]
-#         )
-#         month_revenue = month_orders.aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-        
-#         month_columns.append({
-#             'name': f"{month_names[month_num - 1]} {selected_year}",
-#             'revenue': float(month_revenue),
-#         })
-    
-#     # Build table data
-#     table_data = []
-#     for i in range(1, 13):  
-#         row = {
-#             'month': month_names[i - 1],
-#             'columns': []
-#         }
-#         for col_month in range(1, 5):  
-#             month_start = datetime(selected_year, col_month, 1).date()
-#             if col_month == 12:
-#                 month_end = datetime(selected_year + 1, 1, 1).date() - timedelta(days=1)
-#             else:
-#                 month_end = datetime(selected_year, col_month + 1, 1).date() - timedelta(days=1)
-            
-#             month_orders = Order_db.objects.filter(
-#                 payment_status='paid',
-#                 created_at__date__range=[month_start, month_end]
-#             )
-#             month_revenue = month_orders.aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0.00')
-            
-#             row['columns'].append(float(month_revenue))
-        
-#         table_data.append(row)
-    
-#     context = {
-#         'selected_year': selected_year,
-#         'months': months,
-#         'total_annual_revenue': total_annual_revenue,
-#         'month_columns': month_columns,
-#         'table_data': table_data,
-#         'years': range(2020, timezone.now().year + 1),
-#     }
-    
-#     return render(request, 'superadmin/annual_report.html', context)
 
 
 
@@ -10749,90 +10072,6 @@ def service_booking_detail(request, pk):
     )
 
 
-# @login_required(login_url='superadmin_login')
-# def service_booking_detail(request, pk):
-
-#     if not (request.user.is_superuser or request.user.is_staff):
-    #     return redirect('superadmin_login')
-
-    # booking = get_object_or_404(
-    #     ServiceBooking_db.objects.select_related(
-    #         'customer',
-    #         'vendor',
-    #         'service',
-    #         'service__service_category'
-    #     ),
-    #     pk=pk
-    # )
-
-    # # UPDATE BOOKING STATUS
-    # if request.method == 'POST':
-
-    #     new_status = request.POST.get('booking_status', '').strip()
-    #     description = request.POST.get('description', '').strip()
-    #     image = request.FILES.get('image')
-
-    #     valid_statuses = dict(ServiceBooking_db.BOOKING_STATUS_CHOICES)
-
-    #     if new_status not in valid_statuses:
-    #         messages.error(request, 'Please select a valid booking status.')
-    #         return redirect('service_booking_detail', pk=booking.pk)
-
-    #     if not description:
-    #         messages.error(request, 'Please enter update remarks.')
-    #         return redirect('service_booking_detail', pk=booking.pk)
-
-    #     old_status = booking.booking_status
-
-    #     try:
-    #         with transaction.atomic():
-
-    #             # Update main booking status
-    #             booking.booking_status = new_status
-    #             booking.updated_at = timezone.now()
-    #             booking.save(update_fields=[
-    #                 'booking_status',
-    #                 'updated_at'
-    #             ])
-
-    #             # Save progress update and optional image
-    #             progress = ServiceBookingProgress_db.objects.create(
-    #                 booking=booking,
-    #                 booking_status=new_status,
-    #                 description=description,
-    #                 image=image
-    #             )
-
-    #             # Save status history
-    #             ServiceBookingStatusHistory_db.objects.create(
-    #                 booking=booking,
-    #                 old_status=old_status,
-    #                 new_status=new_status,
-    #                 changed_by=request.user,
-    #                 note=description
-    #             )
-
-    #         messages.success(request, 'Booking progress updated successfully.')
-
-    #     except Exception as e:
-    #         messages.error(request, f'Unable to update booking: {str(e)}')
-
-    #     return redirect('service_booking_detail', pk=booking.pk)
-
-    # progress_updates = booking.progress_updates.all().order_by('-created_at')
-
-    # context = {
-    #     'booking': booking,
-    #     'progress_updates': progress_updates,
-    #     'booking_statuses': ServiceBooking_db.BOOKING_STATUS_CHOICES,
-    # }
-
-    # return render(
-    #     request,
-    #     'superadmin/service_booking_detail.html',
-    #     context
-    # )
-
 # ------------------ SERVICE CATEGORIES ------------------
 
 @login_required(login_url='superadmin_login')
@@ -11159,39 +10398,45 @@ def admin_banner_add(request):
 
             # Product / Service selection
             selected_products = []
-            selected_service = None
+            selected_services = []
+            selected_packages = []
 
             if selection_type == 'products':
-
                 product_ids = request.POST.getlist('products')
 
                 if not product_ids:
                     raise ValueError("Please select at least one product.")
 
-                selected_products = list(
-                    products.filter(id__in=product_ids)
-                )
+                selected_products = list(products.filter(id__in=product_ids))
 
                 if len(selected_products) != len(set(product_ids)):
                     raise ValueError("Invalid product selection.")
 
             elif selection_type == 'services':
+                service_ids = request.POST.getlist('services')
+                package_ids = request.POST.getlist('selected_packages')
 
-                service_id = request.POST.get('services')
+                if not service_ids:
+                    raise ValueError("Please select at least one service.")
 
-                if not service_id:
-                    raise ValueError("Please select one service.")
+                selected_services = list(services.filter(id__in=service_ids))
 
-                selected_service = services.filter(
-                    id=service_id
-                ).first()
-
-                if not selected_service:
+                if len(selected_services) != len(set(service_ids)):
                     raise ValueError("Invalid service selection.")
+
+                if not package_ids:
+                    raise ValueError("Please select at least one package.")
+
+                selected_packages = list(ServicePackage.objects.filter(
+                    id__in=package_ids,
+                    service__in=selected_services
+                ))
+
+                if len(selected_packages) != len(set(package_ids)):
+                    raise ValueError("Invalid package selection.")
 
             else:
                 raise ValueError("Please select Products or Services.")
-
             # Create Admin Banner
             banner = Banner_db(
                 vendor=None,
@@ -11215,7 +10460,8 @@ def admin_banner_add(request):
             if selection_type == 'products':
                 banner.products.set(selected_products)
             else:
-                banner.services.add(selected_service)
+                banner.services.set(selected_services)
+                banner.selected_packages.set(selected_packages)
 
             messages.success(
                 request,
@@ -11242,151 +10488,130 @@ def admin_banner_add(request):
             'priority_choices': Banner_db.PRIORITY_CHOICES,
         }
     )
-
 @login_required(login_url='superadmin_login')
 def admin_banner_detail(request, banner_id):
-
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
 
     banner = get_object_or_404(
-        Banner_db.objects.select_related(
-            'vendor'
-        ).prefetch_related(
-            'products',
-            'services'
+        Banner_db.objects.select_related('vendor').prefetch_related(
+            'products', 'services', 'selected_packages'
         ),
         id=banner_id
     )
 
-    today = timezone.localdate()
+    products = Product.objects.filter(added_by_admin=True).order_by('-created_at')
+    services = Service_db.objects.filter(added_by_admin=True).prefetch_related('packages').order_by('-created_at')
 
-    return render(
-        request,
-        'superadmin/admin_banner_detail.html',
-        {
-            'banner': banner,
-            'today': today,
-        }
-    )
-
+    return render(request, 'superadmin/admin_banner_detail.html', {
+        'banner': banner,
+        'today': timezone.localdate(),
+        'products': products,
+        'services': services,
+    })
 
 @login_required(login_url='superadmin_login')
 def admin_banner_edit(request, banner_id):
-
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
 
-    banner = get_object_or_404(
-        Banner_db,
-        id=banner_id,
-        vendor__isnull=True
-    )
+    banner = get_object_or_404(Banner_db, id=banner_id, vendor__isnull=True)
+
+    products = Product.objects.filter(added_by_admin=True).order_by('-created_at')
+    services = Service_db.objects.filter(added_by_admin=True).prefetch_related('packages').order_by('-created_at')
+
+    is_product_banner = banner.products.exists()
 
     if request.method == 'POST':
-
         title = request.POST.get('title', '').strip()
         description = request.POST.get('description', '').strip()
         image = request.FILES.get('image')
-
         has_error = False
 
-        # BASIC VALIDATION
-        if not title:
-            messages.error(
-                request,
-                "Please enter banner title.",
-                extra_tags="banner"
-            )
-            has_error = True
-
-        elif not description:
-            messages.error(
-                request,
-                "Please enter banner description.",
-                extra_tags="banner"
-            )
+        if not title or not description:
+            messages.error(request, "Please enter banner title and description.", extra_tags="banner")
             has_error = True
 
         # IMAGE VALIDATION
-        if image:
-
+        if image and not has_error:
             if image.size > 5 * 1024 * 1024:
-                messages.error(
-                    request,
-                    "Image size must not exceed 5 MB.",
-                    extra_tags="banner"
-                )
+                messages.error(request, "Image size must not exceed 5 MB.", extra_tags="banner")
                 has_error = True
-
-            elif image.content_type not in [
-                'image/jpeg',
-                'image/png',
-                'image/webp'
-            ]:
-                messages.error(
-                    request,
-                    "Only JPG, PNG and WEBP images are allowed.",
-                    extra_tags="banner"
-                )
+            elif image.content_type not in ['image/jpeg', 'image/png', 'image/webp']:
+                messages.error(request, "Only JPG, PNG and WEBP images are allowed.", extra_tags="banner")
                 has_error = True
-
             else:
                 try:
                     img = Image.open(image)
-
                     if img.size != (1950, 750):
-                        messages.error(
-                            request,
-                            "Image dimensions must be exactly 1950 × 750 pixels.",
-                            extra_tags="banner"
-                        )
+                        messages.error(request, "Image dimensions must be exactly 1950 × 750 pixels.", extra_tags="banner")
                         has_error = True
                     else:
-                        banner.image = image
-
+                        image.seek(0)
                 except Exception:
-                    messages.error(
-                        request,
-                        "Invalid image file.",
-                        extra_tags="banner"
-                    )
+                    messages.error(request, "Invalid image file.", extra_tags="banner")
                     has_error = True
 
-                finally:
-                    image.seek(0)
+        # PRODUCT VALIDATION
+        if not has_error and is_product_banner:
+            product_ids = request.POST.getlist('products')
+            selected_products = list(products.filter(id__in=product_ids))
+
+            if not product_ids or len(selected_products) != len(set(product_ids)):
+                messages.error(request, "Please select valid products.", extra_tags="banner")
+                has_error = True
+
+        # SERVICE AND PACKAGE VALIDATION
+        elif not has_error:
+            service_ids = request.POST.getlist('services')
+            package_ids = request.POST.getlist('selected_packages')
+
+            selected_services = list(services.filter(id__in=service_ids))
+
+            if not service_ids or len(selected_services) != len(set(service_ids)):
+                messages.error(request, "Please select valid services.", extra_tags="banner")
+                has_error = True
+
+            elif not package_ids:
+                messages.error(request, "Please select at least one package.", extra_tags="banner")
+                has_error = True
+
+            else:
+                selected_packages = list(ServicePackage.objects.filter(
+                    id__in=package_ids,
+                    service__in=selected_services
+                ))
+
+                if len(selected_packages) != len(set(package_ids)):
+                    messages.error(request, "Invalid package selection.", extra_tags="banner")
+                    has_error = True
 
         # SAVE
         if not has_error:
-
             banner.title = title
             banner.description = description
 
-            # Admin banner approval status remains unchanged
+            if image:
+                banner.image = image
 
-            banner.save(update_fields=[
-                'title',
-                'description',
-                'image',
-                'updated_at'
-            ])
+            banner.save()
 
-            messages.success(
-                request,
-                "Banner updated successfully.",
-                extra_tags="banner"
-            )
+            if is_product_banner:
+                banner.products.set(selected_products)
+            else:
+                banner.services.set(selected_services)
+                banner.selected_packages.set(selected_packages)
 
-            return redirect('admin_banner')
+            messages.success(request, "Banner updated successfully.", extra_tags="banner")
+            return redirect('admin_banner_detail', banner_id=banner.id)
 
-    return render(
-        request,
-        'superadmin/admin_banner_edit.html',
-        {
-            'banner': banner
-        }
-    )
-
+    return render(request, 'superadmin/admin_banner_detail.html', {
+        'banner': banner,
+        'today': timezone.localdate(),
+        'products': products,
+        'services': services,
+        'open_edit_modal': request.method == 'POST',
+    })
 
 @login_required(login_url='superadmin_login')
 @require_POST

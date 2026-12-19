@@ -306,19 +306,34 @@
         <div class="row g-3">
             {% for service in banner.services.all %}
             <div class="col-xl-3 col-md-4 col-6">
-                <div class="d-flex align-items-center gap-2 border rounded p-2 h-100">
-                    {% if service.cover_image %}
-                        <img src="{{ service.cover_image.url }}"
-                             width="55" height="55"
-                             class="rounded"
-                             style="object-fit:cover;">
-                    {% else %}
-                        <div class="bg-light rounded d-flex align-items-center justify-content-center"
-                             style="width:55px;height:55px;">
-                            <i class="ti ti-photo text-muted"></i>
-                        </div>
-                    {% endif %}
-                    <h6 class="mb-0 small">{{ service.name }}</h6>
+                <div class="border rounded p-2 h-100">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        {% if service.cover_image %}
+                            <img src="{{ service.cover_image.url }}"
+                                 width="55" height="55" class="rounded"
+                                 style="object-fit:cover;">
+                        {% else %}
+                            <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                 style="width:55px;height:55px;">
+                                <i class="ti ti-photo text-muted"></i>
+                            </div>
+                        {% endif %}
+                        <h6 class="mb-0 small">{{ service.name }}</h6>
+                    </div>
+
+                    <hr class="my-2">
+                    <small class="text-muted fw-semibold">Selected Packages</small>
+
+                    {% for package in banner.selected_packages.all %}
+                        {% if package.service_id == service.id %}
+                            <div class="d-flex justify-content-between gap-2 mt-2">
+                                <small>{{ package.package_name }}</small>
+                                <small class="text-muted">₹{{ package.amount }}</small>
+                            </div>
+                        {% endif %}
+                    {% empty %}
+                        <small class="text-muted d-block mt-2">No packages selected.</small>
+                    {% endfor %}
                 </div>
             </div>
             {% endfor %}
@@ -326,8 +341,6 @@
     </div>
 </div>
 {% endif %}
-
-
 <!-- EDIT BANNER CONTENT MODAL -->
 <div class="modal fade" id="editBannerModal" tabindex="-1"
      aria-labelledby="editBannerModalLabel" aria-hidden="true">
@@ -360,9 +373,7 @@
 
                     <!-- BANNER IMAGE -->
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">
-                            Banner Image
-                        </label>
+                        <label class="form-label fw-semibold">Banner Image</label>
 
                         <div class="text-center mb-3">
                             {% if banner.image %}
@@ -391,9 +402,7 @@
 
                     <!-- TITLE -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">
-                            Banner Title *
-                        </label>
+                        <label class="form-label fw-semibold">Banner Title *</label>
 
                         <input type="text"
                                name="title"
@@ -405,9 +414,7 @@
 
                     <!-- DESCRIPTION -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">
-                            Description *
-                        </label>
+                        <label class="form-label fw-semibold">Description *</label>
 
                         <textarea name="description"
                                   class="form-control"
@@ -415,7 +422,90 @@
                                   required>{{ banner.description }}</textarea>
                     </div>
 
-                    <div class="alert alert-info mb-0">
+                    <hr>
+
+                    <!-- PRODUCT BANNER -->
+                    {% if banner.products.exists %}
+
+                        <h6 class="fw-semibold mb-3">Selected Products</h6>
+
+                        <input type="text"
+                               id="edit-product-search"
+                               class="form-control mb-3"
+                               placeholder="Search products...">
+
+                        <div id="edit-products-section">
+                            {% for product in products %}
+                                <div class="form-check edit-product-item mb-2">
+                                    <input class="form-check-input edit-product-check"
+                                           type="checkbox"
+                                           name="products"
+                                           value="{{ product.id }}"
+                                           {% if product in banner.products.all %}checked{% endif %}>
+
+                                    <label class="form-check-label">
+                                        {{ product.name }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                    <!-- SERVICE BANNER -->
+                    {% else %}
+
+                        <h6 class="fw-semibold mb-3">Selected Services & Packages</h6>
+
+                        <input type="text"
+                               id="edit-service-search"
+                               class="form-control mb-3"
+                               placeholder="Search services...">
+
+                        <div id="edit-services-section">
+                            {% for service in services %}
+                                <div class="edit-service-item border rounded p-2 mb-2"
+                                     data-name="{{ service.name|lower }}">
+
+                                    <div class="form-check">
+                                        <input class="form-check-input edit-service-check"
+                                               type="checkbox"
+                                               name="services"
+                                               value="{{ service.id }}"
+                                               {% if service in banner.services.all %}checked{% endif %}>
+
+                                        <label class="form-check-label">
+                                            {{ service.name }}
+                                        </label>
+                                    </div>
+
+                                    <div class="edit-service-packages ms-4 mt-2"
+                                         id="edit-packages-{{ service.id }}"
+                                         {% if service not in banner.services.all %}style="display:none;"{% endif %}>
+
+                                        <small class="text-muted">Packages</small>
+
+                                        {% for package in service.packages.all %}
+                                            <div class="form-check">
+                                                <input class="form-check-input edit-package-check"
+                                                       type="checkbox"
+                                                       name="selected_packages"
+                                                       value="{{ package.id }}"
+                                                       {% if package in banner.selected_packages.all %}checked{% endif %}>
+
+                                                <label class="form-check-label">
+                                                    {{ package.package_name }} - ₹{{ package.amount }}
+                                                </label>
+                                            </div>
+                                        {% empty %}
+                                            <small class="text-muted">No packages available.</small>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                    {% endif %}
+
+                    <div class="alert alert-info mb-0 mt-3">
                         <i class="ti ti-info-circle me-1"></i>
                         Changes will be saved directly without requiring
                         additional admin approval.
@@ -441,8 +531,6 @@
         </div>
     </div>
 </div>
-
-
 <!-- DELETE CONFIRMATION MODAL -->
 <div class="modal fade" id="deleteBannerModal" tabindex="-1">
 
@@ -668,5 +756,67 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
+    // SERVICE PACKAGE TOGGLE
+    function updatePackages(input) {
+        const section = document.getElementById('edit-packages-' + input.value);
+
+        if (!section) return;
+
+        section.style.display = input.checked ? 'block' : 'none';
+
+        section.querySelectorAll('.edit-package-check').forEach(pkg => {
+            pkg.disabled = !input.checked;
+
+            if (!input.checked) {
+                pkg.checked = false;
+            }
+        });
+    }
+
+    document.querySelectorAll('.edit-service-check').forEach(input => {
+        updatePackages(input);
+
+        input.addEventListener('change', function () {
+            updatePackages(this);
+        });
+    });
+
+    // PRODUCT SEARCH
+    const productSearch = document.getElementById('edit-product-search');
+
+    if (productSearch) {
+        productSearch.addEventListener('input', function () {
+            const value = this.value.toLowerCase();
+
+            document.querySelectorAll('.edit-product-item').forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(value) ? '' : 'none';
+            });
+        });
+    }
+
+    // SERVICE SEARCH
+    const serviceSearch = document.getElementById('edit-service-search');
+
+    if (serviceSearch) {
+        serviceSearch.addEventListener('input', function () {
+            const value = this.value.toLowerCase();
+
+            document.querySelectorAll('.edit-service-item').forEach(item => {
+                item.style.display = item.textContent.toLowerCase().includes(value) ? '' : 'none';
+            });
+        });
+    }
+
+    // REOPEN MODAL AFTER VALIDATION ERROR
+    {% if open_edit_modal %}
+        bootstrap.Modal.getOrCreateInstance(
+            document.getElementById('editBannerModal')
+        ).show();
+    {% endif %}
+
+});
+</script>
 {% endblock %}

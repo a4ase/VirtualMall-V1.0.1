@@ -1497,32 +1497,6 @@ def vendor_service_edit(request, service_id):
     }
     return render(request, 'vendor/vendor_service_form.html', context)
 
-# @vendor_login_required
-# def vendor_service_edit(request, service_id):
-#     vendor = request.vendor
-#     try:
-#         svc = Service_db.objects.get(id=service_id, vendor=vendor)
-#     except Service_db.DoesNotExist:
-#         messages.error(request, "Service not found.")
-#         return redirect('vendor_services')
-#     categories = ServiceCategory_db.objects.all().filter(is_active=True)
-#     if request.method == 'POST':
-#         ok, result = _save_service_from_post(request, svc)
-#         if ok:
-#             messages.success(request, f"Service '{result.name}' updated successfully!")
-#             return redirect('vendor_services')
-#         else:
-#             messages.error(request, result)
-#     context = {
-#         'vendor':     vendor,
-#         'page_title': f'Edit — {svc.name}',
-#         'service':    svc,
-#         'categories': categories,
-#     }
-#     return render(request, 'vendor/vendor_service_form.html', context)
- 
-
- 
 @vendor_login_required
 def vendor_service_delete(request, service_id):
     vendor = request.vendor
@@ -2550,40 +2524,6 @@ def vendor_refunded_bookings(request):
         'vendor/refunded_bookings.html',
         context
     )
-# def vendor_booking_cancel(request, booking_id):
-
-#     if request.method != 'POST':
-#         return redirect('vendor_booking_detail', booking_id=booking_id)
-
-#     vendor_id = request.session.get('vendor_id')
-
-#     if not vendor_id:
-#         return redirect('vendor_login')
-
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-
-#     booking = get_object_or_404(
-#         ServiceBooking_db,
-#         booking_id=booking_id,
-#         vendor=vendor
-#     )
-
-#     # Only these statuses can be cancelled
-#     if booking.booking_status not in [
-#         'pending',
-#         'confirmed',
-#         'in_progress'
-#     ]:
-#         messages.error(request, "This booking cannot be cancelled.")
-#         return redirect('vendor_booking_detail', booking_id=booking_id)
-
-#     # Update booking status
-#     booking.booking_status = 'cancelled'
-#     booking.save(update_fields=['booking_status'])
-
-#     messages.success(request, "Booking cancelled successfully.")
-
-#     return redirect('vendor_booking_detail', booking_id=booking_id)
 
 def vendor_export_all_bookings(request):
 
@@ -3091,32 +3031,6 @@ def vendor_all_orders(request):
         'vendor/vendor_all_orders.html',
         context
     )
-# def vendor_orders(request):
-#     vendor_id = request.session.get('vendor_id')
-#     if not vendor_id:
-#         return redirect('vendor_login')
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-#     # orders = Order_db.objects.filter(
-#     #     items__product__vendor=vendor
-#     # ).distinct().select_related('customer').order_by('-created_at')
-#     orders = Order_db.objects.filter(
-#         vendor=vendor
-#     ).select_related('customer').order_by('-created_at')
-#     context = {
-#         'orders':           orders,
-#         'refund_count':     orders.filter(payment_status='refunded').count(),
-#         'cancelled_count':  orders.filter(order_status='cancelled').count(),
-#         'shipped_count':    orders.filter(order_status='shipped').count(),
-#         'delivering_count': orders.filter(shipping_status='out_for_delivery').count(),
-#         'review_count':     orders.filter(order_status='pending').count(),
-#         'unpaid_count':     orders.filter(payment_status='unpaid').count(),
-#         'delivered_count':  orders.filter(order_status='delivered').count(),
-#         'processing_count': orders.filter(order_status='processing').count(),
-#         'order_status_choices': Order_db.ORDER_STATUS_CHOICES,
-#         'payment_status_choices': Order_db.PAYMENT_STATUS_CHOICES,
-#         'shipping_status_choices': Order_db.SHIPPING_STATUS_CHOICES,
-#     }
-#     return render(request, 'vendor/vendor_orders.html', context)
 
 @vendor_login_required
 def vendor_order_detail(request, order_id):
@@ -3360,114 +3274,6 @@ def vendor_order_edit(request, order_id):
         'vendor_order_detailss',
         order_id=order_id
     )
-
-# ---refund view------
-
-# @require_POST
-# def vendor_order_refund(request, order_id):
-#     vendor_id = request.session.get('vendor_id')
-#     if not vendor_id:
-#         return redirect('vendor_login')
-
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-
-#     order = get_object_or_404(
-#         Order_db,
-#         order_id=order_id,
-#         vendor=vendor
-#     )
-#     # Prevent duplicate refund request
-#     if order.refund_status in ['pending', 'refunded']:
-#         messages.error(request, "Refund has already been requested.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-#     # Paid orders only
-#     if order.payment_status != 'paid':
-#         messages.error(request, "Only paid orders can be refunded.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     # Get refund amount
-#     try:
-#         refund_amount = Decimal(
-#             request.POST.get('refund_amount', '').strip()
-#         )
-#     except (InvalidOperation, ValueError):
-#         messages.error(request, "Please enter a valid refund amount.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     # Check refund amount
-#     if refund_amount <= 0:
-#         messages.error(request, "Refund amount must be greater than zero.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     # Refund amount cannot exceed order amount
-#     if refund_amount > order.total_amount:
-#         messages.error(
-#             request,
-#             f"Refund amount cannot exceed the order amount (₹{order.total_amount})."
-#         )
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     # Save refund details
-#     with transaction.atomic():
-#         order.refund_status = 'pending'
-#         order.refund_amount = refund_amount
-#         order.refund_date = None
-#         order.refund_transaction_id = request.POST.get(
-#             'refund_transaction_id', ''
-#         ).strip()
-#         order.refund_note = request.POST.get(
-#             'refund_note', ''
-#         ).strip()
-
-#         # Refund actually completed alla
-#         order.payment_status = 'paid'
-
-#         order.save()
-
-#     messages.success(request, "Refund confirmed successfully.")
-
-#     return redirect('vendor_order_detailss', order_id=order.order_id)
-
-# @require_POST
-# def vendor_mark_refunded(request, order_id):
-#     vendor_id = request.session.get('vendor_id')
-
-#     if not vendor_id:
-#         return redirect('vendor_login')
-
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-
-#     order = get_object_or_404(
-#         Order_db,
-#         order_id=order_id,
-#         vendor=vendor
-#     )
-
-#     if order.refund_status != 'pending':
-#         messages.error(request, "This order is not awaiting a refund.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     refund_method = request.POST.get('refund_method', '').strip()
-#     transaction_id = request.POST.get('refund_transaction_id', '').strip()
-
-#     if not refund_method or not transaction_id:
-#         messages.error(request, "Payment method and transaction ID are required.")
-#         return redirect('vendor_order_detailss', order_id=order.order_id)
-
-#     with transaction.atomic():
-#         order.refund_status = 'refunded'
-#         order.payment_status = 'refunded'
-#         order.refund_date = timezone.now()
-
-#         order.refund_method = refund_method
-#         order.refund_transaction_id = transaction_id
-
-#         order.save()
-
-#     messages.success(request, "Refund marked as completed.")
-
-#     return redirect('vendor_order_detailss', order_id=order.order_id)
-
 
 @vendor_login_required
 def vendor_refunds(request):
@@ -3962,76 +3768,6 @@ def vendor_get_refund_details(request, refund_type, pk):
 
     return JsonResponse(data)
 
-# @vendor_login_required
-# def vendor_order_edit(request, order_id):
-
-#     vendor = request.vendor
-
-#     try:
-#         order = Order_db.objects.get(
-#             order_id=order_id,
-#             vendor=vendor
-#         )
-#     except Order_db.DoesNotExist:
-#         messages.error(request, "Order not found.")
-#         return redirect('vendor_orderss')
-
-#     if request.method == 'POST':
-
-#         order_status = request.POST.get('order_status')
-#         payment_status = request.POST.get('payment_status')
-#         shipping_status = request.POST.get('shipping_status')
-
-#         tracking_number = request.POST.get('tracking_number', '').strip()
-
-#         if order_status not in dict(Order_db.ORDER_STATUS_CHOICES):
-#             messages.error(request, "Invalid order status.")
-#             return redirect('vendor_order_detailss', order_id=order_id)
-
-#         if order.order_status == 'cancelled':
-#             messages.error(
-#                 request,
-#                 "Cancelled orders cannot be updated."
-#             )
-#             return redirect(
-#                 'vendor_order_detailss',
-#                 order_id=order_id
-#             )
-
-#         if payment_status not in dict(Order_db.PAYMENT_STATUS_CHOICES):
-#             messages.error(request, "Invalid payment status.")
-#             return redirect('vendor_order_detailss', order_id=order_id)
-
-#         if shipping_status not in dict(Order_db.SHIPPING_STATUS_CHOICES):
-#             messages.error(request, "Invalid shipping status.")
-#             return redirect('vendor_order_detailss', order_id=order_id)
-
-#         old_status = order.order_status
-
-#         order.order_status = order_status
-#         order.payment_status = payment_status
-#         order.shipping_status = shipping_status
-#         order.tracking_number = tracking_number
-
-#         # Vendor should not modify admin's internal note.
-#         order.save()
-
-#         # Save status history if status changed
-#         if old_status != order_status:
-#             OrderStatusHistory_db.objects.create(
-#                 order=order,
-#                 old_status=old_status,
-#                 new_status=order_status,
-#                 changed_by=None,
-#                 note="Order status updated by vendor."
-#             )
-
-#         messages.success(request, "Order updated successfully!")
-
-#         return redirect('vendor_order_detailss', order_id=order_id)
-
-#     return redirect('vendor_order_detailss', order_id=order_id)
-
 
 @vendor_login_required
 @require_POST
@@ -4106,89 +3842,6 @@ def vendor_review_cancellation(request, request_id):
         order_id=order.order_id
     )
 
-
-# @vendor_login_required
-# def vendor_order_cancel(request, order_id):
-
-#     if request.method != 'POST':
-#         return redirect('vendor_orderss')
-
-#     vendor = request.vendor
-
-#     with transaction.atomic():
-
-#         order = get_object_or_404(
-#             Order_db.objects.select_for_update(),
-#             order_id=order_id,
-#             vendor=vendor
-#         )
-
-#         # Already cancelled
-#         if order.order_status == 'cancelled':
-#             messages.warning(request, "This order is already cancelled.")
-#             return redirect('vendor_order_detailss', order_id=order_id)
-
-#         # Only allow cancellation before shipping
-#         if order.order_status not in ['pending', 'confirmed', 'processing']:
-#             messages.error(
-#                 request,
-#                 "This order cannot be cancelled at its current status."
-#             )
-#             return redirect('vendor_order_detailss', order_id=order_id)
-
-#         old_status = order.order_status
-
-#         order.order_status = 'cancelled'
-#         order.cancelled_at = timezone.now()
-
-#         order.save(update_fields=[
-#             'order_status',
-#             'cancelled_at',
-#             'updated_at'
-#         ])
-
-#         # Save order status history
-#         OrderStatusHistory_db.objects.create(
-#             order=order,
-#             old_status=old_status,
-#             new_status='cancelled',
-#             changed_by=None,
-#             note="Order cancelled by vendor."
-#         )
-
-#     messages.success(request, "Order cancelled successfully!")
-
-#     return redirect('vendor_order_detailss', order_id=order_id)
-# def vendor_order_detail(request, order_id):
-#     vendor_id = request.session.get('vendor_id')
-
-#     if not vendor_id:
-#         return redirect('vendor_login')
-
-#     vendor = get_object_or_404(Vendor_db, id=vendor_id)
-
-#     order = get_object_or_404(
-#         Order_db.objects.filter(
-#             Q(vendor=vendor) |
-#             Q(items__vendor=vendor) |
-#             Q(items__product__vendor=vendor)
-#         ).distinct().select_related(
-#             'customer', 'vendor', 'coupon', 'gift_card'
-#         ),
-#         order_id=order_id
-#     )
-#     items = order.items.select_related('product', 'vendor').all()
-#     status_history = order.status_history.select_related('changed_by').order_by('-changed_at')
-#     context = {
-#         'order': order,
-#         'items': items,
-#         'status_history': status_history,
-#     }
-#     if order.is_mixed_order():
-#         context['admin_items_total'] = order.get_admin_items_total()
-#         context['vendor_items_total'] = order.get_vendor_items_total()
-#         context['vendors_involved'] = order.get_vendors()  
-#     return render(request, 'vendor/vendor_order_detail.html', context)
 
 # -------------------------------coupons----------------------------------------
 
@@ -4265,17 +3918,21 @@ def vendor_delete_coupon(request, id):
 @vendor_login_required
 def vendor_collections(request):
     vendor = request.vendor
+
     collections = Collection_db.objects.filter(
-        created_by='vendor',
-        vendor=vendor
-    ).prefetch_related('products').all()
+        created_by='admin',
+        vendor__isnull=True
+    ).prefetch_related('products')
+
     search = request.GET.get('search', '').strip()
     status_filter = request.GET.get('status', '').strip()
     sort_filter = request.GET.get('sort', 'order').strip()
+
     if search:
         collections = collections.filter(name__icontains=search)
     if status_filter and status_filter != 'all':
         collections = collections.filter(status=status_filter)
+
     if sort_filter == 'recent':
         collections = collections.order_by('-created_at')
     elif sort_filter == 'name':
@@ -4284,277 +3941,40 @@ def vendor_collections(request):
         collections = collections.order_by('expiry_date')
     else:
         collections = collections.order_by('order_id', '-created_at')
+
     today = date.today()
     expiry_threshold = today + timedelta(days=7)
+
     for col in collections:
-        if col.expiry_date:
-            col.is_expiring_soon = (
-                col.expiry_date >= today and 
-                col.expiry_date <= expiry_threshold
-            )
-        else:
-            col.is_expiring_soon = False
-    context = {
+        col.is_expiring_soon = bool(
+            col.expiry_date and today <= col.expiry_date <= expiry_threshold
+        )
+
+    return render(request, 'vendor/vendor_collections_list.html', {
         'vendor': vendor,
         'page_title': 'Collections',
         'collections': collections,
         'search': search,
         'status_filter': status_filter,
         'sort_filter': sort_filter,
-    }
-    return render(request, 'vendor/vendor_collections_list.html', context)
-
-
-@vendor_login_required
-@require_POST
-def vendor_add_collection(request):
-    vendor = request.vendor
-    name = request.POST.get('name', '').strip()
-    expiry_date = request.POST.get('expiry_date') or None
-    status = request.POST.get('status', 'show')
-    image = request.FILES.get('image', None)  # ✅ NEW - Get image from request
-    
-    if not name:
-        messages.error(request, "Collection name is required!")
-        return redirect('vendor_collections')
-    
-    last = Collection_db.objects.order_by('-order_id').first()
-    next_order = (last.order_id + 1) if last and last.order_id else 1 
-    
-    try:
-        Collection_db.objects.create(
-            name=name,
-            expiry_date=expiry_date,
-            status=status,
-            order_id=next_order,
-            created_by='vendor',
-            vendor=vendor,
-            image=image
-        )
-        messages.success(request, f"Collection '{name}' created successfully!")
-    except Exception as e:
-        messages.error(request, f"Error creating collection: {e}") 
-    return redirect('vendor_collections')
-
-
-@vendor_login_required
-@require_POST
-def vendor_edit_collection(request, pk):
-    vendor = request.vendor
-    collection = get_object_or_404(
-        Collection_db, 
-        pk=pk, 
-        created_by='vendor',
-        vendor=vendor
-    ) 
-    name = request.POST.get('name', '').strip()
-    expiry_date = request.POST.get('expiry_date') or None
-    status = request.POST.get('status', collection.status)
-    new_order_id = request.POST.get('order_id')
-    
-    if not name:
-        messages.error(request, "Collection name is required!")
-        return redirect('vendor_collections')
-    
-    try:
-        collection.name = name
-        collection.expiry_date = expiry_date
-        collection.status = status
-        if 'image' in request.FILES:
-            collection.image = request.FILES['image']
-        
-        if new_order_id:
-            new_order_id = int(new_order_id)
-            if new_order_id != collection.order_id:
-                with transaction.atomic():
-                    conflict = Collection_db.objects.filter(
-                        order_id=new_order_id,
-                        created_by='vendor',
-                        vendor=vendor
-                    ).exclude(pk=pk).first()
-                    if conflict:
-                        old_order = collection.order_id
-                        conflict.order_id = 99999
-                        conflict.save()
-                        collection.order_id = new_order_id
-                        collection.save()
-                        conflict.order_id = old_order
-                        conflict.save()
-                    else:
-                        collection.order_id = new_order_id
-                        collection.save()
-            else:
-                collection.save()
-        else:
-            collection.save() 
-        messages.success(request, "Collection updated successfully!")
-    except Exception as e:
-        messages.error(request, f"Error updating collection: {e}")   
-    return redirect('vendor_collections')
-
-
-@vendor_login_required
-@require_POST
-def vendor_delete_collection(request, pk):
-    vendor = request.vendor
-    collection = get_object_or_404(
-        Collection_db, 
-        pk=pk, 
-        created_by='vendor',
-        vendor=vendor
-    )   
-    name = collection.name
-    try:
-        collection.delete()
-        messages.success(request, f"Collection '{name}' deleted successfully!")
-    except Exception as e:
-        messages.error(request, f"Error deleting collection: {e}")
-    return redirect('vendor_collections')
-# @vendor_login_required
-# def vendor_collections(request):
-#     vendor = request.vendor
-#     collections = Collection_db.objects.filter(
-#         created_by='vendor',
-#         vendor=vendor
-#     ).prefetch_related('products').all()
-#     search = request.GET.get('search', '').strip()
-#     status_filter = request.GET.get('status', '').strip()
-#     sort_filter = request.GET.get('sort', 'order').strip()
-#     if search:
-#         collections = collections.filter(name__icontains=search)
-#     if status_filter and status_filter != 'all':
-#         collections = collections.filter(status=status_filter)
-#     if sort_filter == 'recent':
-#         collections = collections.order_by('-created_at')
-#     elif sort_filter == 'name':
-#         collections = collections.order_by('name')
-#     elif sort_filter == 'expiry':
-#         collections = collections.order_by('expiry_date')
-#     else:
-#         collections = collections.order_by('order_id', '-created_at')
-#     today = date.today()
-#     expiry_threshold = today + timedelta(days=7)
-#     for col in collections:
-#         if col.expiry_date:
-#             col.is_expiring_soon = (
-#                 col.expiry_date >= today and 
-#                 col.expiry_date <= expiry_threshold
-#             )
-#         else:
-#             col.is_expiring_soon = False
-#     context = {
-#         'vendor': vendor,
-#         'page_title': 'Collections',
-#         'collections': collections,
-#         'search': search,
-#         'status_filter': status_filter,
-#         'sort_filter': sort_filter,
-#     }
-#     return render(request, 'vendor/vendor_collections_list.html', context)
-
-
-# @vendor_login_required
-# @require_POST
-# def vendor_add_collection(request):
-#     vendor = request.vendor
-#     name = request.POST.get('name', '').strip()
-#     expiry_date = request.POST.get('expiry_date') or None
-#     status = request.POST.get('status', 'show') 
-#     if not name:
-#         messages.error(request, "Collection name is required!")
-#         return redirect('vendor_collections')
-#     last = Collection_db.objects.order_by('-order_id').first()
-#     next_order = (last.order_id + 1) if last and last.order_id else 1 
-#     try:
-#         Collection_db.objects.create(
-#             name=name,
-#             expiry_date=expiry_date,
-#             status=status,
-#             order_id=next_order,
-#             created_by='vendor',  
-#             vendor=vendor  
-#         )
-#         messages.success(request, f"Collection '{name}' created successfully!")
-#     except Exception as e:
-#         messages.error(request, f"Error creating collection: {e}") 
-#     return redirect('vendor_collections')
-
-
-# @vendor_login_required
-# @require_POST
-# def vendor_edit_collection(request, pk):
-#     vendor = request.vendor
-#     collection = get_object_or_404(
-#         Collection_db, 
-#         pk=pk, 
-#         created_by='vendor',
-#         vendor=vendor
-#     ) 
-#     name = request.POST.get('name', '').strip()
-#     expiry_date = request.POST.get('expiry_date') or None
-#     status = request.POST.get('status', collection.status)
-#     new_order_id = request.POST.get('order_id')
-#     if not name:
-#         messages.error(request, "Collection name is required!")
-#         return redirect('vendor_collections')
-#     try:
-#         collection.name = name
-#         collection.expiry_date = expiry_date
-#         collection.status = status 
-#         if new_order_id:
-#             new_order_id = int(new_order_id)
-#             if new_order_id != collection.order_id:
-#                 with transaction.atomic():
-#                     conflict = Collection_db.objects.filter(
-#                         order_id=new_order_id,
-#                         created_by='vendor',
-#                         vendor=vendor
-#                     ).exclude(pk=pk).first()
-#                     if conflict:
-#                         old_order = collection.order_id
-#                         conflict.order_id = 99999
-#                         conflict.save()
-#                         collection.order_id = new_order_id
-#                         collection.save()
-#                         conflict.order_id = old_order
-#                         conflict.save()
-#                     else:
-#                         collection.order_id = new_order_id
-#                         collection.save()
-#             else:
-#                 collection.save()
-#         else:
-#             collection.save() 
-#         messages.success(request, "Collection updated successfully!")
-#     except Exception as e:
-#         messages.error(request, f"Error updating collection: {e}")   
-#     return redirect('vendor_collections')
-
-
-# @vendor_login_required
-# @require_POST
-# def vendor_delete_collection(request, pk):
-#     vendor = request.vendor
-#     collection = get_object_or_404(
-#         Collection_db, 
-#         pk=pk, created_by='vendor',vendor=vendor)   
-#     name = collection.name
-#     try:
-#         collection.delete()
-#         messages.success(request, f"Collection '{name}' deleted successfully!")
-#     except Exception as e:
-#         messages.error(request, f"Error deleting collection: {e}")
-#     return redirect('vendor_collections')
+    })
 
 
 @vendor_login_required
 def vendor_view_collection(request, pk):
     vendor = request.vendor
+
     collection = get_object_or_404(
-        Collection_db, pk=pk,  created_by='vendor',vendor=vendor)
+        Collection_db,
+        pk=pk,
+        created_by='admin',
+        vendor__isnull=True
+    )
+
     collection_products = collection.products.filter(
         vendor=vendor
-    ).select_related('vendor', 'category', 'unit').prefetch_related('images').all()
+    ).select_related('vendor', 'category', 'unit').prefetch_related('images')
+
     context = {
         'vendor': vendor,
         'page_title': collection.name,
@@ -4569,71 +3989,66 @@ def vendor_view_collection(request, pk):
 def vendor_remove_collection_product(request, pk):
     vendor = request.vendor
     collection = get_object_or_404(
-        Collection_db, pk=pk, created_by='vendor',vendor=vendor)
-    product_id = request.POST.get('product_id')
-    if product_id:
-        try:
-            collection.products.remove(product_id)
-            messages.success(request, "Product removed from collection.")
-        except Exception as e:
-            messages.error(request, f"Error removing product: {e}")
+        Collection_db, pk=pk, created_by='admin', vendor__isnull=True
+    )
+    product = get_object_or_404(
+        Product, id=request.POST.get('product_id'), vendor=vendor
+    )
+    if collection.products.filter(id=product.id).exists():
+        collection.products.remove(product)
+        messages.success(request, "Product removed from collection.")
+    else:
+        messages.error(request, "Product not found in this collection.")
     return redirect('vendor_view_collection', pk=pk)
-
 
 @vendor_login_required
 @require_POST
 def vendor_add_products_to_collection(request, pk):
     vendor = request.vendor
     collection = get_object_or_404(
-        Collection_db, 
-        pk=pk, 
-        created_by='vendor',
-        vendor=vendor
+        Collection_db, pk=pk, created_by='admin', vendor__isnull=True
     )
     product_ids = request.POST.getlist('product_ids')
     if product_ids:
-        try:
-            vendor_products = Product.objects.filter(id__in=product_ids,vendor=vendor)
-            existing_ids = collection.products.values_list('id', flat=True)
-            new_product_ids = [
-                p.id for p in vendor_products 
-                if p.id not in existing_ids
-            ]  
-            if new_product_ids:
-                collection.products.add(*new_product_ids)
-                messages.success(
-                    request, 
-                    f"{len(new_product_ids)} product(s) added to collection."
-                )
-            else:
-                messages.info(request, "Selected products are already in this collection.")
-        except Exception as e:
-            messages.error(request, f"Error adding products: {e}")
+        vendor_products = Product.objects.filter(
+            id__in=product_ids, vendor=vendor, status='active'
+        )
+        existing_ids = collection.products.values_list('id', flat=True)
+        new_product_ids = [
+            p.id for p in vendor_products if p.id not in existing_ids
+        ]
+        if new_product_ids:
+            collection.products.add(*new_product_ids)
+            messages.success(
+                request, f"{len(new_product_ids)} product(s) added to collection."
+            )
+        else:
+            messages.info(request, "No new valid products selected.")
     else:
-        messages.warning(request, "No products selected.") 
+        messages.warning(request, "No products selected.")
     return redirect('vendor_view_collection', pk=pk)
-
-
 @vendor_login_required
 def vendor_collection_search_products(request):
     vendor = request.vendor
     q = request.GET.get('q', '').strip()
     collection_id = request.GET.get('collection_id')
-    if collection_id:
-        try:
-            col = Collection_db.objects.get(
-                id=collection_id, 
-                created_by='vendor',
-                vendor=vendor
-            )
-        except Collection_db.DoesNotExist:
-            return JsonResponse({'results': []}, status=403)
-    else:
+
+    if not collection_id:
         return JsonResponse({'results': []}, status=400)
-    products = Product.objects.filter(status='active', vendor=vendor)
-    products = products.exclude(
+
+    col = Collection_db.objects.filter(
+        id=collection_id, created_by='admin', vendor__isnull=True
+    ).first()
+
+    if not col:
+        return JsonResponse({'results': []}, status=403)
+
+    products = Product.objects.filter(
+        status='active', vendor=vendor
+    ).exclude(
         id__in=col.products.values_list('id', flat=True)
     )
+
     if q:
         numeric_part = re.sub(r'^[a-zA-Z]+0*', '', q)
         filters = (
@@ -4643,13 +4058,15 @@ def vendor_collection_search_products(request):
             Q(slug__icontains=q) |
             Q(sku__icontains=q) |
             Q(product_id__icontains=q)
-        ) 
+        )
         if numeric_part.isdigit():
             filters |= Q(id=int(numeric_part))
         products = products.filter(filters)
+
     products = products.select_related(
         'category', 'vendor'
     ).prefetch_related('images').order_by('name')[:100]
+
     results = []
     for p in products:
         first_image = p.images.first()
@@ -4662,6 +4079,7 @@ def vendor_collection_search_products(request):
             'sku': p.product_id or f"PRD{str(p.id).zfill(4)}",
             'image': first_image.image.url if first_image else '',
         })
+
     return JsonResponse({'results': results})
 
 def get_vendor_from_session(request):
@@ -5005,52 +4423,6 @@ def vendor_products(request):
         'vendor/vendor_products.html',
         context
     )
-
-# def vendor_products(request):
-#     vendor = request.vendor
-#     products = Product.objects.filter(vendor=vendor).select_related(
-#         'category', 'subcategory', 'unit'
-#     ).prefetch_related('images', 'productvariantvalue_db_set', 'reviews').order_by('-created_at')
-#     search_query = request.GET.get('search', '').strip()
-#     if search_query:
-#         products = products.filter(
-#             Q(name__icontains=search_query) |
-#             Q(brand__icontains=search_query) |
-#             Q(sku__icontains=search_query) |
-#             Q(tags__icontains=search_query)
-#         )
-#     status_filter = request.GET.get('status', '').strip()
-#     if status_filter in ['active', 'inactive', 'out_of_stock']:
-#         products = products.filter(status=status_filter)
-#     category_filter = request.GET.get('category', '').strip()
-#     if category_filter:
-#         try:
-#             products = products.filter(category_id=int(category_filter))
-#         except (ValueError, TypeError):
-#             pass
-#     sort_by = request.GET.get('sort', '-created_at')
-#     if sort_by in ['name', '-name', 'price', '-price', 'stock', '-stock', 'created_at', '-created_at']:
-#         products = products.order_by(sort_by)
-#     products = products.annotate(
-#         review_count=Count('reviews'),
-#         avg_rating=Avg('reviews__rating')
-#     )
-#     paginator = Paginator(products, 12)  
-#     page_number = request.GET.get('page', 1)
-#     products_page = paginator.get_page(page_number)
-#     categories = Category_db.objects.filter(is_active=True).order_by('name')
-#     context = {
-#         'vendor': vendor,
-#         'products': products_page,
-#         'categories': categories,
-#         'search_query': search_query,
-#         'status_filter': status_filter,
-#         'category_filter': category_filter,
-#         'sort_by': sort_by,
-#         'total_count': paginator.count,
-#     }
-#     return render(request, 'vendor/vendor_products.html', context)
-
 
 @vendor_login_required
 def vendor_product_add(request):
@@ -5618,376 +4990,134 @@ def vendor_discounts(request):
 
 @vendor_login_required
 def vendor_add_discount(request):
-
     if request.method != 'POST':
         return redirect('vendor_discounts')
 
     vendor = request.vendor
-
     name = request.POST.get('name', '').strip()
     discount_type = request.POST.get('discount_type', '').strip()
     value = request.POST.get('value', '0').strip()
     valid_from = request.POST.get('valid_from', '').strip()
     valid_till = request.POST.get('valid_till', '').strip()
     valid_days = ','.join(request.POST.getlist('valid_days'))
-
     item_type = request.POST.get('item_type', '').strip()
-
-    product_ids = request.POST.getlist('product_id')
-    service_ids = request.POST.getlist('service_id')
-
+    product_ids = list(set(request.POST.getlist('product_id')))
+    service_ids = list(set(request.POST.getlist('service_id')))
+    package_ids = list(set(request.POST.getlist('package_id')))
     image = request.FILES.get('image')
     is_active = request.POST.get('status') == 'on'
 
-    # BASIC VALIDATION
     if not all([name, discount_type, value, valid_from, valid_till]):
         messages.error(request, 'Please fill in all required fields.')
         return redirect('vendor_discounts')
 
-    if discount_type not in ['percentage', 'flat']:
-        messages.error(request, 'Invalid discount type.')
+    if discount_type not in ['percentage', 'flat'] or item_type not in ['product', 'service']:
+        messages.error(request, 'Invalid discount selection.')
         return redirect('vendor_discounts')
 
-    if item_type not in ['product', 'service']:
-        messages.error(request, 'Please select Product or Service.')
-        return redirect('vendor_discounts')
-
-    # VALIDATE SELECTED ITEMS
     products = Product.objects.none()
     services = Service_db.objects.none()
+    packages = ServicePackage.objects.none()
 
     if item_type == 'product':
-
-        product_ids = list(set(product_ids))
-
         if not product_ids:
             messages.error(request, 'Please select at least one product.')
             return redirect('vendor_discounts')
-
-        products = Product.objects.filter(
-            id__in=product_ids,
-            vendor=vendor,
-            status='active'
-        )
-
+        products = Product.objects.filter(id__in=product_ids, vendor=vendor, status='active')
         if products.count() != len(product_ids):
             messages.error(request, 'Invalid product selection.')
             return redirect('vendor_discounts')
-
-    elif item_type == 'service':
-
-        service_ids = list(set(service_ids))
-
-        if not service_ids:
-            messages.error(request, 'Please select at least one service.')
+    else:
+        if not service_ids or not package_ids:
+            messages.error(request, 'Please select service and at least one package.')
             return redirect('vendor_discounts')
-
-        services = Service_db.objects.filter(
-            id__in=service_ids,
-            vendor=vendor,
-            status='active'
-        )
-
+        services = Service_db.objects.filter(id__in=service_ids, vendor=vendor, status='active')
         if services.count() != len(service_ids):
             messages.error(request, 'Invalid service selection.')
             return redirect('vendor_discounts')
-
-    # DISCOUNT VALUE VALIDATION
-    try:
-        discount_value = Decimal(value)
-
-        if discount_value <= 0:
-            raise InvalidOperation
-
-        if discount_type == 'percentage' and discount_value > 100:
-            messages.error(request, 'Percentage discount cannot exceed 100%.')
+        packages = ServicePackage.objects.filter(id__in=package_ids, service__in=services)
+        if packages.count() != len(package_ids):
+            messages.error(request, 'Invalid package selection.')
             return redirect('vendor_discounts')
 
+    try:
+        discount_value = Decimal(value)
+        if discount_value <= 0 or (discount_type == 'percentage' and discount_value > 100):
+            raise InvalidOperation
     except (InvalidOperation, ValueError):
         messages.error(request, 'Invalid discount value.')
         return redirect('vendor_discounts')
 
-    # CREATE DISCOUNT
     try:
-
         discount = Discount.objects.create(
-            vendor=vendor,
-            name=name,
-            image=image,
-            discount_type=discount_type,
-            value=discount_value,
-            applicable_for='specific',
-            valid_from=valid_from,
-            valid_till=valid_till,
-            valid_days=valid_days,
-            is_active=is_active,
+            vendor=vendor, name=name, image=image, discount_type=discount_type,
+            value=discount_value, applicable_for='specific',
+            valid_from=valid_from, valid_till=valid_till,
+            valid_days=valid_days, is_active=is_active
         )
-
-        if item_type == 'product':
-            discount.products.set(products)
-
-        else:
-            discount.services.set(services)
-
-        messages.success(
-            request,
-            f'Discount "{name}" created successfully.'
-        )
-
+        discount.products.set(products)
+        discount.services.set(services)
+        discount.selected_packages.set(packages)
+        messages.success(request, f'Discount "{name}" created successfully.')
     except Exception as e:
         messages.error(request, f'Error creating discount: {e}')
 
     return redirect('vendor_discounts')
 
-# @vendor_login_required
-# def vendor_add_discount(request):
-
-#     if request.method != 'POST':
-#         return redirect('vendor_discounts')
-
-#     vendor = request.vendor
-
-#     name          = request.POST.get('name', '').strip()
-#     discount_type = request.POST.get('discount_type', '').strip()
-#     value         = request.POST.get('value', '0').strip()
-#     valid_from    = request.POST.get('valid_from', '').strip()
-#     valid_till    = request.POST.get('valid_till', '').strip()
-#     valid_days    = ','.join(request.POST.getlist('valid_days'))
-
-#     product_ids   = request.POST.getlist('product_ids')
-#     service_ids   = request.POST.getlist('service_ids')
-
-#     is_active     = request.POST.get('status') == 'on'
-
-#     # ====================================
-#     # VALIDATION
-#     # ====================================
-
-#     if not all([name, discount_type, value, valid_from, valid_till]):
-
-#         messages.error(request, 'Please fill in all required fields.')
-#         return redirect('vendor_discounts')
-
-#     if discount_type not in ['percentage', 'flat']:
-
-#         messages.error(request, 'Invalid discount type.')
-#         return redirect('vendor_discounts')
-
-#     try:
-#         discount_value = Decimal(value)
-
-#         if discount_value <= 0:
-#             raise InvalidOperation
-
-#         if discount_type == 'percentage' and discount_value > 100:
-#             messages.error(request, 'Percentage discount cannot exceed 100%.')
-#             return redirect('vendor_discounts')
-
-#     except InvalidOperation:
-
-#         messages.error(request, 'Invalid discount value.')
-#         return redirect('vendor_discounts')
-
-#     # ====================================
-#     # CREATE DISCOUNT
-#     # ====================================
-
-#     try:
-
-#         discount = Discount.objects.create(
-
-#             vendor=vendor,
-
-#             name=name,
-
-#             discount_type=discount_type,
-
-#             value=discount_value,
-
-#             applicable_for='specific' if product_ids or service_ids else 'all',
-
-#             valid_from=valid_from,
-
-#             valid_till=valid_till,
-
-#             valid_days=valid_days,
-
-#             is_active=is_active,
-
-#         )
-
-#         # ====================================
-#         # SAVE SELECTED PRODUCTS
-#         # ====================================
-
-#         if product_ids:
-
-#             vendor_product_ids = Product.objects.filter(
-#                 id__in=product_ids,
-#                 vendor=vendor
-#             ).values_list('id', flat=True)
-
-#             discount.products.set(vendor_product_ids)
-
-#         # ====================================
-#         # SAVE SELECTED SERVICES
-#         # ====================================
-
-#         if service_ids:
-
-#             vendor_service_ids = Service_db.objects.filter(
-#                 id__in=service_ids,
-#                 vendor=vendor
-#             ).values_list('id', flat=True)
-
-#             discount.services.set(vendor_service_ids)
-
-#         messages.success(
-#             request,
-#             f'Discount "{name}" created successfully.'
-#         )
-
-#     except Exception as e:
-
-#         messages.error(request, f'Error creating discount: {e}')
-
-#     return redirect('vendor_discounts')
-
-# def vendor_add_discount(request):
-#     if request.method != 'POST':
-#         return redirect('vendor_discounts')
-#     vendor = request.vendor
-#     name          = request.POST.get('name', '').strip()
-#     discount_type = request.POST.get('discount_type', '').strip()
-#     value         = request.POST.get('value', '0').strip()
-#     valid_from    = request.POST.get('valid_from', '').strip()
-#     valid_till    = request.POST.get('valid_till', '').strip()
-#     valid_days    = ','.join(request.POST.getlist('valid_days'))
-#     product_ids   = request.POST.getlist('product_ids')
-#     is_active     = request.POST.get('status') == 'on'
-#     if not all([name, discount_type, value, valid_from, valid_till]):
-#         messages.error(request, 'Please fill in all required fields.')
-#         return redirect('vendor_discounts')
-#     try:
-#         Decimal(value)
-#     except InvalidOperation:
-#         messages.error(request, 'Invalid discount value.')
-#         return redirect('vendor_discounts')
-#     try:
-#         discount = Discount.objects.create(
-#             vendor         = vendor,          
-#             name           = name,
-#             discount_type  = discount_type,
-#             value          = value,
-#             applicable_for = 'specific' if product_ids else 'all',
-#             valid_from     = valid_from,
-#             valid_till     = valid_till,
-#             valid_days     = valid_days,
-#             is_active      = is_active,
-#         )
-#         if product_ids:
-#             vendor_product_ids = Product.objects.filter(
-#                 id__in=product_ids, vendor=vendor
-#             ).values_list('id', flat=True)
-#             discount.products.set(vendor_product_ids)
-#         messages.success(request, f'Discount "{name}" created successfully.')
-#     except Exception as e:
-#         messages.error(request, f'Error creating discount: {e}')
-#     return redirect('vendor_discounts')
- 
-
 @vendor_login_required
 def vendor_edit_discount(request, pk):
-
     if request.method != 'POST':
         return redirect('vendor_discounts')
 
     vendor = request.vendor
-
-    discount = get_object_or_404(
-        Discount,
-        pk=pk,
-        vendor=vendor
-    )
-
+    discount = get_object_or_404(Discount, pk=pk, vendor=vendor)
     name = request.POST.get('name', '').strip()
     discount_type = request.POST.get('discount_type', '').strip()
     value = request.POST.get('value', '0').strip()
     valid_from = request.POST.get('valid_from', '').strip()
     valid_till = request.POST.get('valid_till', '').strip()
     valid_days = ','.join(request.POST.getlist('valid_days'))
-
     item_type = request.POST.get('edit_item_type', '').strip()
-
-    product_ids = request.POST.getlist('product_id')
-    service_ids = request.POST.getlist('service_id')
-
-    is_active = request.POST.get('status') == 'on'
+    product_ids = list(set(request.POST.getlist('product_id')))
+    service_ids = list(set(request.POST.getlist('service_id')))
+    package_ids = list(set(request.POST.getlist('package_id')))
     image = request.FILES.get('image')
+    is_active = request.POST.get('status') == 'on'
 
-    if not all([name, discount_type, value, valid_from, valid_till, item_type]):
+    if not all([name, discount_type, value, valid_from, valid_till]) or item_type not in ['product', 'service']:
         messages.error(request, 'Please fill in all required fields.')
-        return redirect('vendor_discounts')
-
-    if discount_type not in ['percentage', 'flat']:
-        messages.error(request, 'Invalid discount type.')
-        return redirect('vendor_discounts')
-
-    if item_type not in ['product', 'service']:
-        messages.error(request, 'Invalid discount target.')
         return redirect('vendor_discounts')
 
     try:
         discount_value = Decimal(value)
-
-        if discount_value <= 0:
+        if discount_value <= 0 or discount_type not in ['percentage', 'flat'] or (discount_type == 'percentage' and discount_value > 100):
             raise InvalidOperation
 
-        if discount_type == 'percentage' and discount_value > 100:
-            messages.error(request, 'Percentage discount cannot exceed 100%.')
-            return redirect('vendor_discounts')
-
-        # VALIDATE SELECTED ITEMS
         products = Product.objects.none()
         services = Service_db.objects.none()
+        packages = ServicePackage.objects.none()
 
         if item_type == 'product':
-
-            product_ids = list(set(product_ids))
-
             if not product_ids:
                 messages.error(request, 'Please select at least one product.')
                 return redirect('vendor_discounts')
-
-            products = Product.objects.filter(
-                id__in=product_ids,
-                vendor=vendor,
-                status='active'
-            )
-
+            products = Product.objects.filter(id__in=product_ids, vendor=vendor, status='active')
             if products.count() != len(product_ids):
                 messages.error(request, 'Invalid product selection.')
                 return redirect('vendor_discounts')
-
         else:
-
-            service_ids = list(set(service_ids))
-
-            if not service_ids:
-                messages.error(request, 'Please select at least one service.')
+            if not service_ids or not package_ids:
+                messages.error(request, 'Please select service and at least one package.')
                 return redirect('vendor_discounts')
-
-            services = Service_db.objects.filter(
-                id__in=service_ids,
-                vendor=vendor,
-                status='active'
-            )
-
+            services = Service_db.objects.filter(id__in=service_ids, vendor=vendor, status='active')
             if services.count() != len(service_ids):
                 messages.error(request, 'Invalid service selection.')
                 return redirect('vendor_discounts')
+            packages = ServicePackage.objects.filter(id__in=package_ids, service__in=services)
+            if packages.count() != len(package_ids):
+                messages.error(request, 'Invalid package selection.')
+                return redirect('vendor_discounts')
 
-        # UPDATE DISCOUNT
         discount.name = name
         discount.discount_type = discount_type
         discount.value = discount_value
@@ -5996,68 +5126,21 @@ def vendor_edit_discount(request, pk):
         discount.valid_till = valid_till
         discount.valid_days = valid_days
         discount.is_active = is_active
-
         if image:
             discount.image = image
-
         discount.save()
-
-        # UPDATE MULTIPLE SELECTIONS
         discount.products.set(products)
         discount.services.set(services)
-
-        messages.success(
-            request,
-            f'Discount "{discount.name}" updated successfully.'
-        )
+        discount.selected_packages.set(packages)
+        messages.success(request, f'Discount "{name}" updated successfully.')
 
     except (InvalidOperation, ValueError):
         messages.error(request, 'Invalid discount value.')
-
     except Exception as e:
         messages.error(request, f'Error updating discount: {e}')
 
     return redirect('vendor_discounts')
 
-
-# def vendor_edit_discount(request, pk):
-#     if request.method != 'POST':
-#         return redirect('vendor_discounts')
-#     vendor   = request.vendor
-#     discount = get_object_or_404(Discount, pk=pk, vendor=vendor) 
-#     name          = request.POST.get('name', '').strip()
-#     discount_type = request.POST.get('discount_type', '').strip()
-#     value         = request.POST.get('value', '0').strip()
-#     valid_from    = request.POST.get('valid_from', '').strip()
-#     valid_till    = request.POST.get('valid_till', '').strip()
-#     valid_days    = ','.join(request.POST.getlist('valid_days'))
-#     product_ids   = request.POST.getlist('product_ids')
-#     is_active     = request.POST.get('status') == 'on'
-#     if not all([name, discount_type, value, valid_from, valid_till]):
-#         messages.error(request, 'Please fill in all required fields.')
-#         return redirect('vendor_discounts')
-#     try:
-#         discount.name           = name
-#         discount.discount_type  = discount_type
-#         discount.value          = value
-#         discount.applicable_for = 'specific' if product_ids else 'all'
-#         discount.valid_from     = valid_from
-#         discount.valid_till     = valid_till
-#         discount.valid_days     = valid_days
-#         discount.is_active      = is_active
-#         discount.save()
-#         if product_ids:
-#             vendor_product_ids = Product.objects.filter(
-#                 id__in=product_ids, vendor=vendor
-#             ).values_list('id', flat=True)
-#             discount.products.set(vendor_product_ids)
-#         else:
-#             discount.products.clear()
-#         messages.success(request, f'Discount "{discount.name}" updated successfully.')
-#     except Exception as e:
-#         messages.error(request, f'Error updating discount: {e}')
-#     return redirect('vendor_discounts')
- 
 @vendor_login_required
 def vendor_delete_discount(request, pk):
     """Delete a discount — only if it belongs to the logged-in vendor."""
@@ -6071,22 +5154,22 @@ def vendor_delete_discount(request, pk):
         messages.error(request, f'Error deleting discount: {e}')
     return redirect('vendor_discounts')
  
-
 @vendor_login_required
 def vendor_get_discount_data(request, pk):
-    vendor   = request.vendor
-    discount = get_object_or_404(Discount, pk=pk, vendor=vendor) 
+    discount = get_object_or_404(Discount, pk=pk, vendor=request.vendor)
     return JsonResponse({
-        'id':             discount.pk,
-        'name':           discount.name,
-        'discount_type':  discount.discount_type,
-        'value':          str(discount.value),
+        'id': discount.pk,
+        'name': discount.name,
+        'discount_type': discount.discount_type,
+        'value': str(discount.value),
         'applicable_for': discount.applicable_for,
-        'product_ids':    list(discount.products.values_list('id', flat=True)),
-        'valid_from':     discount.valid_from.strftime('%Y-%m-%d'),
-        'valid_till':     discount.valid_till.strftime('%Y-%m-%d'),
-        'valid_days':     discount.get_valid_days_list(),
-        'is_active':      discount.is_active,
+        'product_ids': list(discount.products.values_list('id', flat=True)),
+        'service_ids': list(discount.services.values_list('id', flat=True)),
+        'package_ids': list(discount.selected_packages.values_list('id', flat=True)),
+        'valid_from': discount.valid_from.strftime('%Y-%m-%d'),
+        'valid_till': discount.valid_till.strftime('%Y-%m-%d'),
+        'valid_days': discount.get_valid_days_list(),
+        'is_active': discount.is_active,
     })
  
 
@@ -6843,56 +5926,6 @@ def vendor_sales_report(request):
         'vendor/vendor_sales_report.html',
         context
     )
-# @vendor_login_required
-# def vendor_sales_report(request):
-#     vendor = request.vendor
-#     date_range = request.GET.get('range', 'last_30')
-#     from_date = request.GET.get('from_date')
-#     to_date = request.GET.get('to_date')
-#     order_status = request.GET.get('order_status')
-#     order_items = OrderItem_db.objects.filter(vendor=vendor)
-#     today = timezone.now().date()
-#     if date_range == 'last_7':
-#         order_items = order_items.filter(order__created_at__date__gte=today - timedelta(days=7))
-#     elif date_range == 'this_month':
-#         order_items = order_items.filter(order__created_at__month=today.month, order__created_at__year=today.year)
-#     elif date_range == 'this_year':
-#         order_items = order_items.filter(order__created_at__year=today.year)
-#     elif date_range == 'custom' and from_date and to_date:
-#         order_items = order_items.filter(order__created_at__date__range=[from_date, to_date])
-#     else:
-#         order_items = order_items.filter(order__created_at__date__gte=today - timedelta(days=30))
-#     if order_status:
-#         order_items = order_items.filter(order__order_status=order_status)
-#     metrics = order_items.aggregate(
-#         revenue=Sum('line_total'),
-#         orders_count=Count('order', distinct=True),
-#         units_sold=Sum('quantity'),
-#         avg_val=Avg('line_total'))
-#     total_revenue = metrics['revenue'] or 0
-#     platform_fee = float(total_revenue) * 0.10
-#     net_earnings = float(total_revenue) - platform_fee
-#     chart_qs = (
-#         OrderItem_db.objects.filter(vendor=vendor, order__created_at__year=today.year)
-#         .annotate(month=TruncMonth('order__created_at')) 
-#         .values('month')
-#         .annotate(m_revenue=Sum('line_total'))
-#         .order_by('month'))
-#     monthly_revenue = [0] * 12
-#     for entry in chart_qs:
-#         if entry['month']:
-#             monthly_revenue[entry['month'].month - 1] = float(entry['m_revenue'])
-#     context = {
-#         'total_revenue': total_revenue,
-#         'total_orders': metrics['orders_count'] or 0,
-#         'items_sold': metrics['units_sold'] or 0,
-#         'avg_order_value': metrics['avg_val'] or 0,
-#         'net_earnings': net_earnings,
-#         'chart_revenue_json': json.dumps(monthly_revenue),
-#         'recent_items': order_items.select_related('order', 'product').order_by('-order__created_at')[:15],
-#     }
-#     return render(request, 'vendor/vendor_sales_report.html', context)
-
 
 # --------------------product report------------------------
 
@@ -7376,41 +6409,6 @@ def vendor_service_report(request):
         'vendor/vendor_service_report.html',
         context
     )
-
-# @vendor_login_required
-# def vendor_service_report(request):
-#     vendor = request.vendor
-#     status_filter = request.GET.get('status', '')
-#     category_filter = request.GET.get('category', '')
-#     search_query = request.GET.get('search', '')
-#     services = Service_db.objects.filter(vendor=vendor)
-#     if search_query:
-#         services = services.filter(name__icontains=search_query)
-#     if status_filter:
-#         services = services.filter(status=status_filter)
-#     if category_filter:
-#         services = services.filter(service_category_id=category_filter)
-#     total_count = services.count()
-#     active_count = services.filter(status='active').count()
-#     home_count = services.filter(is_home_service=True).count()
-#     active_ratio = 0
-#     if total_count > 0:
-#         active_ratio = round((active_count / total_count) * 100, 1)
-#     recent_services = services.select_related('service_category').order_by('-created_at')[:10]
-#     context = {
-#         'page_title': 'Service Report',
-#         'active_count': active_count,
-#         'active_ratio': active_ratio,
-#         'total_count': total_count,
-#         'home_count': home_count,
-#         'recent_services': recent_services,
-#         'categories': ServiceCategory_db.objects.filter(is_active=True),
-#         'status_filter': status_filter,
-#         'category_filter': category_filter,
-#         'search_query': search_query,
-#     }
-#     return render(request, 'vendor/vendor_service_report.html', context)
-
 
 
 def get_status_badge(status):
@@ -8018,44 +7016,51 @@ def vendor_banner_add(request):
                 if priority not in ['high', 'medium', 'low']:
                     raise ValueError("Please select a priority level.")
 
-            # 5. Product / Service selection
+            # 5. Product / Service / Package selection
             selected_products = []
-            selected_service = None
+            selected_services = []
+            selected_packages = []
 
             if selection_type == 'products':
-
                 product_ids = request.POST.getlist('products')
 
                 if not product_ids:
                     raise ValueError("Please select at least one product.")
 
-                selected_products = list(
-                    products.filter(id__in=product_ids)
-                )
+                selected_products = list(products.filter(id__in=product_ids))
 
                 if len(selected_products) != len(set(product_ids)):
                     raise ValueError("Invalid product selection.")
 
             elif selection_type == 'services':
+                service_ids = request.POST.getlist('services')
 
-                service_id = request.POST.get('services')
+                if not service_ids:
+                    raise ValueError("Please select at least one service.")
 
-                if not service_id:
-                    raise ValueError("Please select one service.")
+                selected_services = list(services.filter(id__in=service_ids))
 
-                selected_service = services.filter(
-                    id=service_id
-                ).first()
-
-                if not selected_service:
+                if len(selected_services) != len(set(service_ids)):
                     raise ValueError("Invalid service selection.")
+
+                package_ids = request.POST.getlist('selected_packages')
+
+                if not package_ids:
+                    raise ValueError("Please select at least one service package.")
+
+                selected_packages = list(
+                    ServicePackage.objects.filter(
+                        id__in=package_ids,
+                        service__in=selected_services,
+                        service__vendor=vendor
+                    )
+                )
+
+                if len(selected_packages) != len(set(package_ids)):
+                    raise ValueError("Invalid package selection.")
 
             else:
                 raise ValueError("Please select Products or Services.")
-
-            if end_date < today:
-                messages.error(request, "Expiry date cannot be in the past.")
-                return redirect('vendor_banner_add')
             # 6. Create banner
             banner = Banner_db(
                 vendor=vendor,
@@ -8077,20 +7082,12 @@ def vendor_banner_add(request):
             banner.full_clean()
             banner.save()
 
-            # 7. Save selected products / service
+            # 7. Save selected products / services / packages
             if selection_type == 'products':
                 banner.products.set(selected_products)
-
             else:
-                banner.services.add(selected_service)
-
-            messages.success(
-                request,
-                "Banner request submitted successfully. Waiting for admin approval.",
-                extra_tags="banner"
-            )
-
-            return redirect('vendor_banner_list')
+                banner.services.set(selected_services)
+                banner.selected_packages.set(selected_packages)
 
         except (ValueError, InvalidOperation, ValidationError) as e:
 
@@ -8220,29 +7217,18 @@ def vendor_banner_list(request):
 
 @vendor_login_required
 def vendor_banner_detail(request, banner_id):
-
-    vendor = request.vendor
-
     banner = get_object_or_404(
         Banner_db.objects.prefetch_related(
-            'products',
-            'services'
+            'products', 'services', 'selected_packages'
         ),
         id=banner_id,
-        vendor=vendor
+        vendor=request.vendor
     )
 
-    today = timezone.localdate()
-
-    return render(
-        request,
-        'vendor/vendor_banner_detail.html',
-        {
-            'banner': banner,
-            'today': today,
-        }
-    )
-
+    return render(request, 'vendor/vendor_banner_detail.html', {
+        'banner': banner,
+        'today': timezone.localdate(),
+    })
 @vendor_login_required
 @require_POST
 def vendor_banner_delete(request, banner_id):

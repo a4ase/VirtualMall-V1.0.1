@@ -1944,7 +1944,8 @@ def save_my_address(request):
     })
 
 def shop(request):
-
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
     selected_category = request.GET.get('category')
     selected_subcategory = request.GET.get('subcategory')
     selected_brand = request.GET.get('brand')
@@ -1987,21 +1988,39 @@ def shop(request):
     # DISCOUNT FILTER
     if selected_discount == 'discounted':
 
-        today = timezone.localdate()
-        today_name = today.strftime('%A')
-
         valid_discounts = Discount.objects.filter(
             is_active=True,
             valid_from__lte=today,
             valid_till__gte=today
-        ).filter(
-            Q(valid_days='') |
-            Q(valid_days__icontains=today_name)
         )
 
+        valid_banners = Banner_db.objects.filter(
+            status='approved',
+            payment_status__in=['paid', 'not_required'],
+            start_date__lte=today,
+            end_date__gte=today
+        )
+
+        discounted_product_ids = set()
+
+        for discount in valid_discounts:
+            days = discount.get_valid_days_list()
+
+            if days and today_name.lower() not in [d.lower() for d in days]:
+                continue
+
+            discounted_product_ids.update(
+                discount.products.values_list('id', flat=True)
+            )
+
+        for banner in valid_banners:
+            discounted_product_ids.update(
+                banner.products.values_list('id', flat=True)
+            )
+
         products = products.filter(
-            standalone_discounts__in=valid_discounts
-        ).distinct()
+            id__in=discounted_product_ids
+        )
 
     products = products.select_related(
         'category',
@@ -2009,6 +2028,10 @@ def shop(request):
         'vendor',
         'unit'
     ).order_by('-created_at')
+
+    products = attach_latest_offers(
+        products, 'product', today, today_name
+    )
 
     # PRODUCT CATEGORIES
     product_categories = Category_db.objects.filter(
@@ -2105,37 +2128,35 @@ def product_quick_view(request, product_id):
     return JsonResponse(data)
 
 def global_search(request):
-
     search_query = request.GET.get('q', '').strip()
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
 
     products = Product.objects.none()
     services = Service_db.objects.none()
     categories = Category_db.objects.none()
 
     if search_query:
-
-        # PRODUCT SEARCH
         products = Product.objects.filter(
-            status='active',
-            product_type='physical',
-            stock__gt=0
+            status='active', product_type='physical', stock__gt=0
         ).filter(
             Q(name__icontains=search_query) |
             Q(brand__icontains=search_query) |
             Q(category__name__icontains=search_query) |
             Q(subcategory__name__icontains=search_query)
-        ).distinct()
+        ).select_related('category', 'subcategory', 'vendor', 'unit').distinct()
 
-        # CATEGORY SEARCH
-        categories = Category_db.objects.filter(
-            is_active=True,
-            name__icontains=search_query
-        )
-
-        # SERVICE SEARCH
         services = Service_db.objects.filter(
-            Q(name__icontains=search_query)
+            status='active',
+            name__icontains=search_query
+        ).select_related('service_category', 'vendor')
+
+        categories = Category_db.objects.filter(
+            is_active=True, name__icontains=search_query
         )
+
+        products = attach_latest_offers(products, 'product', today, today_name)
+        services = attach_latest_offers(services, 'service', today, today_name)
 
     return render(request, 'search_results.html', {
         'search_query': search_query,
@@ -2163,7 +2184,8 @@ def categories_page(request):
     return render(request, 'categories.html', context)
 
 def services_page(request):
-
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
     services = Service_db.objects.filter(
         status='active'
     ).select_related(
@@ -2219,7 +2241,12 @@ def services_page(request):
 
     elif service_type == 'online':
         services = services.filter(is_home_service=False)
-
+    services = attach_latest_offers(
+        services,
+        'service',
+        today,
+        today_name
+    )
     # SERVICE COMPARISON
     compare_services = []
 
@@ -2298,6 +2325,13 @@ def product_detail(request, slug):
     # Available Offers
     today = timezone.localdate()
     today_name = today.strftime('%A')
+    product = attach_latest_offers([product], 'product', today, today_name)[0]
+    related_products = attach_latest_offers(
+        related_products,
+        'product',
+        today,
+        today_name
+    )
 
     available_discounts = product.standalone_discounts.filter(
         is_active=True,
@@ -2306,7 +2340,7 @@ def product_detail(request, slug):
     ).filter(
         Q(valid_days='') |
         Q(valid_days__icontains=today_name)
-    )
+)
 
     # Published Reviews
     published_reviews = product.reviews.filter(
@@ -2450,96 +2484,115 @@ def add_to_compare(request, product_id):
 
     return redirect('shop')
 
-def service_detail(request, slug):
 
+def service_detail(request, slug):
     service = get_object_or_404(
         Service_db.objects.select_related('service_category', 'vendor').prefetch_related(
             'images', 'service_locations',
             Prefetch('packages', queryset=ServicePackage.objects.prefetch_related('points'))
-        ),
-        slug=slug, status='active'
+        ), slug=slug, status='active'
     )
-
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
     related_services = Service_db.objects.filter(
         service_category=service.service_category, status='active'
-    ).exclude(pk=service.pk).select_related(
-        'service_category', 'vendor'
-    ).prefetch_related('images').order_by('-created_at')[:12] if service.service_category else Service_db.objects.none()
-
+    ).exclude(pk=service.pk).select_related('service_category', 'vendor').prefetch_related(
+        'images'
+    ).order_by('-created_at')[:12] if service.service_category else Service_db.objects.none()
+    related_services = attach_latest_offers(related_services, 'service', today, today_name)
     customer_id = request.session.get('customer_id')
-    saved_addresses = CustomerAddress_db.objects.filter(
-        customer_id=customer_id
-    ).order_by('-id') if customer_id else []
-
+    saved_addresses = CustomerAddress_db.objects.filter(customer_id=customer_id).order_by('-id') if customer_id else []
     is_online_service = service.service_mode == 'online'
     offers_home_service = not is_online_service and service.location_type in ['customer_home', 'both']
     offers_provider_location = not is_online_service and service.location_type in ['vendor_shop', 'both']
-
-    today = timezone.localdate()
-    offer_source = request.GET.get('offer_source', '').strip()
-    offer_id = request.GET.get('offer_id', '').strip()
-
-    service_discount = None
-    service_banner = None
+    offer_source, offer_id = request.GET.get('offer_source', '').strip(), request.GET.get('offer_id', '').strip()
+    service_discount, service_banner = None, None
 
     if offer_source == 'banner' and offer_id.isdigit():
-        service_banner = Banner_db.objects.filter(
-            id=offer_id, services=service, status='approved',
+        service_banner = Banner_db.objects.prefetch_related(
+            'selected_packages'
+        ).filter(
+            id=offer_id, services=service,
+            selected_packages__service=service,
+            status='approved',
             payment_status__in=['paid', 'not_required'],
             start_date__lte=today, end_date__gte=today
-        ).first()
-
+        ).distinct().first()
     elif offer_source == 'discount' and offer_id.isdigit():
         service_discount = Discount.objects.filter(
-            id=offer_id, services=service, is_active=True,
-            valid_from__lte=today, valid_till__gte=today
+            id=offer_id, services=service, selected_packages__service=service,
+            is_active=True, valid_from__lte=today, valid_till__gte=today
         ).distinct().first()
-
     elif not offer_source and not offer_id:
         service_discount = Discount.objects.filter(
-            services=service, is_active=True,
-            valid_from__lte=today, valid_till__gte=today
+            services=service, selected_packages__service=service,
+            is_active=True, valid_from__lte=today, valid_till__gte=today
         ).distinct().order_by('-created_at').first()
 
-    if service_discount:
-        valid_days = service_discount.get_valid_days_list()
-        if valid_days and today.strftime('%A').lower() not in [d.lower() for d in valid_days]:
-            service_discount = None
+    service_discounts = Discount.objects.filter(
+        services=service, selected_packages__service=service,
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).distinct().order_by('-created_at')
+
+    if offer_source == 'discount' and service_discount:
+        service_discounts = service_discounts.filter(id=service_discount.id)
+
+    valid_discounts = []
+    for discount in service_discounts:
+        valid_days = discount.get_valid_days_list()
+        if not valid_days or today_name.lower() in [d.lower() for d in valid_days]:
+            valid_discounts.append(discount)
+
+    if service_discount and service_discount not in valid_discounts:
+        service_discount = None
+
+    selected_banner_package_ids = set(
+        service_banner.selected_packages.values_list('id', flat=True)
+    ) if service_banner else set()
 
     for package in service.packages.all():
         package.discount_amount = Decimal('0.00')
-        package.final_price = package.amount
+        package.discount_type = ''
+        package.discount_value = Decimal('0.00')
+        package.offer_source = ''
+        package.offer_id = ''
 
-        if service_banner:
+        if service_banner and package.id in selected_banner_package_ids:
             amount = service_banner.offer_amount
             discount = package.amount * amount / Decimal('100') if service_banner.offer_type == 'percentage' else amount
             package.discount_amount = min(discount, package.amount)
+            package.discount_type = service_banner.offer_type
+            package.discount_value = service_banner.offer_amount
+            package.offer_source = 'banner'
+            package.offer_id = service_banner.id
 
-        elif service_discount:
-            package.discount_amount = service_discount.calculate_discount(package.amount)['discount_amount']
+        elif not service_banner and offer_source != 'banner':
+            package_discount = next(
+                (d for d in valid_discounts if d.selected_packages.filter(id=package.id).exists()),
+                None
+            )
+            if package_discount:
+                package.discount_amount = package_discount.calculate_discount(package.amount)['discount_amount']
+                package.discount_type = package_discount.discount_type
+                package.discount_value = package_discount.value
+                package.offer_source = 'discount'
+                package.offer_id = package_discount.id
 
         package.final_price = package.amount - package.discount_amount
 
     context = {
-        'service': service,
-        'service_images': service.images.all(),
-        'service_packages': service.packages.all(),
-        'related_services': related_services,
-        'is_customer_logged_in': bool(customer_id),
-        'saved_addresses': saved_addresses,
-        'service_discount': service_discount,
-        'service_banner': service_banner,
+        'service': service, 'service_images': service.images.all(),
+        'service_packages': service.packages.all(), 'related_services': related_services,
+        'is_customer_logged_in': bool(customer_id), 'saved_addresses': saved_addresses,
+        'service_discount': service_discount, 'service_banner': service_banner,
         'offer_source': offer_source if service_banner or service_discount else '',
         'offer_id': offer_id if service_banner or service_discount else '',
         'service_locations': service.service_locations.all(),
-        'is_online_service': is_online_service,
-        'offers_home_service': offers_home_service,
+        'is_online_service': is_online_service, 'offers_home_service': offers_home_service,
         'offers_provider_location': offers_provider_location,
         'offers_both_locations': offers_home_service and offers_provider_location,
     }
-
     return render(request, 'service_details.html', context)
-
 
 @require_POST
 def create_service_booking(request, slug):
@@ -2721,19 +2774,19 @@ def create_service_booking(request, slug):
     # ORIGINAL PACKAGE AMOUNT
     booking_amount = package_price
 
-    # 7. APPLY SELECTED SERVICE OFFER
+
+    # 7. APPLY PACKAGE-SPECIFIC SERVICE OFFER
     from decimal import Decimal
 
     discount_amount = Decimal('0.00')
     selected_discount = None
     selected_banner = None
     booking_today = timezone.localdate()
-
     offer_source = request.POST.get('offer_source', '').strip()
     offer_id = request.POST.get('offer_id', '').strip()
+    booking_day = booking_today.strftime('%A').lower()
 
     if offer_source or offer_id:
-
         if not offer_id.isdigit() or offer_source not in ['banner', 'discount']:
             return JsonResponse({
                 'success': False,
@@ -2744,79 +2797,67 @@ def create_service_booking(request, slug):
             selected_banner = Banner_db.objects.filter(
                 id=offer_id,
                 services=service,
+                selected_packages=selected_package,
                 status='approved',
                 payment_status__in=['paid', 'not_required'],
                 start_date__lte=booking_today,
                 end_date__gte=booking_today
-            ).first()
+            ).distinct().first()
 
             if not selected_banner:
                 return JsonResponse({
                     'success': False,
-                    'message': 'Selected banner offer is no longer available.'
+                    'message': 'This banner offer is not applicable to the selected package or is no longer available.'
                 }, status=400)
 
             amount = selected_banner.offer_amount
-
             discount_amount = (
                 package_price * amount / Decimal('100')
-                if selected_banner.offer_type == 'percentage'
-                else amount
+                if selected_banner.offer_type == 'percentage' else amount
             )
-
             discount_amount = min(discount_amount, package_price)
 
-        elif offer_source == 'discount':
+        else:
             selected_discount = Discount.objects.filter(
-                id=offer_id,
-                services=service,
-                is_active=True,
-                valid_from__lte=booking_today,
+                id=offer_id, services=service,
+                selected_packages=selected_package,
+                is_active=True, valid_from__lte=booking_today,
                 valid_till__gte=booking_today
             ).distinct().first()
 
             if not selected_discount:
                 return JsonResponse({
                     'success': False,
-                    'message': 'Selected discount is no longer available.'
+                    'message': 'This discount is not applicable to the selected package.'
                 }, status=400)
 
             valid_days = selected_discount.get_valid_days_list()
-            booking_day = booking_today.strftime('%A').lower()
-
             if valid_days and booking_day not in [day.lower() for day in valid_days]:
                 return JsonResponse({
                     'success': False,
                     'message': 'Selected discount is not valid today.'
                 }, status=400)
 
-            result = selected_discount.calculate_discount(package_price)
-            discount_amount = result['discount_amount']
+            discount_amount = selected_discount.calculate_discount(package_price)['discount_amount']
 
     else:
-        # NORMAL SERVICE DETAIL PAGE
         applicable_discounts = Discount.objects.filter(
-            services=service,
-            is_active=True,
-            valid_from__lte=booking_today,
+            services=service, selected_packages=selected_package,
+            is_active=True, valid_from__lte=booking_today,
             valid_till__gte=booking_today
         ).distinct().order_by('-created_at')
 
-        booking_day = booking_today.strftime('%A').lower()
-
         for discount in applicable_discounts:
             valid_days = discount.get_valid_days_list()
-
             if not valid_days or booking_day in [day.lower() for day in valid_days]:
                 selected_discount = discount
                 break
 
         if selected_discount:
-            result = selected_discount.calculate_discount(package_price)
-            discount_amount = result['discount_amount']
+            discount_amount = selected_discount.calculate_discount(package_price)['discount_amount']
 
     booking_amount = package_price - discount_amount
-    
+
     # 8. VALIDATE SERVICE MODE & LOCATION
 
     selected_location = None
