@@ -4009,23 +4009,23 @@ def vendor_add_products_to_collection(request, pk):
         Collection_db, pk=pk, created_by='admin', vendor__isnull=True
     )
     product_ids = request.POST.getlist('product_ids')
-    if product_ids:
-        vendor_products = Product.objects.filter(
-            id__in=product_ids, vendor=vendor, status='active'
-        )
-        existing_ids = collection.products.values_list('id', flat=True)
-        new_product_ids = [
-            p.id for p in vendor_products if p.id not in existing_ids
-        ]
-        if new_product_ids:
-            collection.products.add(*new_product_ids)
-            messages.success(
-                request, f"{len(new_product_ids)} product(s) added to collection."
-            )
-        else:
-            messages.info(request, "No new valid products selected.")
-    else:
+
+    if not product_ids:
         messages.warning(request, "No products selected.")
+        return redirect('vendor_view_collection', pk=pk)
+
+    vendor_products = Product.objects.filter(
+        id__in=product_ids, vendor=vendor, status='active'
+    )
+    existing_ids = set(collection.products.values_list('id', flat=True))
+    new_ids = [p.id for p in vendor_products if p.id not in existing_ids]
+
+    if new_ids:
+        collection.products.add(*new_ids)
+        messages.success(request, f"{len(new_ids)} product(s) added to collection.")
+    else:
+        messages.info(request, "No new valid products selected.")
+
     return redirect('vendor_view_collection', pk=pk)
 @vendor_login_required
 def vendor_collection_search_products(request):
@@ -4050,7 +4050,6 @@ def vendor_collection_search_products(request):
     )
 
     if q:
-        numeric_part = re.sub(r'^[a-zA-Z]+0*', '', q)
         filters = (
             Q(name__icontains=q) |
             Q(brand__icontains=q) |
@@ -4059,6 +4058,7 @@ def vendor_collection_search_products(request):
             Q(sku__icontains=q) |
             Q(product_id__icontains=q)
         )
+        numeric_part = re.sub(r'^[a-zA-Z]+0*', '', q)
         if numeric_part.isdigit():
             filters |= Q(id=int(numeric_part))
         products = products.filter(filters)
@@ -4069,15 +4069,19 @@ def vendor_collection_search_products(request):
 
     results = []
     for p in products:
-        first_image = p.images.first()
+        first_image = next(
+            (img for img in p.images.all() if img.image), None
+        )
+
         results.append({
             'id': p.id,
             'name': p.name,
             'brand': p.brand or '',
             'price': str(p.price),
             'stock': p.stock,
-            'sku': p.product_id or f"PRD{str(p.id).zfill(4)}",
-            'image': first_image.image.url if first_image else '',
+            'sku': p.sku or p.product_id or f"PRD{p.id:04d}",
+            'image': request.build_absolute_uri(first_image.image.url)
+                     if first_image else '',
         })
 
     return JsonResponse({'results': results})

@@ -10048,7 +10048,8 @@ def service_booking_detail(request, pk):
     # ----------------------------------
 
     progress_updates = booking.progress_updates.all().order_by(
-        '-created_at'
+        'created_at',
+        'id'
     )
 
     context = {

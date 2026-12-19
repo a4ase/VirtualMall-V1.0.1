@@ -85,7 +85,8 @@ urlpatterns = [
     path('refunded-service-bookings/',     views.vendor_refunded_bookings,        name='vendor_refunded_bookings'),
 
     # ── Collections ─────────────────────────────────────────
-    path('collections/',                   views.vendor_collections,             name='vendor_collections'),    path('collections/search-products/',   views.vendor_collection_search_products, name='vendor_collection_search_products'),
+    path('collections/',                   views.vendor_collections,             name='vendor_collections'),    
+    path('collections/search-products/',   views.vendor_collection_search_products, name='vendor_collection_search_products'),
     path('collections/<int:pk>/',          views.vendor_view_collection,         name='vendor_view_collection'),
     path('collections/<int:pk>/add-products/', views.vendor_add_products_to_collection, name='vendor_add_products_to_collection'),
     path('collections/<int:pk>/remove-product/', views.vendor_remove_collection_product, name='vendor_remove_collection_product'),
@@ -122,7 +123,6 @@ urlpatterns = [
     # ── Search ──────────────────────────────────────────────
     path('search/',                        views.vendor_global_search,           name='vendor_global_search'),
 
-
     # ----banner----------
     path('banner/',                        views.vendor_banner,                  name='vendor_banner'),
     path('banner/add/',                    views.vendor_banner_add,              name='vendor_banner_add'),
@@ -131,7 +131,6 @@ urlpatterns = [
     path('banner/<int:banner_id>/delete/',views.vendor_banner_delete,     name='vendor_banner_delete'),
     path('banner/<int:banner_id>/resubmit/',views.vendor_banner_resubmit,name='vendor_banner_resubmit'),
     path('banner/<int:banner_id>/edit/',views.vendor_banner_edit,name='vendor_banner_edit'),
-
 
     # --------wallet ------
     path('wallet/',views.vendor_wallet, name='vendor_wallet')

@@ -33,11 +33,13 @@
             <iconify-icon icon="solar:arrow-left-broken" class="align-text-top fs-16 me-1"></iconify-icon>
             Back
           </a>
-          <a href="javascript:void(0);" class="btn btn-sm btn-primary" 
-             data-bs-toggle="modal" data-bs-target="#add-products-modal">
-            <iconify-icon icon="solar:add-circle-broken" class="align-text-top fs-16 me-1"></iconify-icon>
-            Add Products
-          </a>
+<a href="javascript:void(0);" class="btn btn-sm btn-primary"
+   data-bs-toggle="modal"
+   data-bs-target="#add-products-modal"
+   data-collection-id="{{ collection.id }}">
+    <iconify-icon icon="solar:add-circle-broken" class="align-text-top fs-16 me-1"></iconify-icon>
+    Add Products
+</a>
         </div>
       </div>
 
@@ -243,35 +245,19 @@
         </div>
     </div>
 </div>
-
-<!-- Hidden form for adding products -->
-<form method="POST"
-      action="{% url 'vendor_add_products_to_collection' collection.id %}"
-      id="add-products-form">
+<form method="POST" action="{% url 'vendor_add_products_to_collection' collection.id %}" id="add-products-form">
     {% csrf_token %}
     <div id="selected-products-inputs"></div>
 </form>
 
 
 <script>
-// // Remove product confirmation
-// document.querySelectorAll('.remove-btn').forEach(btn => {
-//     btn.addEventListener('click', function() {
-//         const form = btn.closest('form');
-//         const productName = btn.closest('tr').querySelector('td:nth-child(2) span').textContent.trim();
-        
-//         if (confirm(`Remove "${productName}" from this collection?`)) {
-//             form.submit();
-//         }
-//     });
-// });
-
+// Remove product confirmation
 let removeForm = null;
 
 document.querySelectorAll('.remove-btn').forEach(btn => {
-    btn.addEventListener('click', function (e) {
+    btn.addEventListener('click', function(e) {
         e.preventDefault();
-
         removeForm = btn.closest('form');
 
         const productName = btn.closest('tr')
@@ -279,41 +265,38 @@ document.querySelectorAll('.remove-btn').forEach(btn => {
             .textContent.trim();
 
         document.getElementById('removeProductName').textContent = productName;
-
-        const modal = new bootstrap.Modal(
-            document.getElementById('removeProductModal')
-        );
-
-        modal.show();
+        new bootstrap.Modal(document.getElementById('removeProductModal')).show();
     });
 });
 
-document.getElementById('confirmRemoveBtn').addEventListener('click', function () {
-    if (removeForm) {
-        removeForm.submit();
-    }
+document.getElementById('confirmRemoveBtn').addEventListener('click', function() {
+    if (removeForm) removeForm.submit();
 });
 
-// Search functionality for table
-document.getElementById('search-input').addEventListener('input', function() {
-    const searchTerm = this.value.toLowerCase();
-    const rows = document.querySelectorAll('tbody tr');
-    
-    rows.forEach(row => {
-        const text = row.textContent.toLowerCase();
-        row.style.display = text.includes(searchTerm) ? '' : 'none';
+// Table search
+const tableSearch = document.getElementById('search-input');
+if (tableSearch) {
+    tableSearch.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        document.querySelectorAll('tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(searchTerm) ? '' : 'none';
+        });
     });
-});
+}
 
 // Product search and selection
 (function() {
-    const searchInput   = document.getElementById('product-search-input');
-    const resultsBox    = document.getElementById('search-results');
+    const searchInput = document.getElementById('product-search-input');
+    const resultsBox = document.getElementById('search-results');
     const selectedCount = document.getElementById('selected-count');
-    const addBtn        = document.getElementById('add-selected-btn');
-    const hiddenInputs  = document.getElementById('selected-products-inputs');
-    const addForm       = document.getElementById('add-products-form');
-    const collectionId  = '{{ collection.id }}';
+    const addBtn = document.getElementById('add-selected-btn');
+    const hiddenInputs = document.getElementById('selected-products-inputs');
+    const addForm = document.getElementById('add-products-form');
+    const modal = document.getElementById('add-products-modal');
+    const collectionId = '{{ collection.id }}';
+    const searchUrl = "{% url 'vendor_collection_search_products' %}";
+
+    if (!searchInput || !resultsBox || !addBtn || !addForm) return;
 
     const PLACEHOLDER_HTML = `
         <div class="text-center text-muted py-5">
@@ -323,13 +306,13 @@ document.getElementById('search-input').addEventListener('input', function() {
 
     const LOADING_HTML = `
         <div class="text-center text-muted py-4">
-            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-            Searching…
+            <div class="spinner-border spinner-border-sm me-2"></div>
+            Searching...
         </div>`;
 
     const EMPTY_HTML = `
         <div class="text-center text-muted py-4">
-            <iconify-icon icon="solar:inbox-broken" class="fs-32" style="opacity:.3;"></iconify-icon>
+            <iconify-icon icon="solar:inbox-broken" class="fs-32"></iconify-icon>
             <p class="mt-2 mb-0">No products found.</p>
         </div>`;
 
@@ -338,9 +321,10 @@ document.getElementById('search-input').addEventListener('input', function() {
             Search failed. Please try again.
         </div>`;
 
-    let selectedIds  = new Set();
-    let searchTimer  = null;
+    let selectedIds = new Set();
+    let searchTimer = null;
     let cachedResults = null;
+    let requestNumber = 0;
 
     function updateCounter() {
         selectedCount.textContent = selectedIds.size + ' selected';
@@ -349,58 +333,40 @@ document.getElementById('search-input').addEventListener('input', function() {
 
     function buildCard(p) {
         const sel = selectedIds.has(String(p.id));
-        const imgHtml = p.image
-            ? `<img src="${p.image}" class="avatar-md object-fit-cover rounded">`
-            : `<div class="avatar-md bg-light rounded d-flex align-items-center justify-content-center">
-                    <iconify-icon icon="solar:gallery-broken" class="fs-22 text-muted"></iconify-icon>
-               </div>`;
-        
-        const stockBadge = p.stock > 10 
+
+const imgHtml = p.image
+    ? `<img src="${p.image}" alt="${p.name}"
+         style="width:65px;height:65px;min-width:65px;object-fit:cover;border-radius:8px;"
+         onerror="console.error('Product image failed:', this.src);">`
+    : `<div class="bg-light rounded d-flex align-items-center justify-content-center"
+         style="width:65px;height:65px;min-width:65px;">
+         <iconify-icon icon="solar:gallery-broken" class="fs-22 text-muted"></iconify-icon>
+       </div>`;
+
+        const stockBadge = p.stock > 10
             ? `<span class="badge bg-success-subtle text-success fs-11 p-1">In Stock</span>`
-            : p.stock > 0 
+            : p.stock > 0
             ? `<span class="badge bg-warning-subtle text-warning fs-11 p-1">Low Stock</span>`
             : `<span class="badge bg-danger-subtle text-danger fs-11 p-1">Out of Stock</span>`;
 
         return `
             <div class="d-flex align-items-center gap-3 p-3 rounded mb-2 border product-card
-                        ${sel ? 'border-primary bg-primary bg-opacity-10' : 'border-light'}"
-                 style="cursor:pointer;transition:all .15s;" data-id="${p.id}">
+                ${sel ? 'border-primary bg-primary bg-opacity-10' : 'border-light'}"
+                style="cursor:pointer;transition:all .15s;" data-id="${p.id}">
                 ${imgHtml}
                 <div class="flex-grow-1" style="min-width:0;">
                     <div class="fw-medium text-truncate mb-1">${p.name}</div>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <small class="text-muted">${p.brand ? p.brand + ' ·' : ''} ₹${p.price}</small>
+                        <small class="text-muted">${p.brand ? p.brand + ' · ' : ''}₹${p.price}</small>
                         ${p.sku ? `<code class="text-muted fs-11">${p.sku}</code>` : ''}
                         ${stockBadge}
                     </div>
                 </div>
                 <div class="form-check mb-0 ms-auto pe-1">
                     <input class="form-check-input" type="checkbox"
-                           ${sel ? 'checked' : ''} style="pointer-events:none;">
+                        ${sel ? 'checked' : ''} style="pointer-events:none;">
                 </div>
             </div>`;
-    }
-
-    function attachCardListeners() {
-        resultsBox.querySelectorAll('.product-card').forEach(card => {
-            card.addEventListener('click', function() {
-                const id = String(this.dataset.id);
-                const checkbox = this.querySelector('input[type=checkbox]');
-                
-                if (selectedIds.has(id)) {
-                    selectedIds.delete(id);
-                    this.classList.remove('border-primary', 'bg-primary', 'bg-opacity-10');
-                    this.classList.add('border-light');
-                    checkbox.checked = false;
-                } else {
-                    selectedIds.add(id);
-                    this.classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
-                    this.classList.remove('border-light');
-                    checkbox.checked = true;
-                }
-                updateCounter();
-            });
-        });
     }
 
     function renderResults(products) {
@@ -409,84 +375,117 @@ document.getElementById('search-input').addEventListener('input', function() {
             return;
         }
         resultsBox.innerHTML = products.map(buildCard).join('');
-        attachCardListeners();
     }
 
-    function prefetch() {
-        return fetch(`/vendor/collections/search-products/?q=&collection_id=${collectionId}`)
-            .then(r => r.ok ? r.json() : Promise.reject('bad response'))
-            .then(data => {
-                cachedResults = data.results;
-                return cachedResults;
-            })
-            .catch(err => {
-                console.error('Prefetch failed:', err);
-                cachedResults = [];
-                return [];
-            });
-    }
-
-    function doSearch(q) {
-        if (!q.trim()) {
-            if (cachedResults !== null) {
-                renderResults(cachedResults);
-            } else {
-                resultsBox.innerHTML = LOADING_HTML;
-                prefetch().then(results => renderResults(results));
-            }
-            return;
-        }
-        
+    async function fetchProducts(q = '') {
+        const currentRequest = ++requestNumber;
         resultsBox.innerHTML = LOADING_HTML;
-        fetch(`/vendor/collections/search-products/?q=${encodeURIComponent(q)}&collection_id=${collectionId}`)
-            .then(r => r.ok ? r.json() : Promise.reject())
-            .then(data => renderResults(data.results))
-            .catch(() => { resultsBox.innerHTML = ERROR_HTML; });
+
+        try {
+            const url = `${searchUrl}?q=${encodeURIComponent(q)}&collection_id=${collectionId}`;
+            const response = await fetch(url, {
+                headers: {'X-Requested-With': 'XMLHttpRequest'}
+            });
+
+            const contentType = response.headers.get('content-type') || '';
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            if (!contentType.includes('application/json')) {
+                const responseText = await response.text();
+                console.error('Expected JSON but received:', responseText.substring(0, 500));
+                throw new Error('Server returned HTML instead of JSON. Check login and URL.');
+            }
+
+            const data = await response.json();
+
+            if (currentRequest !== requestNumber) return;
+
+            if (!q.trim()) cachedResults = data.results || [];
+            renderResults(data.results || []);
+
+        } catch (error) {
+            console.error('Product search error:', error);
+            if (currentRequest === requestNumber) {
+                resultsBox.innerHTML = ERROR_HTML;
+            }
+        }
     }
 
-    prefetch();
+    resultsBox.addEventListener('click', function(e) {
+        const card = e.target.closest('.product-card');
+        if (!card) return;
+
+        const id = String(card.dataset.id);
+
+        if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+        } else {
+            selectedIds.add(id);
+        }
+
+        updateCounter();
+
+        card.classList.toggle('border-primary', selectedIds.has(id));
+        card.classList.toggle('bg-primary', selectedIds.has(id));
+        card.classList.toggle('bg-opacity-10', selectedIds.has(id));
+        card.classList.toggle('border-light', !selectedIds.has(id));
+
+        card.querySelector('input[type="checkbox"]').checked = selectedIds.has(id);
+    });
 
     searchInput.addEventListener('input', function() {
         clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => doSearch(this.value.trim()), 300);
+        searchTimer = setTimeout(() => fetchProducts(this.value.trim()), 300);
     });
 
     searchInput.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
+            e.preventDefault();
             clearTimeout(searchTimer);
-            doSearch(this.value.trim());
+            fetchProducts(this.value.trim());
         }
     });
 
     addBtn.addEventListener('click', function() {
-        if (selectedIds.size === 0) return;
-        
+        if (!selectedIds.size) return;
+
         hiddenInputs.innerHTML = '';
+
         selectedIds.forEach(id => {
-            const inp = document.createElement('input');
-            inp.type  = 'hidden';
-            inp.name  = 'product_ids';
-            inp.value = id;
-            hiddenInputs.appendChild(inp);
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'product_ids';
+            input.value = id;
+            hiddenInputs.appendChild(input);
         });
+
         addForm.submit();
     });
 
-    document.getElementById('add-products-modal').addEventListener('show.bs.modal', function() {
-        doSearch('');
+    modal.addEventListener('show.bs.modal', function() {
+        selectedIds.clear();
+        updateCounter();
+        searchInput.value = '';
+        cachedResults = null;
+        fetchProducts('');
     });
 
-    document.getElementById('add-products-modal').addEventListener('hidden.bs.modal', function() {
+    modal.addEventListener('hidden.bs.modal', function() {
+        requestNumber++;
         searchInput.value = '';
         clearTimeout(searchTimer);
         selectedIds.clear();
+        cachedResults = null;
         updateCounter();
         resultsBox.innerHTML = PLACEHOLDER_HTML;
-        cachedResults = null;
-        prefetch();
     });
 
+    updateCounter();
 })();
 </script>
+
 
 {% endblock %}

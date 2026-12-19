@@ -634,8 +634,62 @@
 
             <!-- LEFT: SERVICE INFORMATION -->
             <div class="col-xl-8 col-md-12">
+                <div class="border rounded-3 px-3 py-2 mt-3">
 
-                <div class="d-flex gap-3 flex-wrap flex-sm-nowrap">
+                    <div class="row g-0 text-center">
+
+                        <!-- FINAL PACKAGE PRICE -->
+                        {% if booking.package %}
+
+                        <div class="col-6 col-md py-2">
+                            <small class="text-muted d-block">
+                                <i class="ti ti-currency-rupee me-1"></i>
+                                Final Package Price
+                            </small>
+
+                            <strong>
+                                ₹{{ booking_package_final|floatformat:2 }}
+                            </strong>
+                        </div>
+
+                        {% endif %}
+
+                        <!-- APPLIED DISCOUNT -->
+                        {% if booking.discount_amount > 0 %}
+
+                        <div class="col-6 col-md py-2 border-start">
+
+                            <small class="text-muted d-block">
+                                <i class="ti ti-tag me-1"></i>
+                                Applied Discount
+                            </small>
+
+                            <strong class="text-success">
+                                - ₹{{ booking.discount_amount|floatformat:2 }}
+                            </strong>
+
+                        </div>
+
+                        {% endif %}
+
+                        <!-- TOTAL AMOUNT -->
+                        <div class="col-12 col-md py-2 border-start">
+
+                            <small class="text-muted d-block">
+                                <i class="ti ti-receipt me-1"></i>
+                                Total Amount
+                            </small>
+
+                            <strong class="text-primary">
+                                ₹{{ display_total_amount|floatformat:2 }}
+                            </strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+               <div class="d-flex gap-3 flex-wrap flex-sm-nowrap mt-3">
 
                     <!-- Service Image -->
                     {% if booking.service and booking.service.cover_image %}
@@ -693,14 +747,14 @@
                                 </strong>
                             </div>
 
-                            <div class="col-12">
+                            <!-- <div class="col-12">
                                 <small class="text-muted d-block">
                                     <i class="ti ti-map-pin me-1"></i> Service Location
                                 </small>
                                 <strong class="small">
                                     {{ booking.service_address|default:"Not specified" }}
                                 </strong>
-                            </div>
+                            </div> -->
 
                         </div>
 
@@ -709,61 +763,7 @@
                 </div>
 
                 <!-- PRICE DETAILS -->
-                <div class="border rounded-3 px-3 py-2 mt-3">
 
-                    <div class="row g-0 text-center">
-
-                        <!-- FINAL PACKAGE PRICE -->
-                        {% if booking.package %}
-
-                        <div class="col-6 col-md py-2">
-                            <small class="text-muted d-block">
-                                <i class="ti ti-currency-rupee me-1"></i>
-                                Final Package Price
-                            </small>
-
-                            <strong>
-                                ₹{{ booking_package_final|floatformat:2 }}
-                            </strong>
-                        </div>
-
-                        {% endif %}
-
-                        <!-- APPLIED DISCOUNT -->
-                        {% if booking.discount_amount > 0 %}
-
-                        <div class="col-6 col-md py-2 border-start">
-
-                            <small class="text-muted d-block">
-                                <i class="ti ti-tag me-1"></i>
-                                Applied Discount
-                            </small>
-
-                            <strong class="text-success">
-                                - ₹{{ booking.discount_amount|floatformat:2 }}
-                            </strong>
-
-                        </div>
-
-                        {% endif %}
-
-                        <!-- TOTAL AMOUNT -->
-                        <div class="col-12 col-md py-2 border-start">
-
-                            <small class="text-muted d-block">
-                                <i class="ti ti-receipt me-1"></i>
-                                Total Amount
-                            </small>
-
-                            <strong class="text-primary">
-                                ₹{{ display_total_amount|floatformat:2 }}
-                            </strong>
-
-                        </div>
-
-                    </div>
-
-                </div>
 
             </div>
 
@@ -1489,7 +1489,7 @@
                       id="progressUpdateForm">
 
                     {% csrf_token %}
-
+<input type="hidden" name="action" value="update_status">
                     <div class="modal-body">
 
                         <!-- CURRENT STATUS -->
