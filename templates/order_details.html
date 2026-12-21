@@ -673,7 +673,9 @@
                                     Support
                                 </button>
                             </li>
-
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="profile-tabt" data-bs-toggle="tab" data-bs-target="#profile-tab-panes" type="button" role="tab" aria-controls="profile-tab-panes" aria-selected="false">Write a Review</button>
+                            </li>
                         </ul>
 
 
@@ -751,7 +753,6 @@
                                                         {{ order.get_shipping_status_display }}
                                                     </td>
                                                 </tr>
-
                                             </tbody>
                                         </table>
                                     </div>
@@ -839,8 +840,6 @@
 
                                 </div>
                             </div>
-
-
                             <!-- REFUND DETAILS -->
                             <div class="tab-pane fade"
                                 id="refund-tab-pane"
@@ -910,8 +909,6 @@
 
                                 </div>
                             </div>
-
-
                             <!-- SUPPORT -->
                             <div class="tab-pane fade"
                                 id="support-tab-pane"
@@ -961,9 +958,95 @@
 
                                 </div>
                             </div>
+<div class="tab-pane fade" id="profile-tab-panes" role="tabpanel" aria-labelledby="profile-tabt" tabindex="0">
+    <div class="single-tab-content-shop-details">
+        <div class="product-details-review-product-style">
+            <div class="row g-4">
 
+                <!-- Left Side: Submit Review -->
+                <div class="col-lg-6">
+                    <div class="submit-review-area">
+                        <h5 class="title">Submit Your Review</h5>
+
+                        {% for item in reviewable_items %}
+                            <div class="product-review-item mb-3 {% if forloop.first %}active{% endif %}">
+                                <div class="review-product-heading" onclick="toggleReviewForm(this)">
+                                    <h6>{{ item.product_name }}</h6>
+                                    <i class="fa-solid fa-chevron-down review-arrow"></i>
+                                </div>
+
+                                <div class="review-product-content" style="display:{% if forloop.first %}block{% else %}none{% endif %};">
+                                    <form action="{% url 'submit_order_reviews' order.order_id %}" method="POST" class="single-product-review-form">
+                                        {% csrf_token %}
+
+                                        <div class="your-rating">
+                                            <span>Your Rating Of This Product :</span>
+                                            <div class="stars">
+                                                {% for i in "12345" %}
+                                                    <input type="radio" name="rating_{{ item.id }}" value="{{ forloop.counter }}" id="rating_{{ item.id }}_{{ forloop.counter }}">
+                                                    <label for="rating_{{ item.id }}_{{ forloop.counter }}">
+                                                        <i class="fa-solid fa-star"></i>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+
+                                        <div class="half-input-wrapper">
+                                            <div class="half-input">
+                                                <input type="text" name="title_{{ item.id }}" placeholder="Review Title">
+                                            </div>
+                                        </div>
+
+                                        <textarea name="body_{{ item.id }}" placeholder="Write Your Review"></textarea>
+
+                                        <button type="submit" class="rts-btn btn-primary">SUBMIT REVIEW</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p>No products available for review.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Right Side: Submitted Reviews -->
+                <div class="col-lg-6">
+                    <div class="submitted-reviews-area">
+                        <h5 class="title">Submitted Reviews</h5>
+
+                        {% for item in reviewed_items %}
+                            <div class="submitted-review-item mb-3">
+                                <h6>{{ item.product_name }}</h6>
+
+                                <div class="your-rating">
+                                    <span>Your Rating:</span>
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= item.review.rating %}
+                                            <i class="fa-solid fa-star" style="color:#ff9f00;"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+
+                                {% if item.review.title %}
+                                    <h6>{{ item.review.title }}</h6>
+                                {% endif %}
+
+                                <p>{{ item.review.body }}</p>
+                                <small>{{ item.review.get_status_display }}</small>
+                            </div>
+                        {% empty %}
+                            <p>No reviews submitted yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
                         </div>
-
                     </div><!-- BOTTOM SECTION TABS -->
 
                 </div> <!-- LEFT COLUMN CLOSE -->
@@ -1632,6 +1715,64 @@
 </div>
 
 {% endfor %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
+    // First product form default open
+    const firstItem = document.querySelector('.submit-review-area .product-review-item');
+    if (firstItem) {
+        firstItem.classList.add('active');
+        firstItem.querySelector('.review-product-content').style.display = 'block';
+    }
 
+    // Toggle Review Form
+    window.toggleReviewForm = function(heading) {
+        const item = heading.closest('.product-review-item');
+        const content = item.querySelector('.review-product-content');
+        const isOpen = content.style.display === 'block';
+
+        document.querySelectorAll('.submit-review-area .product-review-item').forEach(product => {
+            product.querySelector('.review-product-content').style.display = 'none';
+            product.classList.remove('active');
+        });
+
+        if (!isOpen) {
+            content.style.display = 'block';
+            item.classList.add('active');
+        }
+    };
+
+    // Star Rating
+    document.querySelectorAll('.product-review-item .stars').forEach(stars => {
+        const inputs = stars.querySelectorAll('input');
+        const icons = stars.querySelectorAll('label i');
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('change', function() {
+                icons.forEach((icon, i) => {
+                    icon.classList.toggle('active', i <= index);
+                });
+            });
+        });
+    });
+
+    // Form Validation
+    document.querySelectorAll('.single-product-review-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const rating = this.querySelector('input[type="radio"]:checked');
+            const body = this.querySelector('textarea[name^="body_"]');
+
+            if (!rating) {
+                e.preventDefault();
+                alert('Please select a star rating.');
+            } else if (!body.value.trim()) {
+                e.preventDefault();
+                alert('Please write your review.');
+                body.focus();
+            }
+        });
+    });
+
+});
+</script>
 {% endblock %}

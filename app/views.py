@@ -21,6 +21,8 @@ from django.core.exceptions import ValidationError
 from django.utils.dateparse import parse_date, parse_time
 from datetime import datetime, timedelta
 from itertools import groupby
+from .notification_utils import create_notification
+from django.contrib.auth.models import User
 
 
 def customer_login_required(view_func):
@@ -325,7 +327,6 @@ def index(request):
             status='approved',
             banner_type='priority',
             order_id=position,
-            payment_status__in=['paid', 'not_required'],
             start_date__lte=today,
             end_date__gte=today
         ).order_by(
@@ -345,6 +346,14 @@ def index(request):
     ).order_by('-created_at')
     # COMBINE PRIORITY + NORMAL
     home_banners = home_priority_banners + list(home_normal_banners)
+    # ACTIVE COLLECTIONS
+    collections = Collection_db.objects.filter(
+        created_by='admin',
+        vendor__isnull=True,
+        status='show'
+    ).filter(
+        Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
+    ).order_by('order_id')
     # ACTIVE DISCOUNTS
     # COMMON DISCOUNT FILTER
     valid_discounts = Discount.objects.filter(
@@ -388,6 +397,7 @@ def index(request):
         'top_banners':top_banners,
         'home_banners':home_banners,
         'discounts':discounts,
+        'collections' : collections,
     }
     return render(request, 'index.html', context)
 
@@ -1299,6 +1309,26 @@ def place_order(request):
 
                 order.calculate_order_type()
                 order.calculate_commission()
+                # =================================
+                # SEND ORDER NOTIFICATION
+                # =================================
+                if group['order_type'] == 'vendor':
+                    create_notification(
+                        group['vendor'],
+                        title='New Order Received',
+                        message=f'You received a new order #{order.order_number}.',
+                        category='order',
+                        target_url=reverse('vendor_order_detailss', kwargs={'order_id': str(order.order_id)}),
+                        recipient_field='recipient_vendor'
+                    )
+                else:
+                    admin_users = list(User.objects.filter(is_staff=True, is_active=True))
+                    create_notification(
+                        admin_users,
+                        title='New Admin Order',
+                        message=f'A new order #{order.order_number} has been placed for admin products.',
+                        category='order'
+                    )
 
                 created_orders.append({
                     'order_id': order.id,
@@ -1306,7 +1336,6 @@ def place_order(request):
                     'order_type': order.order_type,
                     'total_amount': str(order.total_amount),
                 })
-
             # =================================
             # CLEAR CART AFTER SUCCESS
             # =================================
@@ -2345,7 +2374,7 @@ def product_detail(request, slug):
     # Published Reviews
     published_reviews = product.reviews.filter(
         status='published'
-    )
+    ).select_related('customer').order_by('-created_at')
 
     review_stats = published_reviews.aggregate(
         average_rating=Avg('rating'),
@@ -3015,7 +3044,30 @@ def create_service_booking(request, slug):
 
     # 11. CALCULATE COMMISSION
     booking.calculate_commission()
-
+    # 12. SEND BOOKING NOTIFICATION
+    if service.vendor_id:
+        create_notification(
+            service.vendor,
+            title='New Service Booking',
+            message=f'A new booking #{booking.booking_id} has been made for {service.name}.',
+            category='booking',
+            target_url=reverse(
+                'vendor_booking_detail',
+                kwargs={'booking_id': booking.booking_id}
+            ),
+            recipient_field='recipient_vendor'
+        )
+    else:
+        admin_users = list(User.objects.filter(
+            is_staff=True,
+            is_active=True
+        ))
+        create_notification(
+            admin_users,
+            title='New Admin Service Booking',
+            message=f'A new booking #{booking.booking_id} has been made for admin service {service.name}.',
+            category='booking'
+        )
     return JsonResponse({
         'success': True,
         'message': 'Your service booking has been submitted successfully.',
@@ -3241,6 +3293,30 @@ def order_details(request, order_id):
     )
 
     order_items = order.items.all()
+
+    reviews = Review.objects.filter(
+        customer_id=customer_id,
+        product__isnull=False
+    )
+
+    review_map = {review.product_id: review for review in reviews}
+
+    for item in order_items:
+        item.review = review_map.get(item.product_id) if item.product_id else None
+        item.can_review = (
+            order.order_status == 'delivered'
+            and item.product_id is not None
+        )
+
+    reviewable_items = [
+        item for item in order_items
+        if item.product_id and not item.review and item.can_review
+    ]
+
+    reviewed_items = [
+        item for item in order_items
+        if item.product_id and item.review
+    ]
     total_items = sum(item.quantity for item in order_items)
     return_items = SalesReturnItem.objects.filter(
         order_item__in=order_items
@@ -3385,6 +3461,8 @@ def order_details(request, order_id):
     context = {
         'order': order,
         'order_items': order_items,
+        'reviewable_items': reviewable_items,
+        'reviewed_items': reviewed_items,
         'total_items': total_items,
         'status_steps': status_steps,
         'current_step': current_step,
@@ -3395,6 +3473,74 @@ def order_details(request, order_id):
     }
 
     return render(request, 'order_details.html', context)
+
+@customer_login_required
+@require_POST
+def submit_order_reviews(request, order_id):
+    customer_id = request.session.get('customer_id')
+    order = get_object_or_404(
+        Order_db, order_id=order_id,
+        customer_id=customer_id, order_status='delivered'
+    )
+
+    saved = 0
+    for item in order.items.filter(product__isnull=False):
+        rating = request.POST.get(f'rating_{item.id}')
+        title = request.POST.get(f'title_{item.id}', '').strip()
+        body = request.POST.get(f'body_{item.id}', '').strip()
+
+        if not rating or not body:
+            continue
+
+        try:
+            rating = int(rating)
+        except (ValueError, TypeError):
+            continue
+
+        if rating not in range(1, 6):
+            continue
+
+        review, created = Review.objects.get_or_create(
+            product=item.product,
+            customer_id=customer_id,
+            defaults={
+                'rating': rating,
+                'title': title,
+                'body': body,
+                'status': 'pending',
+            }
+        )
+
+        if created:
+            if item.product.vendor_id:
+                if item.product.vendor_id:
+                    create_notification(
+                        item.product.vendor,
+                        title='New Product Review',
+                        message=f'A new {rating}-star review has been submitted for {item.product.name}.',
+                        category='review',
+                        target_url=reverse('vendor_reviews'),
+                        recipient_field='recipient_vendor'
+                    )
+            else:
+                admin_users = list(User.objects.filter(
+                    is_staff=True,
+                    is_active=True
+                ))
+                create_notification(
+                    admin_users,
+                    title='New Product Review',
+                    message=f'A new {rating}-star review has been submitted for admin product {item.product.name}.',
+                    category='review'
+                )
+
+        saved += int(created)
+    if saved:
+        messages.success(request, f'{saved} product review(s) submitted successfully.')
+    else:
+        messages.warning(request, 'No new reviews submitted.')
+
+    return redirect('order_details', order_id=order.order_id)
 
 @customer_login_required
 @require_POST
@@ -3522,7 +3668,9 @@ def request_product_return(request, item_id):
     with transaction.atomic():
 
         order_item = get_object_or_404(
-            OrderItem_db.objects.select_for_update().select_related(
+            OrderItem_db.objects.select_for_update(
+                of=('self',)
+            ).select_related(
                 'order',
                 'product',
                 'vendor'
@@ -3613,9 +3761,7 @@ def request_product_return(request, item_id):
         request,
         "Your product return request has been submitted successfully."
     )
-
     return redirect('order_details', order_id=order.order_id)
-
 
 def all_offers(request):
 
@@ -3744,4 +3890,29 @@ def banner_discount_items(request, banner_id):
     return render(request, 'discount_items.html', {
         'banner': banner, 'items': items, 'is_banner_details': True,
         'product_count': products.count(), 'service_count': services.count(),
+    })
+
+def collection_items(request, collection_id):
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
+    collection = get_object_or_404(
+        Collection_db.objects.filter(
+            id=collection_id, created_by='admin',
+            vendor__isnull=True, status='show'
+        ).filter(
+            Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
+        )
+    )
+
+    items = list(collection.products.filter(
+        status='active', stock__gt=0, product_type='physical'
+    ).select_related('category', 'subcategory', 'unit', 'vendor'))
+
+    items = attach_latest_offers(items, 'product', today, today_name)
+
+    return render(request, 'collection_items.html', {
+        'collection': collection,
+        'items': items,
+        'item_type': 'product',
     })

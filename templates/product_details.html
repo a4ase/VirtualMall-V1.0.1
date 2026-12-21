@@ -161,53 +161,51 @@
         {% endif %}
     {% endif %}
 </span>
+<div class="product-bottom-action">
 
-                                        <div class="product-bottom-action">
+    <div class="cart-edits">
+        <div class="quantity-edit action-item">
 
-                                            <div class="cart-edits">
-                                                <div class="quantity-edit action-item">
+            <button type="button" class="button product-minus">
+                <i class="fal fa-minus minus"></i>
+            </button>
 
-                                                    <button class="button">
-                                                        <i class="fal fa-minus minus"></i>
-                                                    </button>
+            <input type="text"
+                   class="input product-quantity"
+                   value="1"
+                   data-stock="{{ product.stock }}"
+                   readonly>
 
-                                                    <input type="text"
-                                                        class="input"
-                                                        value="{{ product.min_order_quantity|stringformat:'02d' }}"
-                                                        readonly>
+            <button type="button" class="button product-plus">
+                <i class="fal fa-plus plus"></i>
+            </button>
 
-                                                    <button class="button plus">
-                                                        +<i class="fal fa-plus plus"></i>
-                                                    </button>
-
-                                                </div>
-                                            </div>
-
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}"
-   data-offer-source="{{ product.offer_source }}"
-   data-offer-id="{{ product.offer_id }}">
-
-    <div class="btn-text">Add to Cart</div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
+        </div>
     </div>
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+       data-product-id="{{ product.id }}"
+       data-offer-source="{{ product.offer_source }}"
+       data-offer-id="{{ product.offer_id }}">
 
+        <div class="btn-text">Add to Cart</div>
 
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
 
-                                            <a href="javascript:void(0);"
-                                            class="rts-btn btn-primary ml--20">
-                                                <i class="fa-light fa-heart"></i>
-                                            </a>
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+    </a>
 
-                                        </div>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary ml--20">
+        <i class="fa-light fa-heart"></i>
+    </a>
+
+</div>
 
                                         <div class="product-uniques">
 
@@ -295,48 +293,50 @@
                         </div>
                         <div class="product-discription-tab-shop mt--50">
                             <ul class="nav nav-tabs" id="myTab" role="tablist">
-                                <!-- <li class="nav-item" role="presentation">
+                                <li class="nav-item" role="presentation">
                                     <button class="nav-link active" id="home-tab" data-bs-toggle="tab" data-bs-target="#home-tab-pane" type="button" role="tab" aria-controls="home-tab-pane" aria-selected="true">Product Details</button>
-                                </li> -->
+                                </li>
                                 <li class="nav-item" role="presentation">
                                     <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile-tab-pane" type="button" role="tab" aria-controls="profile-tab-pane" aria-selected="false">Additional Information</button>
                                 </li>
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="profile-tabt" data-bs-toggle="tab" data-bs-target="#profile-tab-panes" type="button" role="tab" aria-controls="profile-tab-panes" aria-selected="false">Customer Reviews (01)</button>
-                                </li>
+<li class="nav-item" role="presentation">
+    <button class="nav-link" id="profile-tabt" data-bs-toggle="tab" data-bs-target="#profile-tab-panes" type="button" role="tab" aria-controls="profile-tab-panes" aria-selected="false">
+        Customer Reviews ({{ total_reviews|stringformat:"02d" }})
+    </button>
+</li>
                             </ul>
                             <div class="tab-content" id="myTabContent">
-                                <!-- <div class="tab-pane fade   show active" id="home-tab-pane" role="tabpanel" aria-labelledby="home-tab" tabindex="0">
-                                    <div class="single-tab-content-shop-details">
-                                    <p class="disc">
-                                        {{ product.description|default:product.short_description|default:"No description available." }}
-                                    </p>
+                                <div class="tab-pane fade show active" id="home-tab-pane" role="tabpanel" aria-labelledby="home-tab" tabindex="0">
+    <div class="single-tab-content-shop-details">
+        <p class="disc">
+            {{ product.description|default:product.short_description|default:"No description available." }}
+        </p>
 
-                                    <div class="details-row-2">
-                                        <div class="left-area">
-                                            {% if product.cover_image %}
-                                                <img src="" alt="{{ product.name }}">
-                                            {% endif %}
-                                        </div>
+        <div class="details-row-2">
+            <div class="left-area">
+                {% if product.cover_image %}
+                    <img src="{{ product.cover_image.url }}" alt="{{ product.name }}">
+                {% endif %}
+            </div>
 
-                                        <div class="right">
-                                            <h4 class="title">{{ product.name }}</h4>
+            <div class="right">
+                <h4 class="title">{{ product.name }}</h4>
 
-                                            <p class="mb--25">
-                                                {{ product.short_description|default:product.description }}
-                                            </p>
+                <p class="mb--25">
+                    {{ product.short_description|default:product.description|default:"No description available." }}
+                </p>
 
-                                            <ul class="bottom-ul">
-                                                <li>Brand: {{ product.brand|default:"N/A" }}</li>
-                                                <li>Category: {{ product.category.name|default:"N/A" }}</li>
-                                                {% if product.subcategory %}
-                                                    <li>Subcategory: {{ product.subcategory.name }}</li>
-                                                {% endif %}
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    </div>
-                                </div> -->
+                <ul class="bottom-ul">
+                    <li>Brand: {{ product.brand|default:"N/A" }}</li>
+                    <li>Category: {{ product.category.name|default:"N/A" }}</li>
+                    {% if product.subcategory %}
+                        <li>Subcategory: {{ product.subcategory.name }}</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
                                 <div class="tab-pane fade" id="profile-tab-pane" role="tabpanel" aria-labelledby="profile-tab" tabindex="0">
                                     <div class="single-tab-content-shop-details">
                                         <!-- <p class="disc">
@@ -408,154 +408,94 @@
                                     <div class="single-tab-content-shop-details">
 
                                         <div class="product-details-review-product-style">
+<div class="average-stars-area-left">
+    <div class="top-stars-wrapper">
+        <h4 class="review">{{ average_rating|floatformat:1 }}</h4>
+        <div class="rating-disc">
+            <span>Average Rating</span>
+            <div class="stars">
+                {% for i in "12345" %}
+                    {% if forloop.counter <= average_rating %}
+                        <i class="fa-solid fa-star"></i>
+                    {% else %}
+                        <i class="fa-regular fa-star"></i>
+                    {% endif %}
+                {% endfor %}
+                <span>({{ total_reviews }} Reviews)</span>
+            </div>
+        </div>
+    </div>
 
-                                            <!-- Average Rating + Recommended + Star Breakdown -->
-                                            <div class="average-stars-area-left">
+    <div class="average-stars-area">
+        <h4 class="average">{{ recommended_percentage|floatformat:1 }}%</h4>
+        <span>Recommended ({{ recommended_count }} of {{ total_reviews }})</span>
+    </div>
 
-                                                <!-- Top Stars -->
-                                                <div class="top-stars-wrapper">
-                                                    <h4 class="review">
-                                                        {{ average_rating|floatformat:1 }}
-                                                    </h4>
+    <div class="review-charts-details">
+        {% for item in rating_breakdown %}
+            <div class="single-review">
+                <div class="stars">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= item.star %}
+                            <i class="fa-solid fa-star"></i>
+                        {% else %}
+                            <i class="fa-regular fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
 
-                                                    <div class="rating-disc">
-                                                        <span>Average Rating</span>
+                <div class="single-progress-area-incard">
+                    <div class="progress">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             style="width: {{ item.percentage }}%;"
+                             aria-valuenow="{{ item.percentage }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
 
-                                                        <div class="stars">
-                                                            {% for star in "12345" %}
-                                                                {% if forloop.counter <= average_rating %}
-                                                                    <i class="fa-solid fa-star"></i>
-                                                                {% else %}
-                                                                    <i class="fa-regular fa-star"></i>
-                                                                {% endif %}
-                                                            {% endfor %}
+                <span class="pac">{{ item.percentage }}%</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+<div class="submit-review-area">
+    <h5 class="title">Customer Reviews ({{ total_reviews }})</h5>
 
-                                                            <span>({{ total_reviews }} Reviews)</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
+    {% for review in published_reviews %}
+        <div class="submitted-review-item mb-3 pb-3 border-bottom">
+            <h6>{{ review.reviewer_name }}</h6>
 
-                                                <!-- Recommended -->
+            <div class="your-rating my-2">
+                {% for i in "12345" %}
+                    {% if forloop.counter <= review.rating %}
+                        <i class="fa-solid fa-star" style="color:#ff9f00;"></i>
+                    {% else %}
+                        <i class="fa-regular fa-star"></i>
+                    {% endif %}
+                {% endfor %}
+            </div>
 
-                                                <div class="average-stars-area">
-                                                    <h4 class="average">{{ recommended_percentage }}%</h4>
-                                                    <span>
-                                                        Recommended
-                                                        ({{ recommended_count }} of {{ total_reviews }})
-                                                    </span>
-                                                </div>
+            {% if review.title %}
+                <h6>{{ review.title }}</h6>
+            {% endif %}
 
-                                                <!-- Star Breakdown -->
-                                                <div class="review-charts-details">
+            <p>{{ review.body }}</p>
+            <small>{{ review.created_at|date:"d M Y" }}</small>
 
-                                                    {% for item in rating_breakdown %}
-
-                                                        <div class="single-review">
-
-                                                            <div class="stars">
-                                                                {% for star in "12345" %}
-                                                                    {% if forloop.counter <= item.star %}
-                                                                        <i class="fa-solid fa-star"></i>
-                                                                    {% else %}
-                                                                        <i class="fa-regular fa-star"></i>
-                                                                    {% endif %}
-                                                                {% endfor %}
-                                                            </div>
-
-                                                            <div class="single-progress-area-incard">
-                                                                <div class="progress">
-                                                                    <div class="progress-bar wow fadeInLeft"
-                                                                        role="progressbar"
-                                                                        style="width: {{ item.percentage }}%"
-                                                                        aria-valuenow="{{ item.percentage }}"
-                                                                        aria-valuemin="0"
-                                                                        aria-valuemax="100">
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-
-                                                            <span class="pac">{{ item.percentage }}%</span>
-
-                                                        </div>
-
-                                                    {% endfor %}
-
-                                                    {% if not total_reviews %}
-                                                        <p>No reviews yet for this product.</p>
-                                                    {% endif %}
-
-                                                </div>
-
-                                                            </div>
-
-                                                            <!-- Customer Reviews -->
-                                                <div class="customer-reviews-list mt--30">
-
-                                                    {% for review in published_reviews %}
-
-                                                        <div class="single-review-item mb--20">
-
-                                                            <h6>{{ review.title|default:"Customer Review" }}</h6>
-
-                                                            <div class="stars">
-                                                                {% for star in "12345" %}
-                                                                    {% if forloop.counter <= review.rating %}
-                                                                        <i class="fa-solid fa-star"></i>
-                                                                    {% else %}
-                                                                        <i class="fa-regular fa-star"></i>
-                                                                    {% endif %}
-                                                                {% endfor %}
-                                                            </div>
-
-                                                            <p>{{ review.body }}</p>
-
-                                                            <span>{{ review.reviewer_name|default:"Anonymous" }}</span>
-
-                                                            <small>{{ review.created_at|date:"d M Y" }}</small>
-
-                                                            {% if review.admin_reply %}
-                                                                <div class="admin-reply mt--10">
-                                                                    <strong>Admin Reply:</strong>
-                                                                    <p>{{ review.admin_reply }}</p>
-                                                                </div>
-                                                            {% endif %}
-
-                                                        </div>
-
-                                                    {% empty %}
-
-                                                        <p>No customer reviews yet.</p>
-
-                                                    {% endfor %}
-
-                                                </div>
-
-                                                            <!-- Submit Review -->
-                                            <div class="submit-review-area">
-                                                <form action="#" class="submit-review-area">
-                                                    <h5 class="title">Submit Your Review</h5>
-                                                    <div class="your-rating">
-                                                        <span>Your Rating Of This Product :</span>
-                                                        <div class="stars">
-                                                            <i class="fa-solid fa-star"></i>
-                                                            <i class="fa-solid fa-star"></i>
-                                                            <i class="fa-solid fa-star"></i>
-                                                            <i class="fa-solid fa-star"></i>
-                                                            <i class="fa-solid fa-star"></i>
-                                                        </div>
-                                                    </div>
-                                                    <div class="half-input-wrapper">
-                                                        <div class="half-input">
-                                                            <input type="text" placeholder="Your Name*">
-                                                        </div>
-                                                        <div class="half-input">
-                                                            <input type="text" placeholder="Your Email *">
-                                                        </div>
-                                                    </div>
-                                                    <textarea name="#" id="#" placeholder="Write Your Review" required></textarea>
-                                                    <button class="rts-btn btn-primary">SUBMIT REVIEW</button>
-                                                </form>
-                                            </div>
+            {% if review.admin_reply %}
+                <div class="review-reply mt-3 p-3 bg-light rounded">
+                    <strong>Reply</strong>
+                    <p class="mb-0">{{ review.admin_reply }}</p>
+                </div>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>No reviews available for this product.</p>
+    {% endfor %}
+</div>
                                         </div>
                                     </div>
                                 </div>
@@ -775,35 +715,49 @@
 
 </div>
 
-                                            <div class="cart-counter-action">
+<div class="cart-counter-action">
 
-                                                <div class="quantity-edit">
-                                                    <input type="text"
-                                                        class="input"
-                                                        value="{{ related.min_order_quantity|default:1 }}"
-                                                        readonly>
-                                                </div>
+    <div class="quantity-edit">
 
-                                                <div class="button-wrapper-action">
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-offer-source="{{ related.offer_source }}"
-   data-offer-id="{{ related.offer_id }}"
-   data-product-id="{{ related.id }}">
+        <input type="text"
+               class="input product-quantity"
+               value="1"
+               data-stock="{{ related.stock }}"
+               readonly>
 
-    <div class="btn-text">Add</div>
+        <div class="button-wrapper-action">
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
+            <button type="button" class="button product-minus">
+                <i class="fa-regular fa-chevron-down"></i>
+            </button>
+
+            <button type="button" class="button product-plus">
+                <i class="fa-regular fa-chevron-up"></i>
+            </button>
+
+        </div>
+
     </div>
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
-                                                </div>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+       data-offer-source="{{ related.offer_source }}"
+       data-offer-id="{{ related.offer_id }}"
+       data-product-id="{{ related.id }}">
 
-                                            </div>
+        <div class="btn-text">Add</div>
+
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+
+    </a>
+
+</div>
 
                                         </div>
                                         <!-- Body Content End -->

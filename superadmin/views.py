@@ -6182,36 +6182,41 @@ def collections_list(request):
 def add_collection(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-
     name = request.POST.get('name', '').strip()
+    description = request.POST.get('description', '').strip()
     image = request.FILES.get('image')
     expiry_date = request.POST.get('expiry_date') or None
     status = request.POST.get('status', 'show')
-
     if not name or not image or image.size > 5 * 1024 * 1024 or image.content_type not in ['image/jpeg', 'image/png', 'image/webp'] or status not in ['show', 'hide']:
         messages.error(request, "Invalid details or image! Check image format and 5MB size limit.")
         return redirect('collections_list')
-
     try:
         img = Image.open(image)
         if abs(img.width - 600) > 2 or abs(img.height - 400) > 2:
-            messages.error(request, "Image dimensions should be approximately 600 × 400 pixels.")
+            messages.error(
+                request,
+                "Image dimensions should be approximately 600 × 400 pixels."
+            )
             return redirect('collections_list')
         img.verify()
         image.seek(0)
-
         last = Collection_db.objects.order_by('-order_id').first()
         Collection_db.objects.create(
-            name=name, image=image, expiry_date=expiry_date, status=status,
+            name=name,
+            description=description,
+            image=image,
+            expiry_date=expiry_date,
+            status=status,
             order_id=(last.order_id + 1) if last and last.order_id else 1,
-            created_by='admin', vendor=None
+            created_by='admin',
+            vendor=None
         )
-        messages.success(request, f"Collection '{name}' created successfully!")
-    except Exception:
-        messages.error(request, "Invalid image file.")
-
+        messages.success(request,f"Collection '{name}' created successfully!" )
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        messages.error(request,f"Collection creation failed: {str(e)}")
     return redirect('collections_list')
-
 
 @login_required(login_url='superadmin_login')
 @require_POST
@@ -6221,6 +6226,7 @@ def edit_collection(request, pk):
 
     collection = get_object_or_404(Collection_db, pk=pk, created_by='admin', vendor__isnull=True)
     name = request.POST.get('name', '').strip()
+    description = request.POST.get('description', '').strip()
     image = request.FILES.get('image')
     expiry_date = request.POST.get('expiry_date') or None
     status = request.POST.get('status', collection.status)
@@ -6247,7 +6253,10 @@ def edit_collection(request, pk):
             return redirect('collections_list')
 
     try:
-        collection.name, collection.expiry_date, collection.status = name, expiry_date, status
+        collection.name = name
+        collection.description = description
+        collection.expiry_date = expiry_date
+        collection.status = status
         if image:
             collection.image = image
 
@@ -8213,8 +8222,7 @@ def annual_report(request):
     product_orders = Order_db.objects.filter(
         order_type='vendor',
         payment_status='paid',
-        order_status='delivered',
-        delivered_at__isnull=False
+        order_status='delivered'
     )
 
     service_bookings = ServiceBooking_db.objects.filter(
@@ -8225,7 +8233,14 @@ def annual_report(request):
 
     # YEAR FILTER
     product_orders = product_orders.filter(
-        delivered_at__year=selected_year
+        Q(
+            delivered_at__isnull=False,
+            delivered_at__year=selected_year
+        ) |
+        Q(
+            delivered_at__isnull=True,
+            created_at__year=selected_year
+        )
     )
 
     service_bookings = service_bookings.filter(
@@ -8334,8 +8349,16 @@ def annual_report(request):
             ).date()
 
         month_orders = product_orders.filter(
-            delivered_at__date__gte=month_start,
-            delivered_at__date__lt=next_month
+            Q(
+                delivered_at__isnull=False,
+                delivered_at__date__gte=month_start,
+                delivered_at__date__lt=next_month
+            ) |
+            Q(
+                delivered_at__isnull=True,
+                created_at__date__gte=month_start,
+                created_at__date__lt=next_month
+            )
         )
 
         month_bookings = service_bookings.filter(
@@ -8393,8 +8416,16 @@ def annual_report(request):
                 ).date()
 
             month_product = vendor_orders.filter(
-                delivered_at__date__gte=month_start,
-                delivered_at__date__lt=next_month
+                Q(
+                    delivered_at__isnull=False,
+                    delivered_at__date__gte=month_start,
+                    delivered_at__date__lt=next_month
+                ) |
+                Q(
+                    delivered_at__isnull=True,
+                    created_at__date__gte=month_start,
+                    created_at__date__lt=next_month
+                )
             ).aggregate(
                 total=Sum('total_amount')
             )['total'] or Decimal('0.00')

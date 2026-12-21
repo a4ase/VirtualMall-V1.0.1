@@ -75,6 +75,8 @@ TEMPLATES = [
                 'app.context_processors.header_categories',
                 'app.context_processors.wishlist_count',
                 'app.context_processors.cart_count',
+                'app.context_processors.admin_notifications',
+                'app.context_processors.vendor_latest_notifications',
             ],
         },
     },

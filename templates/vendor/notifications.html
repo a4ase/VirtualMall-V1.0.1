@@ -1,0 +1,408 @@
+{% extends 'vendor/vendor_navbar.html' %}
+{% load static %}
+
+{% block page_title %}Notifictaions{% endblock %}
+
+{% block content %}
+
+
+<div class="navbar-header">
+    <div class="d-flex align-items-center">
+        <div class="topbar-item">
+            <button type="button" class="button-toggle-menu me-2">
+                <iconify-icon icon="solar:hamburger-menu-broken" class="fs-24 align-middle"></iconify-icon>
+            </button>
+        </div>
+    </div>
+</div>
+<!-- Page Title -->
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bx bx-bell text-primary" style="font-size:32px;"></i>
+        <div>
+            <h4 class="fw-bold topbar-button pe-none mb-0">Notifications</h4>
+            <p class="text-muted mb-0">Stay updated with your store activities</p>
+        </div>
+    </div>
+
+    <button type="button" class="btn btn-primary d-flex align-items-center gap-2">
+        <i class="bx bx-check-double fs-16"></i>
+        Mark All as Read
+    </button>
+</div>
+<div class="row">
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Unread Notifications</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ unread_count }}</p>
+                    </div>
+                    <div class="avatar-md bg-warning bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:cart-3-bold" class="fs-32 text-primary avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">New Orders</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ new_orders_count }}</p>
+                    </div>
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:cart-large-2-bold" class="fs-32 text-primary avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">New Service Bookings</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ new_bookings_count }}</p>
+                    </div>
+                    <div class="avatar-md bg-info bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:calendar-add-broken" class="fs-32 text-info avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h4 class="card-title mb-2">Pending Actions</h4>
+                        <p class="text-muted fw-medium fs-22 mb-0">{{ pending_actions_count }}</p>
+                    </div>
+                    <div class="avatar-md bg-danger bg-opacity-10 rounded">
+                        <iconify-icon icon="solar:clipboard-list-broken" class="fs-32 text-danger avatar-title"></iconify-icon>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Notification Filters -->
+<div class="card mb-3">
+    <div class="card-body p-2">
+        <ul class="nav nav-pills gap-2 flex-wrap">
+            <li class="nav-item">
+                <button class="nav-link active btn-sm notification-filter" data-filter="all" type="button">
+                    All ({{ notifications.count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link btn-sm notification-filter" data-filter="order" type="button">
+                    <i class="bx bx-cart me-1"></i>Orders ({{ new_orders_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link btn-sm notification-filter" data-filter="booking" type="button">
+                    <i class="bx bx-calendar me-1"></i>Bookings ({{ new_bookings_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link btn-sm notification-filter" data-filter="payment" type="button">
+                    <i class="bx bx-wallet me-1"></i>Payments ({{ payment_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link btn-sm notification-filter" data-filter="review" type="button">
+                    <i class="bx bx-star me-1"></i>Reviews ({{ review_count }})
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link btn-sm notification-filter" data-filter="others" type="button">
+                    <i class="bx bx-info-circle me-1"></i>Others ({{ others_count }})
+                </button>
+            </li>
+        </ul>
+    </div>
+</div>
+
+
+{% for group in notification_groups %}
+<div class="card mb-3 notification-group">
+    <div class="card-header py-2">
+        <h6 class="mb-0">
+            <i class="bx bx-calendar me-1"></i>
+            {% if group.heading == 'Earlier' %}
+                Earlier
+            {% else %}
+                {{ group.heading }}, {{ group.date|date:"M d, Y" }}
+            {% endif %}
+        </h6>
+    </div>
+
+    <div class="list-group list-group-flush">
+        {% for notification in group.notifications %}
+        <a href="{% url 'open_vendor_notification' notification.id %}"
+           class="list-group-item list-group-item-action notification-item text-decoration-none"
+           data-category="{{ notification.category }}">
+
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        {% if notification.category == 'order' %}
+                            <i class="bx bx-cart fs-24 text-primary"></i>
+                        {% elif notification.category == 'booking' %}
+                            <i class="bx bx-calendar-check fs-24 text-success"></i>
+                        {% elif notification.category == 'review' %}
+                            <i class="bx bx-star fs-24 text-info"></i>
+                        {% elif notification.category == 'payment' %}
+                            <i class="bx bx-wallet fs-24 text-success"></i>
+                        {% elif notification.category == 'approval' %}
+                            <i class="bx bx-check-circle fs-24 text-info"></i>
+                        {% elif notification.category == 'announcement' %}
+                            <i class="bx bx-info-circle fs-24 text-warning"></i>
+                        {% elif notification.category == 'product' %}
+                            <i class="bx bx-package fs-24 text-primary"></i>
+                        {% elif notification.category == 'refund' %}
+                            <i class="bx bx-undo fs-24 text-danger"></i>
+                        {% else %}
+                            <i class="bx bx-bell fs-24 text-primary"></i>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <h6 class="mb-1">{{ notification.title }}</h6>
+                        <p class="text-muted mb-0 small">{{ notification.message }}</p>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">
+                        {% if group.heading == 'Earlier' %}
+                            {{ notification.created_at|date:"M d, h:i A" }}
+                        {% else %}
+                            {{ notification.created_at|date:"h:i A" }}
+                        {% endif %}
+                    </small>
+
+{% if not notification.is_read %}
+    <span class="badge bg-primary-subtle text-primary">New</span>
+    <button type="button" class="btn btn-outline-primary btn-sm"
+            onclick="event.preventDefault(); window.location.href=this.dataset.url;"
+            data-url="{% url 'open_vendor_notification' notification.id %}?action=read">
+        Mark as Read
+    </button>
+{% else %}
+    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+{% endif %}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% empty %}
+<div class="card">
+    <div class="card-body text-center text-muted">
+        No notifications available.
+    </div>
+</div>
+{% endfor %}
+
+{% comment %}
+<!-- Today Notifications -->
+<div class="card mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0">
+            <i class="bx bx-calendar me-1"></i>Today, Dec 21, 2026
+        </h6>
+    </div>
+    <div class="list-group list-group-flush">
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-cart fs-24 text-primary"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">New Order Received</h6>
+                        <p class="text-muted mb-0 small">You received a new order #ORD-000245 from John Doe.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">10:45 AM</small>
+                    <span class="badge bg-primary-subtle text-primary">New</span>
+                    <button type="button" class="btn btn-outline-primary btn-sm">Mark as Read</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-success bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-calendar-check fs-24 text-success"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">New Service Booking</h6>
+                        <p class="text-muted mb-0 small">A new service booking #BK-000031 has been made.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">09:30 AM</small>
+                    <span class="badge bg-primary-subtle text-primary">New</span>
+                    <button type="button" class="btn btn-outline-primary btn-sm">Mark as Read</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Yesterday Notifications -->
+<div class="card mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0">
+            <i class="bx bx-calendar me-1"></i>Yesterday, Dec 20, 2026
+        </h6>
+    </div>
+    <div class="list-group list-group-flush">
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-info bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-star fs-24 text-info"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">New Product Review</h6>
+                        <p class="text-muted mb-0 small">A customer reviewed your product 5 stars.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">06:20 PM</small>
+                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+                    <span class="text-muted">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-success bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-wallet fs-24 text-success"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">Payout Completed</h6>
+                        <p class="text-muted mb-0 small">Your payout of ₹2,500 has been processed successfully.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">02:15 PM</small>
+                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+                    <span class="text-muted">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Earlier Notifications -->
+<div class="card mb-3">
+    <div class="card-header py-2">
+        <h6 class="mb-0">
+            <i class="bx bx-calendar me-1"></i>Earlier
+        </h6>
+    </div>
+    <div class="list-group list-group-flush">
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-warning bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-info-circle fs-24 text-warning"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">Admin Announcement</h6>
+                        <p class="text-muted mb-0 small">Holiday schedule: Store will be closed on Dec 25.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">Dec 19, 11:10 AM</small>
+                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+                    <span class="text-muted">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="list-group-item">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="avatar-md bg-danger bg-opacity-10 rounded d-flex align-items-center justify-content-center">
+                        <i class="bx bx-error fs-24 text-danger"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-1">Low Stock Alert</h6>
+                        <p class="text-muted mb-0 small">Product 'Wireless Mouse' is running low in stock.</p>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <small class="text-muted">Dec 18, 05:45 PM</small>
+                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
+                    <span class="text-muted">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endcomment %}
+<!-- Pagination -->
+<div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <p class="text-muted mb-0 small">Showing 1 to 5 of 8 notifications</p>
+    <nav>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item active"><a class="page-link" href="#">1</a></li>
+            <li class="page-item"><a class="page-link" href="#">2</a></li>
+            <li class="page-item"><a class="page-link" href="#"><i class="bx bx-chevron-right"></i></a></li>
+        </ul>
+    </nav>
+</div>
+
+<script>
+document.querySelectorAll('.notification-filter').forEach(button => {
+    button.addEventListener('click', function () {
+        document.querySelectorAll('.notification-filter').forEach(btn => {
+            btn.classList.remove('active');
+        });
+
+        this.classList.add('active');
+
+        const filter = this.dataset.filter;
+
+        document.querySelectorAll('.notification-item').forEach(item => {
+            const category = item.dataset.category;
+
+            item.style.display =
+                filter === 'all' ||
+                category === filter ||
+                (filter === 'others' &&
+                !['order', 'booking', 'payment', 'review'].includes(category))
+                    ? ''
+                    : 'none';
+        });
+
+        document.querySelectorAll('.notification-group').forEach(group => {
+            const visibleItems = group.querySelectorAll(
+                '.notification-item:not([style*="display: none"])'
+            );
+            group.style.display = visibleItems.length ? '' : 'none';
+        });
+    });
+});
+</script>
+{% endblock %}

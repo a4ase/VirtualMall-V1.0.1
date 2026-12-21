@@ -1418,34 +1418,42 @@ class Review(models.Model):
     )
     STATUS_CHOICES = (
         ('published', 'Published'),
-        ('pending',   'Pending'),
-        ('rejected',  'Rejected'),
+        ('pending', 'Pending'),
+        ('rejected', 'Rejected'),
     )
 
-    product        = models.ForeignKey('Product', on_delete=models.CASCADE, related_name='reviews')
-    customer       = models.ForeignKey('Customer_db', on_delete=models.SET_NULL, null=True, blank=True, related_name='reviews')
-    reviewer_name  = models.CharField(max_length=200, blank=True)
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
+    service = models.ForeignKey('Service_db', on_delete=models.CASCADE, null=True, blank=True, related_name='reviews')
+    customer = models.ForeignKey('Customer_db', on_delete=models.SET_NULL, null=True, blank=True, related_name='reviews')
+    reviewer_name = models.CharField(max_length=200, blank=True)
     reviewer_email = models.EmailField(blank=True)
-    rating         = models.PositiveSmallIntegerField(choices=RATING_CHOICES, default=5)
-    title          = models.CharField(max_length=300, blank=True)
-    body           = models.TextField(blank=True)
-    status         = models.CharField(max_length=12, choices=STATUS_CHOICES, default='pending')
-    admin_reply    = models.TextField(blank=True)
-    created_at     = models.DateTimeField(auto_now_add=True)
-    updated_at     = models.DateTimeField(auto_now=True)
+    rating = models.PositiveSmallIntegerField(choices=RATING_CHOICES, default=5)
+    title = models.CharField(max_length=300, blank=True)
+    body = models.TextField(blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='pending')
+    admin_reply = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
     is_recommended = models.BooleanField(default=True)
+
     class Meta:
         ordering = ['-created_at']
         verbose_name = "Review"
         verbose_name_plural = "Reviews"
+        constraints = [
+            models.UniqueConstraint(fields=['product', 'customer'], condition=models.Q(product__isnull=False, customer__isnull=False), name='unique_product_customer_review'),
+            models.UniqueConstraint(fields=['service', 'customer'], condition=models.Q(service__isnull=False, customer__isnull=False), name='unique_service_customer_review'),
+        ]
+
     def __str__(self):
-        return f"{self.reviewer_name or 'Anonymous'} — {self.product.name} ({self.rating}★)"
+        item = self.product or self.service
+        return f"{self.reviewer_name or 'Anonymous'} — {item} ({self.rating}★)"
+
     def save(self, *args, **kwargs):
         if self.customer and not self.reviewer_name:
-            self.reviewer_name  = self.customer.full_name
+            self.reviewer_name = self.customer.full_name
             self.reviewer_email = self.customer.email
         super().save(*args, **kwargs)
-
 
 class ServiceCategory_db(models.Model):
     name        = models.CharField(max_length=200)
@@ -1666,6 +1674,7 @@ class Collection_db(models.Model):
         ('vendor', 'Vendor'),
     ) 
     name        = models.CharField(max_length=255)
+    description = models.TextField(null=True, blank=True)
     expiry_date = models.DateField(null=True, blank=True)
     order_id    = models.PositiveIntegerField(unique=True, null=True, blank=True)  
     image = WebPImageField(upload_to='collections/', null=True, blank=True)
@@ -1686,16 +1695,13 @@ class Collection_db(models.Model):
         blank=True,
         related_name='collections'
     )
-    products    = models.ManyToManyField(
-        'Product', blank=True, related_name='collections'
-    )
+    products    = models.ManyToManyField('Product', blank=True, related_name='collections')
     created_at  = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ['order_id', '-created_at']
  
     def __str__(self):
         return self.name
-
 
 # service Booking
 
@@ -2315,3 +2321,35 @@ class Banner_db(models.Model):
             self.approved_at = timezone.now()
 
         super().save(*args, **kwargs)
+
+class Notification_db(models.Model):
+    CATEGORY_CHOICES = (
+        ('registration', 'Registration'),
+        ('product', 'Product'),
+        ('service', 'Service'),
+        ('order', 'Order'),
+        ('booking', 'Booking'),
+        ('payment', 'Payment'),
+        ('refund', 'Refund'),
+        ('approval', 'Approval'),
+        ('review', 'Review'),
+        ('announcement', 'Announcement'),
+    )
+
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='admin_notifications', null=True, blank=True)
+    recipient_vendor = models.ForeignKey(Vendor_db, on_delete=models.CASCADE, related_name='vendor_notifications', null=True, blank=True)
+    recipient_customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='customer_notifications', null=True, blank=True)
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    target_url = models.CharField(max_length=500, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
+
+    def __str__(self):
+        return self.title

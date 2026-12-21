@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ discount.name }} - Discount{% endblock %}
+
+{% block content %}
+<!-- BREADCRUMB -->
+<div class="rts-navigation-area-breadcrumb">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="navigator-breadcrumb-wrapper">
+
+                    <a href="{% url 'index' %}">Home</a>
+
+                    <i class="fa-regular fa-chevron-right"></i>
+
+                    <span class="current">{{ collection.name }}</span>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="section-seperator bg_light-1">
+    <div class="container">
+        <hr class="section-seperator">
+    </div>
+</div>
+<!-- Collection Details -->
+<div class="category-feature-area rts-section-gapTop">
+    <div class="container">
+        <div class="row g-3 align-items-stretch">
+
+            <!-- Collection Image -->
+            <div class="col-lg-6 d-flex">
+                <div class="discount-detail-image w-100">
+                    {% if collection.image %}
+                        <img src="{{ collection.image.url }}" alt="{{ collection.name }}">
+                    
+                    {% endif %}
+
+                    <div class="discount-image-overlay">
+                        <h2>{{ collection.name }}</h2>
+                        <p>Explore our collection</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collection Information -->
+            <div class="col-lg-6 d-flex">
+                <div class="discount-detail-info w-100">
+
+                    <span class="discount-status">
+                        <i class="fa-solid fa-circle"></i> Active
+                    </span>
+
+                    <h2>{{ collection.name }}</h2>
+                    <h5>Explore products from this collection</h5>
+
+                    <div class="discount-info-grid">
+
+                        <div class="discount-info-item">
+                            <i class="fa-solid fa-box"></i>
+                            <div>
+                                <small>Total Products</small>
+                                <strong>{{ items.count }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="discount-info-item">
+                            <i class="fa-regular fa-calendar"></i>
+                            <div>
+                                <small>Expiry Date</small>
+                                <strong>
+                                    {% if collection.expiry_date %}
+                                        {{ collection.expiry_date|date:"M d, Y" }}
+                                    {% else %}
+                                        No Expiry
+                                    {% endif %}
+                                </strong>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
+<!-- Collection Products -->
+<div class="rts-grocery-feature-area rts-section-gap">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="title-area-between">
+                    <h2 class="title-left">Collection Products</h2>
+                    <div class="next-prev-swiper-wrapper">
+                        <div class="swiper-button-prev"><i class="fa-regular fa-chevron-left"></i></div>
+                        <div class="swiper-button-next"><i class="fa-regular fa-chevron-right"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="category-area-main-wrapper-one">
+                    <div class="swiper mySwiper-category-1 swiper-data"
+                        data-swiper='{"spaceBetween":16,"slidesPerView":6,"loop":true,"speed":700,"navigation":{"nextEl":".swiper-button-next","prevEl":".swiper-button-prev"},"breakpoints":{"0":{"slidesPerView":1,"spaceBetween":12},"320":{"slidesPerView":1,"spaceBetween":12},"480":{"slidesPerView":2,"spaceBetween":12},"640":{"slidesPerView":2,"spaceBetween":16},"840":{"slidesPerView":3,"spaceBetween":16},"1140":{"slidesPerView":5,"spaceBetween":16},"1540":{"slidesPerView":6,"spaceBetween":16},"1840":{"slidesPerView":6,"spaceBetween":16}}}'>
+
+                        <div class="swiper-wrapper">
+
+                            {% for product in items %}
+                            <div class="swiper-slide">
+                                <div class="single-shopping-card-one">
+
+                                    <div class="image-and-action-area-wrapper">
+                                        <a href="{% url 'product_detail' product.slug %}" class="thumbnail-preview">
+
+                                            {% if product.offer_id %}
+                                            <div class="badge">
+                                                <span>{{ product.offer_badge }} <br> Off</span>
+                                                <i class="fa-solid fa-bookmark"></i>
+                                            </div>
+                                            {% endif %}
+
+                                            {% if product.cover_image %}
+                                                <img src="{{ product.cover_image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
+                                            {% else %}
+                                                <img src="{% static 'landing/images/01.jpg' %}" alt="{{ product.name }}" class="img-fluid w-100">
+                                            {% endif %}
+                                        </a>
+
+                                        <div class="action-share-option">
+                                            <span class="single-action openuptip wishlist-btn"
+                                                data-item-type="product" data-item-id="{{ product.id }}"
+                                                data-flow="up" title="Add To Wishlist">
+                                                <i class="fa-light fa-heart"></i>
+                                            </span>
+
+                                            <div class="single-action openuptip" data-flow="up" title="Compare" data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                                <i class="fa-solid fa-arrows-retweet"></i>
+                                            </div>
+
+                                            <div class="single-action openuptip cta-quickview product-details-popup-btn"
+                                                data-product-id="{{ product.product_id }}" data-flow="up" title="Quick View">
+                                                <i class="fa-regular fa-eye"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="body-content">
+                                        <a href="{% url 'product_detail' product.slug %}">
+                                            <h4 class="title">{{ product.name }}</h4>
+                                        </a>
+
+                                        <div class="price-area">
+                                            {% if product.offer_id %}
+                                                <span class="previous">₹{{ product.price }}</span>
+                                                <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
+                                            {% else %}
+                                                <span class="current">₹{{ product.price }}</span>
+                                                {% if product.compare_price %}
+                                                    <div class="previous">₹{{ product.compare_price }}</div>
+                                                {% endif %}
+                                            {% endif %}
+                                        </div>
+
+<div class="cart-counter-action">
+                                            <div class="quantity-edit">
+
+    <input type="text"
+           class="input product-quantity"
+           value="1"
+           data-stock="{{ product.stock }}"
+           readonly>
+
+    <div class="button-wrapper-action">
+
+        <button type="button" class="button product-minus">
+            <i class="fa-regular fa-chevron-down"></i>
+        </button>
+
+        <button type="button" class="button product-plus">
+            <i class="fa-regular fa-chevron-up"></i>
+        </button>
+
+    </div>
+
+</div>
+
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
+
+    <div class="btn-text">Add</div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+</a>
+                                            </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                            {% empty %}
+                            <div class="swiper-slide">
+                                <p>No products available in this collection.</p>
+                            </div>
+                            {% endfor %}
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

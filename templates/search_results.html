@@ -107,24 +107,46 @@
                 {% endif %}
             </div>
 
-            <div class="cart-counter-action">
-                <div class="quantity-edit">
-                    <input type="text" class="input" value="{{ product.min_order_quantity }}" readonly>
-                    <div class="button-wrapper-action">
-                        <button class="button"><i class="fa-regular fa-chevron-down"></i></button>
-                        <button class="button plus">+<i class="fa-regular fa-chevron-up"></i></button>
-                    </div>
-                </div>
+<div class="cart-counter-action">
+                                            <div class="quantity-edit">
 
-                <a href="javascript:void(0);" class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-                    data-product-id="{{ product.id }}"
-                    data-offer-source="{{ product.offer_source }}"
-                    data-offer-id="{{ product.offer_id }}">
-                    <div class="btn-text">Add</div>
-                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
-                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
-                </a>
-            </div>
+    <input type="text"
+           class="input product-quantity"
+           value="1"
+           data-stock="{{ product.stock }}"
+           readonly>
+
+    <div class="button-wrapper-action">
+
+        <button type="button" class="button product-minus">
+            <i class="fa-regular fa-chevron-down"></i>
+        </button>
+
+        <button type="button" class="button product-plus">
+            <i class="fa-regular fa-chevron-up"></i>
+        </button>
+
+    </div>
+
+</div>
+
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   data-product-id="{{ product.id }}"
+   data-offer-source="{{ product.offer_source }}"
+   data-offer-id="{{ product.offer_id }}">
+
+    <div class="btn-text">Add</div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+
+    <div class="arrow-icon">
+        <i class="fa-regular fa-cart-shopping"></i>
+    </div>
+</a>
+                                            </div>
         </div>
     </div>
 </div>

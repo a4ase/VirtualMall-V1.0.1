@@ -120,9 +120,10 @@ urlpatterns = [
     path('reviews/<int:review_id>/action/', views.vendor_review_action,          name='vendor_review_action'),
     path('reviews/<int:review_id>/detail/', views.vendor_review_detail_ajax,     name='vendor_review_detail_ajax'),
 
-    # ── Search ──────────────────────────────────────────────
+    # ── Search & notifictations ──────────────────────────────────────────────
     path('search/',                        views.vendor_global_search,           name='vendor_global_search'),
-
+    path('notifications/', views.vendor_notifications, name='vendor_notifications'),
+    path('notifications/open/<int:notification_id>/', views.open_vendor_notification, name='open_vendor_notification'),
     # ----banner----------
     path('banner/',                        views.vendor_banner,                  name='vendor_banner'),
     path('banner/add/',                    views.vendor_banner_add,              name='vendor_banner_add'),

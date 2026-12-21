@@ -56,12 +56,15 @@ urlpatterns = [
 
     path('order-details/<str:order_id>/',app_views.order_details,name='order_details'),
     path('order/<str:order_id>/cancel/',app_views.cancel_order,name='cancel_order'),  
+    path('submit-order-reviews/<str:order_id>/', app_views.submit_order_reviews, name='submit_order_reviews'),
 
     path('customer/return/request/<int:item_id>/',app_views.request_product_return,name='request_product_return'),  
 
     path('all-offers/', app_views.all_offers, name='all_offers'),
     path('discount/<int:discount_id>/<str:item_type>/',app_views.discount_items,name='discount_items'),
     path('banner/<int:banner_id>/',app_views.banner_discount_items, name='banner_discount_items'),
+    path('collection/<int:collection_id>/', app_views.collection_items, name='collection_items'),
+
     path('admin/', admin.site.urls),
     path('web/', include('superadmin.urls')),
     path('vendor/', include('vendor.urls')),

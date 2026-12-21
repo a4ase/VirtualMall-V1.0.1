@@ -90,3 +90,44 @@ def cart_count(request):
         'header_cart_items': cart_items,
         'header_cart_total': cart_total,
     }
+
+def admin_notifications(request):
+    data = {
+        'admin_notifications': [],
+        'admin_unread_count': 0,
+        'vendor_notifications': [],
+        'vendor_unread_count': 0,
+        'customer_notifications': [],
+        'customer_unread_count': 0,
+    }
+
+    if request.user.is_authenticated:
+        qs = Notification_db.objects.filter(recipient=request.user)
+        data['admin_notifications'] = qs[:10]
+        data['admin_unread_count'] = qs.filter(is_read=False).count()
+
+    vendor_id = request.session.get('vendor_id')
+    if vendor_id:
+        qs = Notification_db.objects.filter(recipient_vendor_id=vendor_id)
+        data['vendor_notifications'] = qs[:10]
+        data['vendor_unread_count'] = qs.filter(is_read=False).count()
+
+    customer_id = request.session.get('customer_id')
+    if customer_id:
+        qs = Notification_db.objects.filter(recipient_customer_id=customer_id)
+        data['customer_notifications'] = qs[:10]
+        data['customer_unread_count'] = qs.filter(is_read=False).count()
+
+    return data
+
+def vendor_latest_notifications(request):
+    vendor_id = request.session.get('vendor_id')
+
+    if not vendor_id:
+        return {'latest_notifications': []}
+
+    notifications = Notification_db.objects.filter(
+        recipient_vendor_id=vendor_id
+    ).order_by('-created_at')[:6]
+
+    return {'latest_notifications': notifications}

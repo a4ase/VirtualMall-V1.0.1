@@ -6,7 +6,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse
 from django.db import transaction, IntegrityError
 from django.utils import timezone
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 from datetime import date, timedelta, datetime
 from django.views.decorators.http import require_POST
 from django.shortcuts import render
@@ -26,6 +26,9 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from django.db.models import Q, CharField, Exists, OuterRef, F
 from PIL import Image
 from openpyxl.utils import get_column_letter
+from django.contrib.auth.models import User
+from app.notification_utils import create_notification
+
  
 def get_vendor(request):
     try:
@@ -8063,3 +8066,69 @@ def vendor_wallet(request):
         'vendor/vendor_wallet.html',
         context
     )
+@vendor_login_required
+def vendor_notifications(request):
+    notifications = Notification_db.objects.filter(
+        recipient_vendor_id=request.session.get('vendor_id')
+    ).order_by('-created_at')
+
+    grouped_notifications = OrderedDict()
+
+    for notification in notifications:
+        date = timezone.localtime(notification.created_at).date()
+        grouped_notifications.setdefault(date, []).append(notification)
+
+    today = timezone.localdate()
+    yesterday = today - timezone.timedelta(days=1)
+
+    notification_groups = []
+
+    for date, items in grouped_notifications.items():
+        if date == today:
+            heading = 'Today'
+        elif date == yesterday:
+            heading = 'Yesterday'
+        else:
+            heading = 'Earlier'
+
+        notification_groups.append({
+            'heading': heading,
+            'date': date,
+            'notifications': items
+        })
+    
+    context = {
+        'notifications': notifications,
+        'unread_count': notifications.filter(is_read=False).count(),
+        'new_orders_count': notifications.filter(category='order').count(),
+        'new_bookings_count': notifications.filter(category='booking').count(),
+        'pending_actions_count': notifications.filter(category='approval', is_read=False).count(),
+        'payment_count': notifications.filter(category='payment').count(),
+        'review_count': notifications.filter(category='review').count(),
+        'others_count': notifications.exclude(
+            category__in=['order', 'booking', 'payment', 'review']
+        ).count(),
+        'notification_groups': notification_groups,
+    }
+
+    return render(request, 'vendor/notifications.html', context)
+
+@vendor_login_required
+def open_vendor_notification(request, notification_id):
+    notification = get_object_or_404(
+        Notification_db,
+        id=notification_id,
+        recipient_vendor_id=request.session.get('vendor_id')
+    )
+
+    notification.is_read = True
+    notification.save(update_fields=['is_read'])
+
+    if request.GET.get('action') == 'read':
+        return redirect('vendor_notifications')
+
+    if notification.target_url:
+        return redirect(notification.target_url)
+    
+
+    return redirect('vendor_notifications')

@@ -337,20 +337,38 @@ body * {
                                     </div>
                                 </div>
                             </div>
-                            <div data-simplebar style="max-height: 280px;">
-                                <a href="javascript:void(0);" class="dropdown-item py-3 border-bottom text-wrap">
-                                    <div class="d-flex">
-                                        <div class="flex-shrink-0">
-                                            <img src="#" class="img-fluid me-2 avatar-sm rounded-circle" alt="avatar-1" />
-                                        </div>
-                                        <div class="flex-grow-1">
-                                            <p class="mb-0"><span class="fw-medium">Josephine Thompson </span>commented on admin panel</p>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
+<div data-simplebar style="max-height: 280px;">
+    {% for notification in latest_notifications %}
+        <a href="{% url 'open_vendor_notification' notification.id %}"
+           class="dropdown-item py-3 border-bottom text-wrap">
+            <div class="d-flex">
+                <div class="flex-shrink-0">
+                    <i class="bx bx-bell fs-4 me-2 text-primary"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <p class="mb-1">
+                        <span class="fw-medium">{{ notification.title }}</span>
+                    </p>
+                    <p class="mb-1 text-muted">{{ notification.message }}</p>
+                    <small class="text-muted">
+                        {{ notification.created_at|timesince }} ago
+                    </small>
+                    {% if not notification.is_read %}
+                        <span class="badge bg-primary-subtle text-primary ms-1">New</span>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+    {% empty %}
+        <div class="text-center py-4 text-muted">
+            No notifications available.
+        </div>
+    {% endfor %}
+</div>
                             <div class="text-center py-3">
-                                <a href="javascript:void(0);" class="btn btn-primary btn-sm">View All Notifications <i class="bx bx-right-arrow-alt ms-1"></i></a>
+                                <a href="{% url 'vendor_notifications' %}" class="btn btn-primary btn-sm">
+                                    View All Notifications <i class="bx bx-right-arrow-alt ms-1"></i>
+                                </a>
                             </div>
                         </div>
                     </div>

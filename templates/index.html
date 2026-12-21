@@ -67,7 +67,46 @@
                                     <!-- Dynamic Banner End -->
 
                                     {% endfor %}
+{% for collection in collections %}
+<div class="swiper-slide">
 
+    <div class="banner-bg-image bg_image bg_one-banner ptb--120 ptb_md--80 ptb_sm--60"
+        style="background-image: url('{{ collection.image.url }}'); min-height: 490px; background-size: 100% 100%; background-position: center;">
+
+        <div class="banner-one-inner-content">
+
+            <!-- COLLECTION NAME -->
+            <h1 class="title">
+                {{ collection.name }}
+            </h1>
+
+            <!-- COLLECTION DESCRIPTION -->
+            {% if collection.description %}
+                <p>
+                    {{ collection.description }}
+                </p>
+            {% endif %}
+
+            <!-- SHOP NOW BUTTON -->
+            <a href="{% url 'collection_items' collection.id %}"
+               class="rts-btn btn-primary radious-sm with-icon">
+
+                <div class="btn-text">Shop Now</div>
+
+                <div class="arrow-icon">
+                    <i class="fa-light fa-arrow-right"></i>
+                </div>
+
+                <div class="arrow-icon">
+                    <i class="fa-light fa-arrow-right"></i>
+                </div>
+
+            </a>
+
+        </div>
+    </div>
+</div>
+{% endfor %}
                                 </div>
 
                                 <!-- Navigation -->
@@ -341,14 +380,28 @@
     {% endif %}
 </div>
 
-                                            <div class="cart-counter-action">
-                                                <div class="quantity-edit">
-                                                    <input type="text" class="input" value="1">
-                                                    <div class="button-wrapper-action">
-                                                        <button class="button"><i class="fa-regular fa-chevron-down"></i></button>
-                                                        <button class="button plus">+<i class="fa-regular fa-chevron-up"></i></button>
-                                                    </div>
-                                                </div>
+<div class="cart-counter-action">
+                                            <div class="quantity-edit">
+
+    <input type="text"
+           class="input product-quantity"
+           value="1"
+           data-stock="{{ product.stock }}"
+           readonly>
+
+    <div class="button-wrapper-action">
+
+        <button type="button" class="button product-minus">
+            <i class="fa-regular fa-chevron-down"></i>
+        </button>
+
+        <button type="button" class="button product-plus">
+            <i class="fa-regular fa-chevron-up"></i>
+        </button>
+
+    </div>
+
+</div>
 
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
@@ -823,28 +876,29 @@
     {% endif %}
 </div>
                                                     <!-- Cart action -->
-                                                    <div class="cart-counter-action">
+<div class="cart-counter-action">
 
-                                                        <div class="quantity-edit">
+   <div class="quantity-edit">
 
-                                                            <input type="text"
-                                                                class="input"
-                                                                value="1">
+    <input type="text"
+           class="input product-quantity"
+           value="1"
+           data-stock="{{ product.stock }}"
+           readonly>
 
-                                                            <div class="button-wrapper-action">
+    <div class="button-wrapper-action">
 
-                                                                <button class="button">
-                                                                    <i class="fa-regular fa-chevron-down"></i>
-                                                                </button>
+        <button type="button" class="button product-minus">
+            <i class="fa-regular fa-chevron-down"></i>
+        </button>
 
-                                                                <button class="button plus">
-                                                                    +<i class="fa-regular fa-chevron-up"></i>
-                                                                </button>
+        <button type="button" class="button product-plus">
+            <i class="fa-regular fa-chevron-up"></i>
+        </button>
 
-                                                            </div>
+    </div>
 
-                                                        </div>
-
+</div>
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
    data-product-id="{{ product.id }}"
