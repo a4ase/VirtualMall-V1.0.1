@@ -61,6 +61,9 @@ urlpatterns = [
     # Retrieve product details by ID
     path('products/<int:pk>/',ProductDetailView.as_view(), name='product_detail'),
 
+    # related products 
+    path('products/<int:product_id>/related/',RelatedProductsView.as_view(),name='related-products'),
+
     # Product variant values list
     path('products/<int:product_id>/variants/',ProductVariantValueListView.as_view(),name='product-variants'), 
 
@@ -152,6 +155,47 @@ urlpatterns = [
 
     # customer cancel order
     path('customer/<int:customer_id>/orders/<str:order_id>/cancel/',CustomerCancelOrderView.as_view(),name='customer_order_cancel'),
+
+
+
+    # wishlist
+
+    path('wishlist/', WishlistListView.as_view(), name='wishlist'),
+
+    path('wishlist/toggle/', WishlistToggleView.as_view(), name='wishlist_toggle'),
+
+
+
+    # ==========================================
+    # CART API URLS
+    # ==========================================
+
+    # GET: View cart | POST: Add product to cart
+    path('cart/', CartView.as_view(), name='cart'),
+
+    # PATCH: Update quantity | DELETE: Remove product
+    path('cart/<int:product_id>/', CartProductDetailView.as_view(), name='cart-detail'),
+
+
+    # DUMMY CART API URLS
+
+    path('cart/dummy/', DummyCartListView.as_view(), name='dummy_cart_list'),
+
+    path('cart/dummy/add/', DummyCartAddView.as_view(), name='dummy_cart_add'),
+
+    path('cart/dummy/update/<int:pk>/', DummyCartUpdateView.as_view(), name='dummy_cart_update'),
+
+    path('cart/dummy/remove/<int:pk>/', DummyCartRemoveView.as_view(), name='dummy_cart_remove'),
+
+
+
+    # Product-specific reviews
+    path('products/<int:pk>/reviews/',ProductReviewListView.as_view(),name='product-reviews'),
+
+    # Service-specific reviews
+    path('services/<int:pk>/reviews/',ServiceReviewListView.as_view(),name='service-reviews'),
+
+
 
 
 ]

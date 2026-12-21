@@ -1,29 +1,91 @@
 from rest_framework import serializers
+
 from app.models import *
+from app.views import *
+
 from django.contrib.auth.hashers import make_password,check_password
+from django.utils import timezone
+from django.db.models import Q
+from django.db.models import Avg
+
 
 from datetime import datetime, timedelta
+from decimal import Decimal
+
 
 
 # ==========================================
 # CUSTOMER BASED SERIALIZERS
 # ==========================================
 
+
 class CustomerRegisterSerializer(serializers.ModelSerializer):
+
+    first_name = serializers.CharField(write_only=True)
+    last_name = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True
+    )
 
     class Meta:
         model = Customer_db
-        fields = '__all__'
 
-        read_only_fields = ['id','is_active','is_verified','created_at','updated_at']
+        fields = [
+            'first_name',
+            'last_name',
+            'email',
+            'password',
+            'phone',
+        ]
 
-        extra_kwargs = {'password':{'write_only': True}}
+        extra_kwargs = {
+            'password': {'write_only': True}
+        }
+
+    def validate(self, attrs):
+
+        first_name = attrs.get('first_name', '').strip()
+        last_name = attrs.get('last_name', '').strip()
+
+        # First name validation
+        if not first_name:
+            raise serializers.ValidationError({
+                'first_name': 'First name is required.'
+            })
+
+        # Password validation
+        password = attrs.get('password')
+
+        if len(password) < 6:
+            raise serializers.ValidationError({
+                'password': 'Password must contain at least 6 characters.'
+            })
+
+        if not any(not char.isalnum() for char in password):
+            raise serializers.ValidationError({
+                'password': 'Password must contain a special character.'
+            })
+
+        # Combine first name and last name
+        attrs['full_name'] = f"{first_name} {last_name}".strip()
+
+        attrs.pop('first_name')
+        attrs.pop('last_name')
+
+        # Username from unique phone number
+        attrs['username'] = attrs['email']
+
+        return attrs
 
     def create(self, validated_data):
+
         validated_data['password'] = make_password(
             validated_data['password']
         )
+
         return super().create(validated_data)
+
 
 
 class CustomerLoginSerializer(serializers.ModelSerializer):
@@ -37,7 +99,7 @@ class CustomerLoginSerializer(serializers.ModelSerializer):
             'password': {'write_only': True}
         }
 
-    def validate(self,attrs):
+    def validate(self, attrs):
 
         customer = Customer_db.objects.filter(
             email__iexact=attrs['email'],
@@ -47,11 +109,13 @@ class CustomerLoginSerializer(serializers.ModelSerializer):
         if customer and check_password(
             attrs['password'], customer.password
         ):
+            attrs['customer'] = customer
             return attrs
 
         raise serializers.ValidationError(
             "Invalid email or password"
         )
+
 
        # customer profile
 
@@ -69,6 +133,12 @@ class CustomerAddressSerializer(serializers.ModelSerializer):
         model = CustomerAddress_db
         fields = "__all__"
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+    def validate_customer(self, value):
+        if not Customer_db.objects.filter(id=value.id, is_active=True).exists():
+            raise serializers.ValidationError("Invalid customer.")
+        return value
+
 
 
 # ==========================================
@@ -94,11 +164,90 @@ class SubCategorySerializer(serializers.ModelSerializer):
 # PRODUCT BASED SERIALIZERS
 # ==========================================
 
-
 class ProductSerializer(serializers.ModelSerializer):
+
+    original_price = serializers.DecimalField(
+        source='price',
+        max_digits=10,
+        decimal_places=2,
+        read_only=True
+    )
+
+    discount_amount = serializers.SerializerMethodField()
+    final_price = serializers.SerializerMethodField()
+    discount_applied = serializers.SerializerMethodField()
+
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
+
+    def get_best_discount(self, obj):
+
+        today = timezone.localdate()
+
+        banner = Banner_db.objects.filter(
+            products=obj,
+            status='approved',
+            start_date__lte=today,
+            end_date__gte=today
+        ).filter(
+            Q(banner_type='normal') |
+            Q(
+                banner_type='priority',
+                payment_status__in=['paid', 'not_required']
+            )
+        ).order_by('-created_at').first()
+
+        banner_discount = Decimal('0.00')
+
+        if banner:
+            if banner.offer_type == 'percentage':
+                banner_discount = (
+                    obj.price * banner.offer_amount
+                ) / Decimal('100')
+            else:
+                banner_discount = banner.offer_amount
+
+        standalone = get_product_discount(obj)
+
+        standalone_discount = Decimal('0.00')
+
+        if standalone:
+            standalone_discount = standalone.calculate_discount(
+                obj.price
+            )['discount_amount']
+
+        return min(
+            max(banner_discount, standalone_discount),
+            obj.price
+        ).quantize(Decimal('0.01'))
+
+    def get_discount_amount(self, obj):
+        return self.get_best_discount(obj)
+
+    def get_final_price(self, obj):
+        return obj.price - self.get_best_discount(obj)
+
+    def get_discount_applied(self, obj):
+        return self.get_best_discount(obj) > 0
+
+    def get_average_rating(self, obj):
+        result = Review.objects.filter(
+            product=obj,
+            status='published'
+        ).aggregate(avg_rating=Avg('rating'))
+
+        return round(result['avg_rating'], 1) if result['avg_rating'] else 0
+
+    def get_review_count(self, obj):
+        return Review.objects.filter(
+            product=obj,
+            status='published'
+        ).count()
+
     class Meta:
         model = Product
         fields = "__all__"
+
 
 # Product Image Serializer
 
@@ -137,10 +286,27 @@ class BannerSerializer(serializers.ModelSerializer):
                     # Service section
 
 class ServiceSerializer(serializers.ModelSerializer):
+
+    average_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
+
+    def get_average_rating(self, obj):
+        result = Review.objects.filter(
+            service=obj,
+            status='published'
+        ).aggregate(avg_rating=Avg('rating'))
+
+        return round(result['avg_rating'], 1) if result['avg_rating'] else 0
+
+    def get_review_count(self, obj):
+        return Review.objects.filter(
+            service=obj,
+            status='published'
+        ).count()
+
     class Meta:
         model = Service_db
         fields = "__all__"
-        
 
 class ServiceCategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -586,6 +752,7 @@ class ServiceBookingCancelSerializer(serializers.ModelSerializer):
 # ==========================================
 
 # Order Item Serializer
+
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem_db
@@ -710,3 +877,40 @@ class CustomerOrderTrackingSerializer(serializers.Serializer):
     order_id = serializers.CharField(required=True)
     billing_email = serializers.EmailField(required=True)
 
+
+# # ==========================================
+# # CART SERIALIZERS
+# # ==========================================
+
+# class CartAddSerializer(serializers.Serializer):
+#     product_id = serializers.IntegerField()
+#     quantity = serializers.IntegerField(
+#         required=False,
+#         default=1,
+#         min_value=1
+#     )
+
+
+# class CartQuantitySerializer(serializers.Serializer):
+#     quantity = serializers.IntegerField(min_value=1)
+
+
+# ==========================================
+# PRODUCT AND SERVICE REVIEWS APIs
+# ==========================================
+
+# Serializer for product and service reviews
+class ReviewSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Review
+        fields = [
+            'id',
+            'reviewer_name',
+            'rating',
+            'title',
+            'body',
+            'admin_reply',
+            'is_recommended',
+            'created_at',
+        ]

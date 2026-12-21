@@ -3668,3 +3668,4 @@ def get_product_discount(product):
     ).first()
 
     return discount
+
