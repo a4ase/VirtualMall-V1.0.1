@@ -3,6 +3,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Sum
+# from django.core.exceptions import ValidationError
 
 import uuid
 from decimal import Decimal
@@ -16,8 +17,13 @@ from rest_framework.generics import *
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.filters import SearchFilter
+from rest_framework.exceptions import ValidationError as DRFValidationError
 
 from .serializers import *
+
+from api.token import generate_token
+from api.permissions import TokenBasedAuthentication
+
 
 # Create your views here.
 
@@ -39,15 +45,12 @@ class CustomerRegisterView(CreateAPIView):
 
         customer = serializer.save()
 
-        set_customer_session(request, customer)
-
         return Response({
             "message": "Customer registered successfully"
         }, status=status.HTTP_201_CREATED)
 
 
 # Customer Login API
-
 
 class CustomerLoginView(CreateAPIView):
 
@@ -60,115 +63,121 @@ class CustomerLoginView(CreateAPIView):
 
         customer = serializer.validated_data['customer']
 
-        set_customer_session(request, customer)
+        tokenis = generate_token(customer.id)
 
         return Response({
             "success": True,
-            "message": "Login successful"
+            "message": "Login successful",
+            "token": tokenis,
+            "customer_id": customer.id
         }, status=status.HTTP_200_OK)
+
 
 
 # Customer List API
 
 class CustomerListView(ListAPIView):
 
-    queryset = Customer_db.objects.all()
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerRegisterSerializer
+
+    def get_queryset(self):
+        return Customer_db.objects.filter(
+            id=self.request.user_id
+        )
 
 # Customer Profile List
 
 class CustomerProfileListView(ListAPIView):
-    queryset = Customer_db.objects.filter(is_active=True)
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerProfileSerializer
 
-
+    def get_queryset(self):
+        return Customer_db.objects.filter(
+            id=self.request.user_id,
+            is_active=True
+        )
+    
 # Customer Profile Detail
 
 class CustomerProfileView(RetrieveAPIView):
-    queryset = Customer_db.objects.filter(is_active=True)
+
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerProfileSerializer
+
+    def get_queryset(self):
+        return Customer_db.objects.filter(
+            id=self.request.user_id,
+            is_active=True
+        )
 
 # Customer Profile Update API
 
 class CustomerProfileUpdateView(UpdateAPIView):
-    queryset = Customer_db.objects.filter(is_active=True)
+
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerProfileSerializer
+
+    def get_queryset(self):
+        return Customer_db.objects.filter(
+            id=self.request.user_id,
+            is_active=True
+        )
 
 
 # Customer Address List API
 
 class CustomerAddressListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerAddressSerializer
 
     def get_queryset(self):
-        customer_id = self.request.query_params.get('customer_id')
-
-        if not customer_id:
-            raise ValidationError({
-                "customer_id": "Customer ID is required."
-            })
-
         return CustomerAddress_db.objects.filter(
-            customer_id=customer_id
+            customer_id=self.request.user_id
         )
-    
-
 
 # Customer Address Detail API
+
 class CustomerAddressDetailView(RetrieveAPIView):
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerAddressSerializer
 
     def get_queryset(self):
-        customer_id = self.request.query_params.get('customer_id')
-
-        if not customer_id:
-            raise ValidationError({
-                "customer_id": "Customer ID is required."
-            })
-
         return CustomerAddress_db.objects.filter(
-            customer_id=customer_id
+            customer_id=self.request.user_id
         )
+
 
 # Add Customer Address API
 
 class CustomerAddressCreateView(CreateAPIView):
-    queryset = CustomerAddress_db.objects.all()
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerAddressSerializer
 
+    def perform_create(self, serializer):
+        serializer.save(customer_id=self.request.user_id)
+
 # Update Customer Address API
+
 class CustomerAddressUpdateView(RetrieveUpdateAPIView):
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerAddressSerializer
 
     def get_queryset(self):
-        customer_id = self.request.query_params.get('customer_id')
-
-        if not customer_id:
-            raise ValidationError({
-                "customer_id": "Customer ID is required."
-            })
-
         return CustomerAddress_db.objects.filter(
-            customer_id=customer_id
+            customer_id=self.request.user_id
         )
 
 # Delete Customer Address API
 
 class CustomerAddressDeleteView(DestroyAPIView):
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerAddressSerializer
 
     def get_queryset(self):
-        customer_id = self.request.query_params.get('customer_id')
-
-        if not customer_id:
-            raise ValidationError({
-                "customer_id": "Customer ID is required."
-            })
-
         return CustomerAddress_db.objects.filter(
-            customer_id=customer_id
+            customer_id=self.request.user_id
         )
-
 
 # ==========================================
 # CATEGORY APIs
@@ -178,39 +187,48 @@ class CustomerAddressDeleteView(DestroyAPIView):
 
 class CategoryListView(ListAPIView):
 
-    queryset = Category_db.objects.filter(is_active = True)
+    permission_classes = [TokenBasedAuthentication]
+
+    queryset = Category_db.objects.filter(is_active=True)
     serializer_class = CategorySerializer
+
 
 # Category Retrieve API
 
 class CategoryRetrieveView(RetrieveAPIView):
 
-    queryset = Category_db.objects.filter(is_active = True)
+    permission_classes = [TokenBasedAuthentication]
+
+    queryset = Category_db.objects.filter(is_active=True)
     serializer_class = CategorySerializer
 
- # Subcategory List API
+
+# Subcategory List API
 
 class SubCategoryListView(ListAPIView):
 
-    queryset = SubCategory_db.objects.filter(is_active = True)
+    permission_classes = [TokenBasedAuthentication]
+
+    queryset = SubCategory_db.objects.filter(is_active=True)
     serializer_class = SubCategorySerializer
+
 
 # Subcategory Retrieve API
 
 class SubCategoryRetrieveView(RetrieveAPIView):
 
-    queryset = SubCategory_db.objects.filter(is_active = True)
+    permission_classes = [TokenBasedAuthentication]
+
+    queryset = SubCategory_db.objects.filter(is_active=True)
     serializer_class = SubCategorySerializer
 
-
 # ==========================================
-# PRODUCT APIs
+# PRODUCT LIST API
 # ==========================================
-
-
-# Product List, Category Filter, Subcategory Filter and Search API
 
 class ProductListView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
 
     serializer_class = ProductSerializer
 
@@ -223,31 +241,42 @@ class ProductListView(ListAPIView):
             queryset = queryset.filter(category_id=category_id)
 
         subcategory_id = self.request.query_params.get('subcategory')
+
         if subcategory_id:
             queryset = queryset.filter(subcategory_id=subcategory_id)
 
         search = self.request.query_params.get('search')
+
         if search:
-            queryset = queryset.filter(name__icontains = search)
+            queryset = queryset.filter(name__icontains=search)
 
         return queryset
 
-# Product Detail API
+
+# ==========================================
+# PRODUCT DETAIL API
+# ==========================================
 
 class ProductDetailView(RetrieveAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
 
     queryset = Product.objects.filter(status='active')
     serializer_class = ProductSerializer
 
-    filter_backends = [SearchFilter]
-    search_fields = ['name']
 
-# Related products View
+# ==========================================
+# RELATED PRODUCTS API
+# ==========================================
 
 class RelatedProductsView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ProductSerializer
 
     def get_queryset(self):
+
         product_id = self.kwargs['product_id']
 
         product = get_object_or_404(
@@ -261,28 +290,36 @@ class RelatedProductsView(ListAPIView):
         ).exclude(id=product_id)
 
         if product.subcategory:
+
             queryset = queryset.filter(
                 subcategory=product.subcategory
             )
 
         elif product.category:
+
             queryset = queryset.filter(
                 category=product.category
             )
 
         else:
+
             queryset = queryset.none()
 
         return queryset
 
-# Product Variant Values API
+
+# ==========================================
+# PRODUCT VARIANT VALUES API
+# ==========================================
 
 class ProductVariantValueListView(ListAPIView):
 
-    # queryset = ProductVariantValue_db.objects.filter(product_id__status='active')
+    permission_classes = [TokenBasedAuthentication]
 
     serializer_class = ProductVariantValueSerializer
+
     def get_queryset(self):
+
         product_id = self.kwargs['product_id']
 
         return ProductVariantValue_db.objects.filter(
@@ -290,14 +327,25 @@ class ProductVariantValueListView(ListAPIView):
             product_id__status='active'
         )
 
-# Product Images List API
+
+# ==========================================
+# PRODUCT IMAGES LIST API
+# ==========================================
 
 class ProductImageListView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ProductImageSerializer
 
     def get_queryset(self):
+
         product_id = self.kwargs['product_id']
-        return ProductImage.objects.filter(product_id=product_id)
+
+        return ProductImage.objects.filter(
+            product_id=product_id,
+            product_id__status='active'
+        )
 
 # ==========================================
 # BANNER APIs
@@ -307,17 +355,17 @@ class ProductImageListView(ListAPIView):
 
 class BannerListView(ListAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = BannerSerializer
 
     def get_queryset(self):
-
         today = timezone.localdate()
 
         # PRIORITY BANNERS
         priority_banners = []
 
         for position in [1, 2, 3]:
-
             banner = Banner_db.objects.filter(
                 status='approved',
                 banner_type='priority',
@@ -350,12 +398,12 @@ class BannerListView(ListAPIView):
 
 class BannerRetrieveView(RetrieveAPIView):
 
-    serializer_class = BannerSerializer
+    permission_classes = [TokenBasedAuthentication]
 
+    serializer_class = BannerSerializer
     lookup_field = 'id'
 
     def get_queryset(self):
-
         today = timezone.localdate()
 
         return Banner_db.objects.filter(
@@ -370,15 +418,17 @@ class BannerRetrieveView(RetrieveAPIView):
             )
         )
 
+
 # ==========================================
 # SERVICE APIs
 # ==========================================
-
 
 # Service List, Category Filter, Home Service Filter,
 # Service Mode Filter and Search API
 
 class ServiceListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServiceSerializer
 
     def get_queryset(self):
@@ -390,10 +440,15 @@ class ServiceListView(ListAPIView):
         search = self.request.query_params.get('search')
 
         if category_id:
-            queryset = queryset.filter(service_category_id=category_id)
+            queryset = queryset.filter(
+                service_category_id=category_id
+            )
 
         if home_service is not None:
-            queryset = queryset.filter(is_home_service=home_service.lower() == 'true')
+            if home_service.lower() in ['true', 'false']:
+                queryset = queryset.filter(
+                    is_home_service=home_service.lower() == 'true'
+                )
 
         if service_mode:
             queryset = queryset.filter(service_mode=service_mode)
@@ -407,82 +462,140 @@ class ServiceListView(ListAPIView):
 
         return queryset
 
+
 # Service Retrieve API
 
 class ServiceRetrieveView(RetrieveAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     queryset = Service_db.objects.filter(status='active')
     serializer_class = ServiceSerializer
 
-#service category ListView
+
+# Service Category List API
 
 class ServiceCategoryListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     queryset = ServiceCategory_db.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
 
-# service category RetrieveView
+
+# Service Category Retrieve API
 
 class ServiceCategoryRetrieveView(RetrieveAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     queryset = ServiceCategory_db.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
-        
+
 
 # Service Images List API
 
 class ServiceImageListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServiceImageSerializer
 
     def get_queryset(self):
         service_id = self.kwargs['service_id']
-        return ServiceImage.objects.filter(service_id=service_id)
-        
+
+        service = get_object_or_404(
+            Service_db,
+            id=service_id,
+            status='active'
+        )
+
+        return ServiceImage.objects.filter(service=service)
+
+
 # Service Locations List API
 
 class ServiceLocationListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServiceLocationSerializer
 
     def get_queryset(self):
         service_id = self.kwargs['service_id']
-        return ServiceLocation_db.objects.filter(service_id=service_id)
 
+        service = get_object_or_404(
+            Service_db,
+            id=service_id,
+            status='active'
+        )
 
-# View to list all service packages
+        return ServiceLocation_db.objects.filter(service=service)
+
+# All Active Service Packages
 
 class ServicePackageListView(ListAPIView):
-    queryset = ServicePackage.objects.all()
+
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServicePackageSerializer
 
+    def get_queryset(self):
+        return ServicePackage.objects.filter(
+            service__status='active'
+        )
 
-# View to list packages of a particular service
+# All Active Service Package Points
+
+class ServicePackagePointListView(ListAPIView):
+    permission_classes = [TokenBasedAuthentication]
+
+    serializer_class = ServicePackagePointSerializer
+
+    def get_queryset(self):
+        return ServicePackagePoint.objects.filter(
+            package__service__status='active'
+        )
+
+# Packages of a Particular Service
 
 class ServicePackageByServiceView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServicePackageSerializer
 
     def get_queryset(self):
         service_id = self.kwargs['service_id']
-        return ServicePackage.objects.filter(service_id=service_id)
 
-# View to list all service package points
+        service = get_object_or_404(
+            Service_db,
+            id=service_id,
+            status='active'
+        )
 
-class ServicePackagePointListView(ListAPIView):
-    queryset = ServicePackagePoint.objects.all()
-    serializer_class = ServicePackagePointSerializer
+        return ServicePackage.objects.filter(service=service)
 
 
-# View to list points of a particular package
+# Points of a Particular Package
 
 class ServicePackagePointByPackageView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
     serializer_class = ServicePackagePointSerializer
 
     def get_queryset(self):
         package_id = self.kwargs['package_id']
-        return ServicePackagePoint.objects.filter(package_id=package_id)
 
+        package = get_object_or_404(
+            ServicePackage,
+            id=package_id,
+            service__status='active'
+        )
 
+        return ServicePackagePoint.objects.filter(package=package)
 
 
 # ==========================================
 # CUSTOMER SERVICE BOOKING APIs
 # ==========================================
+
 
 # 1. CREATE SERVICE BOOKING API
 
@@ -492,11 +605,14 @@ class ServiceBookingCreateView(CreateAPIView):
 
     def create(self, request, *args, **kwargs):
 
+        # 1. Validate booking request data
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        # 2. Create service booking
         booking = serializer.save()
 
+        # 3. Prepare booking response
         response_data = {
             "success": True,
             "message": "Your service booking has been submitted successfully.",
@@ -510,6 +626,7 @@ class ServiceBookingCreateView(CreateAPIView):
             "payment_status": booking.payment_status,
         }
 
+        # 4. Return successful response
         return Response(
             response_data,
             status=status.HTTP_201_CREATED
@@ -524,8 +641,10 @@ class ServiceBookingListView(ListAPIView):
 
     def get_queryset(self):
 
+        # 1. Get customer ID from URL
         customer_id = self.kwargs['customer_id']
 
+        # 2. Return bookings belonging to that customer
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         ).order_by('-created_at')
@@ -542,80 +661,16 @@ class ServiceBookingRetrieveView(RetrieveAPIView):
 
     def get_queryset(self):
 
+        # 1. Get customer ID from URL
         customer_id = self.kwargs['customer_id']
 
+        # 2. Return only the customer's bookings
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         )
 
 
-# 4. CUSTOMER SERVICE BOOKING UPDATE API
-
-class ServiceBookingUpdateView(UpdateAPIView):
-
-    serializer_class = ServiceBookingSerializer
-
-    lookup_field = 'booking_id'
-    lookup_url_kwarg = 'booking_id'
-
-    http_method_names = ['patch', 'head', 'options']
-
-    def get_queryset(self):
-
-        customer_id = self.kwargs['customer_id']
-
-        return ServiceBooking_db.objects.filter(
-            customer_id=customer_id,
-            booking_status='pending'
-        )
-
-    def get_serializer(self, *args, **kwargs):
-
-        kwargs['partial'] = True
-
-        return super().get_serializer(*args, **kwargs)
-
-    def get_serializer_class(self):
-
-        return ServiceBookingSerializer
-
-    def update(self, request, *args, **kwargs):
-
-        booking = self.get_object()
-
-        allowed_fields = [
-            'customer_note',
-        ]
-
-        invalid_fields = set(request.data.keys()) - set(allowed_fields)
-
-        if invalid_fields:
-
-            return Response(
-                {
-                    "success": False,
-                    "message": "Only customer_note can be updated."
-                },
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        serializer = self.get_serializer(
-            booking,
-            data=request.data,
-            partial=True
-        )
-
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
-
-        return Response({
-            "success": True,
-            "message": "Service booking updated successfully.",
-            "data": serializer.data
-        })
-
-
-# 5. CUSTOMER SERVICE BOOKING CANCELLATION API
+# 4. CUSTOMER SERVICE BOOKING CANCELLATION API
 
 class ServiceBookingCancelView(GenericAPIView):
 
@@ -626,16 +681,20 @@ class ServiceBookingCancelView(GenericAPIView):
 
     def get_queryset(self):
 
+        # 1. Get customer ID from URL
         customer_id = self.kwargs['customer_id']
 
+        # 2. Return bookings belonging to that customer
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         )
 
     def post(self, request, *args, **kwargs):
 
+        # 1. Get the booking
         booking = self.get_object()
 
+        # 2. Check whether booking can be cancelled
         if booking.booking_status in [
             'completed',
             'cancelled',
@@ -651,12 +710,11 @@ class ServiceBookingCancelView(GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        serializer = self.get_serializer(
-            data=request.data
-        )
-
+        # 3. Validate cancellation request
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        # 4. Update cancellation details
         booking.cancellation_note = serializer.validated_data.get(
             'cancellation_note', ''
         )
@@ -665,8 +723,10 @@ class ServiceBookingCancelView(GenericAPIView):
         booking.booking_status = 'cancel_requested'
         booking.cancellation_requested_at = timezone.now()
 
+        # 5. Save cancellation request
         booking.save()
 
+        # 6. Return cancellation response
         return Response({
             "success": True,
             "message": "Cancellation request submitted successfully.",
@@ -675,7 +735,8 @@ class ServiceBookingCancelView(GenericAPIView):
             "cancellation_status": booking.cancellation_status
         }, status=status.HTTP_200_OK)
 
-# 6. CUSTOMER SERVICE BOOKING PROGRESS API
+
+# 5. CUSTOMER SERVICE BOOKING PROGRESS API
 
 class ServiceBookingProgressListView(ListAPIView):
 
@@ -683,15 +744,23 @@ class ServiceBookingProgressListView(ListAPIView):
 
     def get_queryset(self):
 
+        # 1. Get customer and booking IDs from URL
         customer_id = self.kwargs['customer_id']
         booking_id = self.kwargs['booking_id']
 
+        # 2. Verify that the booking belongs to the customer
+        get_object_or_404(
+            ServiceBooking_db,
+            booking_id=booking_id,
+            customer_id=customer_id
+        )
+
+        # 3. Return progress updates for the booking
         return ServiceBookingProgress_db.objects.filter(
             booking__booking_id=booking_id,
             booking__customer_id=customer_id
         ).order_by('-created_at')
-
-
+    
 
 # ==========================================
 # CUSTOMER ORDER CREATE API
@@ -699,111 +768,183 @@ class ServiceBookingProgressListView(ListAPIView):
 
 class CustomerOrderCreateView(APIView):
 
-    # CREATE CUSTOMER ORDER
-    def post(self, request, customer_id):
+    permission_classes = [TokenBasedAuthentication]
 
-        # CHECK ACTIVE CUSTOMER
-        customer = get_active_customer(request)
+    def post(self, request):
+
+        # 1. CHECK CUSTOMER TOKEN
+
+        customer_id = request.user_id
+
+        customer = Customer_db.objects.filter(
+            id=customer_id,
+            is_active=True
+        ).first()
 
         if not customer:
-            return Response(
-                {'message': 'Please login first.'},
-                status=401
-            )
+            return Response({
+                'success': False,
+                'message': 'Customer not found.'
+            }, status=404)
 
-        # GET CHECKOUT DETAILS
-        data = request.data
+        # 2. VALIDATE CHECKOUT DETAILS
 
-        email = data.get('email', '').strip()
-        first_name = data.get('first_name', '').strip()
+        serializer = CustomerOrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        data = serializer.validated_data
+
+        email = data['email'].strip()
+        first_name = data['first_name'].strip()
         last_name = data.get('last_name', '').strip()
-        phone = data.get('phone', '').strip()
-        address = data.get('address', '').strip()
+        phone = data['phone'].strip()
+        address = data['address'].strip()
         landmark = data.get('landmark', '').strip()
-        city = data.get('city', '').strip()
-        state = data.get('state', '').strip()
-        pincode = data.get('pincode', '').strip()
-        notes = data.get('order_notes', '').strip()
+        city = data['city'].strip()
+        state = data['state'].strip()
+        pincode = data['pincode'].strip()
+        order_notes = data.get('order_notes', '').strip()
+        payment_method = data.get('payment_method', 'cod')
 
-        # VALIDATE CHECKOUT DETAILS
-        if not all([email, first_name, phone, address, city, state, pincode]):
-            return Response(
-                {'message': 'Please fill all required details.'},
-                status=400
-            )
+        shipping_name = f"{first_name} {last_name}".strip()
 
-        # CHECK TERMS AND CONDITIONS
-        if data.get('terms') is not True:
-            return Response(
-                {'message': 'Please accept terms and conditions.'},
-                status=400
-            )
+        if not all([
+            email, first_name, phone,
+            address, city, state, pincode
+        ]):
+            return Response({
+                'success': False,
+                'message': 'Please fill all required billing details.'
+            }, status=400)
 
-        # VALIDATE PAYMENT METHOD
-        if data.get('payment_method', 'cod') != 'cod':
-            return Response(
-                {'message': 'Invalid payment method.'},
-                status=400
-            )
+        if not data['terms']:
+            return Response({
+                'success': False,
+                'message': 'Please accept terms and conditions.'
+            }, status=400)
 
-        # GET PRODUCTS FROM SESSION CART
-        cart = request.session.get('cart', {}).get('products', {})
+        if payment_method != 'cod':
+            return Response({
+                'success': False,
+                'message': 'Invalid payment method.'
+            }, status=400)
 
-        if not cart:
-            return Response(
-                {'message': 'Cart is empty.'},
-                status=400
-            )
+        # 3. GET PRODUCTS FROM REQUEST BODY
+
+        order_items = data['items']
 
         try:
             with transaction.atomic():
 
-                # GROUP PRODUCTS BY ADMIN AND VENDOR
-                groups = {}
+                verified_products = []
 
-                # VALIDATE PRODUCTS AND STOCK
-                for product_id, quantity in cart.items():
+                # 4. VERIFY PRODUCTS AND STOCK
 
-                    product = Product.objects.select_for_update(of=('self',)).select_related('vendor').get(id=product_id,status='active')
+                for item in order_items:
 
-                    quantity = int(quantity)
+                    product_id = item['product'].id
+                    quantity = item['quantity']
 
-                    if quantity < 1 or product.stock < quantity:
-                        raise ValueError(
-                            f'Invalid quantity or insufficient stock for {product.name}.'
+                    try:
+                        product = Product.objects.select_for_update(
+                            of=('self',)
+                        ).select_related(
+                            'vendor'
+                        ).get(
+                            id=product_id,
+                            status='active'
                         )
 
-                    # CHECK VENDOR DETAILS
+                    except Product.DoesNotExist:
+                        raise ValueError(
+                            f'Product ID {product_id} is unavailable.'
+                        )
+
+                    if quantity < 1:
+                        raise ValueError(
+                            f'Invalid quantity for {product.name}.'
+                        )
+
+                    if product.stock < quantity:
+                        raise ValueError(
+                            f'Insufficient stock for {product.name}.'
+                        )
+
                     if not product.added_by_admin and not product.vendor:
                         raise ValueError(
-                            f'Vendor missing for {product.name}.'
+                            f'Vendor information missing for {product.name}.'
                         )
 
-                    # GET PRODUCT DISCOUNT
+                    # 5. GET LATEST VALID DISCOUNT
+
                     discount = get_product_discount(product)
                     unit_discount = Decimal('0.00')
 
                     if discount:
-                        unit_discount = discount.calculate_discount(
-                            product.price
-                        )['discount_amount'].quantize(Decimal('0.01'))
+                        price_data = discount.calculate_discount(product.price)
 
-                    # IDENTIFY ADMIN OR VENDOR GROUP
-                    key = 'admin' if product.added_by_admin else product.vendor_id
+                        unit_discount = price_data[
+                            'discount_amount'
+                        ].quantize(Decimal('0.01'))
 
-                    groups.setdefault(key, []).append({
+                    total_item_discount = unit_discount * quantity
+                    original_subtotal = product.price * quantity
+
+                    verified_products.append({
                         'product': product,
                         'quantity': quantity,
-                        'discount': unit_discount * quantity
+                        'discount': discount,
+                        'unit_discount': unit_discount,
+                        'discount_amount': total_item_discount,
+                        'original_subtotal': original_subtotal,
+                        'final_subtotal': (
+                            original_subtotal - total_item_discount
+                        ),
                     })
 
-                # PREPARE ORDER DETAILS
-                shipping_name = f'{first_name} {last_name}'.strip()
-                checkout_id = f'CHK-{uuid.uuid4().hex.upper()}'
-                created_orders = []
+                # 6. GROUP PRODUCTS BY ADMIN / VENDOR
 
-                # SAVE CUSTOMER ADDRESS
-                has_address = CustomerAddress_db.objects.filter(
+                order_groups = {}
+
+                for item in verified_products:
+
+                    product = item['product']
+
+                    if product.added_by_admin:
+                        group_key = ('admin', None)
+                    else:
+                        group_key = ('vendor', product.vendor_id)
+
+                    if group_key not in order_groups:
+                        order_groups[group_key] = {
+                            'order_type': group_key[0],
+                            'vendor': (
+                                product.vendor
+                                if group_key[0] == 'vendor'
+                                else None
+                            ),
+                            'items': [],
+                            'subtotal': Decimal('0.00'),
+                            'discount_amount': Decimal('0.00'),
+                        }
+
+                    order_groups[group_key]['items'].append(item)
+
+                    order_groups[group_key]['subtotal'] += (
+                        item['original_subtotal']
+                    )
+
+                    order_groups[group_key]['discount_amount'] += (
+                        item['discount_amount']
+                    )
+
+                # 7. COMMON CHECKOUT REFERENCE
+
+                checkout_group_id = f"CHK-{uuid.uuid4().hex.upper()}"
+
+                # 8. SAVE CUSTOMER ADDRESS
+
+                has_saved_address = CustomerAddress_db.objects.filter(
                     customer=customer
                 ).exists()
 
@@ -818,37 +959,35 @@ class CustomerOrderCreateView(APIView):
                     pincode=pincode,
                     defaults={
                         'address_type': 'home',
-                        'is_default': not has_address
+                        'is_default': not has_saved_address,
                     }
                 )
 
-                # CREATE SEPARATE ORDERS FOR EACH GROUP
-                for key, items in groups.items():
+                # 9. CREATE SEPARATE ORDERS
 
-                    # CALCULATE ORDER TOTALS
-                    subtotal = sum(
-                        (i['product'].price * i['quantity'] for i in items),
-                        Decimal('0.00')
+                created_orders = []
+
+                for group in order_groups.values():
+
+                    original_total = group['subtotal']
+                    group_discount = group['discount_amount']
+                    shipping_charge = Decimal('0.00')
+
+                    final_total = (
+                        original_total
+                        - group_discount
+                        + shipping_charge
                     )
 
-                    total_discount = sum(
-                        (i['discount'] for i in items),
-                        Decimal('0.00')
-                    )
-
-                    # GET VENDOR DETAILS
-                    vendor = None if key == 'admin' else items[0]['product'].vendor
-
-                    # CREATE ORDER
                     order = Order_db.objects.create(
-                        checkout_group_id=checkout_id,
+                        checkout_group_id=checkout_group_id,
                         customer=customer,
-                        order_type='admin' if key == 'admin' else 'vendor',
-                        vendor=vendor,
-                        subtotal=subtotal,
-                        discount_amount=total_discount,
-                        shipping_charge=Decimal('0.00'),
-                        total_amount=subtotal - total_discount,
+                        order_type=group['order_type'],
+                        vendor=group['vendor'],
+                        subtotal=original_total,
+                        discount_amount=group_discount,
+                        shipping_charge=shipping_charge,
+                        total_amount=final_total,
                         payment_method='cod',
                         payment_status='unpaid',
                         is_paid=False,
@@ -862,11 +1001,12 @@ class CustomerOrderCreateView(APIView):
                         shipping_city=city,
                         shipping_state=state,
                         shipping_pincode=pincode,
-                        customer_note=notes
+                        customer_note=order_notes,
                     )
 
-                    # CREATE ORDER ITEMS AND UPDATE STOCK
-                    for item in items:
+                    # 10. CREATE ORDER ITEMS AND UPDATE STOCK
+
+                    for item in group['items']:
 
                         product = item['product']
                         quantity = item['quantity']
@@ -874,123 +1014,145 @@ class CustomerOrderCreateView(APIView):
                         OrderItem_db.objects.create(
                             order=order,
                             product=product,
-                            vendor=vendor,
+                            vendor=(
+                                group['vendor']
+                                if group['order_type'] == 'vendor'
+                                else None
+                            ),
                             product_name=product.name,
                             product_sku=getattr(product, 'sku', ''),
                             product_image=(
                                 product.cover_image.url
-                                if product.cover_image else ''
+                                if product.cover_image
+                                else ''
                             ),
                             unit_price=product.price,
                             quantity=quantity,
-                            discount_amount=item['discount'],
-                            tax_amount=Decimal('0.00')
+                            discount_amount=item['discount_amount'],
+                            tax_amount=Decimal('0.00'),
                         )
 
-                        # REDUCE PRODUCT STOCK
                         product.stock -= quantity
                         product.save(update_fields=['stock'])
 
-                    # CALCULATE ORDER TYPE AND COMMISSION
+                    # 11. CALCULATE ORDER TYPE AND COMMISSION
+
                     order.calculate_order_type()
                     order.calculate_commission()
 
-                    # STORE CREATED ORDER DETAILS
                     created_orders.append({
-                        'order_id': order.order_id,
+                        'order_id': order.id,
                         'order_number': order.order_number,
-                        'total_amount': str(order.total_amount)
+                        'order_type': order.order_type,
+                        'total_amount': str(order.total_amount),
                     })
 
-                # CLEAR CART AFTER SUCCESSFUL ORDER
-                request.session['cart'] = {}
-                request.session.modified = True
-
-            # RETURN SUCCESS RESPONSE
             return Response({
                 'success': True,
                 'message': 'Order placed successfully.',
-                'checkout_group_id': checkout_id,
-                'orders': created_orders
+                'checkout_group_id': checkout_group_id,
+                'orders': created_orders,
             }, status=201)
 
-        # HANDLE VALIDATION ERRORS
         except (ValueError, TypeError) as e:
-            return Response(
-                {'message': str(e)},
-                status=400
-            )
+            return Response({
+                'success': False,
+                'message': str(e),
+            }, status=400)
 
-        # HANDLE PRODUCT NOT FOUND
-        except Product.DoesNotExist:
-            return Response(
-                {'message': 'Product not available.'},
-                status=400
-            )   
-        
+
+# ==========================================
+# CUSTOMER ORDER LIST API
+# ==========================================
+
 class CustomerOrderListView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerOrderDetailSerializer
 
     def get_queryset(self):
+
+        # GET LOGGED-IN CUSTOMER ORDERS ONLY
+
         return Order_db.objects.filter(
-            customer_id=self.kwargs['customer_id']
+            customer_id=self.request.user_id
         ).prefetch_related(
             'items'
         ).order_by('-created_at')
 
 
+# ==========================================
+# CUSTOMER ORDER DETAIL API
+# ==========================================
+
 class CustomerOrderDetailView(RetrieveAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = CustomerOrderDetailSerializer
-    lookup_field = 'order_id'
+    lookup_field = 'id'
+    lookup_url_kwarg = 'order_id'
 
     def get_queryset(self):
+
+        # GET ORDER BELONGING TO LOGGED-IN CUSTOMER ONLY
+
         return Order_db.objects.filter(
-            customer_id=self.kwargs['customer_id']
+            customer_id=self.request.user_id
         ).prefetch_related('items')
 
 
+# ==========================================
+# CUSTOMER ORDER CANCEL API
+# ==========================================
+
 class CustomerCancelOrderView(APIView):
 
-    def post(self, request, customer_id, order_id):
+    permission_classes = [TokenBasedAuthentication]
 
-        serializer = CustomerOrderCancelSerializer(
-            data=request.data
-        )
+    def post(self, request, order_id):
+
+        # 1. GET LOGGED-IN CUSTOMER ID FROM TOKEN
+
+        customer_id = request.user_id
+
+        serializer = CustomerOrderCancelSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        reason = serializer.validated_data[
-            'cancellation_reason'
-        ].strip()
+        reason = serializer.validated_data['cancellation_reason'].strip()
 
         if not reason:
             return Response({
                 'success': False,
-                'message': 'Cancellation reason is required.'
+                'message': 'Please provide a cancellation reason.'
             }, status=400)
 
         with transaction.atomic():
 
+            # 2. GET ORDER BELONGING TO LOGGED-IN CUSTOMER
+
             order = get_object_or_404(
                 Order_db.objects.select_for_update(),
-                order_id=order_id,
+                id=order_id,
                 customer_id=customer_id
             )
 
             if order.order_status not in ['pending', 'confirmed']:
                 return Response({
                     'success': False,
-                    'message': 'This order cannot be cancelled.'
+                    'message': 'This order cannot be cancelled at its current status.'
                 }, status=400)
 
-            if order.shipping_status in [
+            restricted_shipping_statuses = [
                 'dispatched',
                 'in_transit',
                 'out_for_delivery',
-                'delivered'
-            ]:
+                'delivered',
+            ]
+
+            if order.shipping_status in restricted_shipping_statuses:
                 return Response({
                     'success': False,
-                    'message': 'Order cannot be cancelled after shipping.'
+                    'message': 'This order has already entered shipping.'
                 }, status=400)
 
             old_status = order.order_status
@@ -1003,23 +1165,61 @@ class CustomerCancelOrderView(APIView):
                 'order_status',
                 'cancelled_at',
                 'cancellation_reason',
-                'updated_at'
+                'updated_at',
             ])
+
+            # 3. CREATE ORDER STATUS HISTORY
 
             OrderStatusHistory_db.objects.create(
                 order=order,
                 old_status=old_status,
                 new_status='cancelled',
                 changed_by=None,
-                note=f'Cancelled by customer. Reason: {reason}'
+                note=f"Cancelled by customer. Reason: {reason}"
             )
+
+            # 4. CHECK ORDER ITEMS
+
+            order_items = list(
+                order.items.select_related(
+                    'product',
+                    'vendor'
+                ).all()
+            )
+
+            # 5. ADMIN PRODUCT REFUND REQUEST
+
+            admin_items = [
+                item for item in order_items
+                if item.is_admin_product()
+            ]
+
+            if admin_items and order.payment_status == 'paid':
+
+                admin_refund_amount = sum(
+                    (item.line_total for item in admin_items),
+                    Decimal('0.00')
+                )
+
+                OrderRefundRequest_db.objects.get_or_create(
+                    order=order,
+                    vendor=None,
+                    defaults={
+                        'refund_amount': admin_refund_amount,
+                        'request_status': 'pending',
+                        'refund_status': 'pending',
+                        'refund_requested': True,
+                        'request_note': (
+                            f"Automatic Admin refund request. "
+                            f"Customer cancellation reason: {reason}"
+                        ),
+                    }
+                )
 
         return Response({
             'success': True,
-            'message': 'Order cancelled successfully.'
+            'message': 'Your order has been cancelled successfully.'
         }, status=200)
-
-
 
 # ==========================================
 # CUSTOMER ORDER TRACKING API
@@ -1027,7 +1227,13 @@ class CustomerCancelOrderView(APIView):
 
 class CustomerOrderTrackingView(APIView):
 
-    def post(self, request, customer_id):
+    permission_classes = [TokenBasedAuthentication]
+
+    def post(self, request):
+
+        # 1. GET LOGGED-IN CUSTOMER ID FROM TOKEN
+
+        customer_id = request.user_id
 
         serializer = CustomerOrderTrackingSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -1035,20 +1241,20 @@ class CustomerOrderTrackingView(APIView):
         entered_id = serializer.validated_data['order_id'].strip()
         entered_email = serializer.validated_data['billing_email'].strip().lower()
 
-        try:
-            customer = Customer_db.objects.get(id=customer_id)
-        except Customer_db.DoesNotExist:
+        # 2. VERIFY LOGGED-IN CUSTOMER
+
+        customer = Customer_db.objects.filter(
+            id=customer_id,
+            is_active=True
+        ).first()
+
+        if not customer:
             return Response({
                 'success': False,
                 'message': 'Customer not found.'
-            }, status=status.HTTP_404_NOT_FOUND)
+            }, status=404)
 
-        print("TRACKING API CALLED")
-        print("Customer ID:", customer_id)
-
-        print(list(Order_db.objects.filter(
-            customer_id=customer_id
-        ).values('order_id', 'order_number')))
+        # 3. GET CUSTOMER ORDER
 
         order = Order_db.objects.filter(
             customer=customer
@@ -1061,7 +1267,9 @@ class CustomerOrderTrackingView(APIView):
             return Response({
                 'success': False,
                 'message': 'Invalid Order ID or Billing Email.'
-            }, status=status.HTTP_404_NOT_FOUND)
+            }, status=404)
+
+        # 4. VERIFY BILLING EMAIL
 
         allowed_emails = [
             (customer.email or '').lower(),
@@ -1072,7 +1280,9 @@ class CustomerOrderTrackingView(APIView):
             return Response({
                 'success': False,
                 'message': 'Invalid Order ID or Billing Email.'
-            }, status=status.HTTP_400_BAD_REQUEST)
+            }, status=400)
+
+        # 5. GET ORDER STATUS HISTORY
 
         history = OrderStatusHistory_db.objects.filter(
             order=order
@@ -1097,8 +1307,14 @@ class CustomerOrderTrackingView(APIView):
                 }
                 for item in history
             ]
-        }, status=status.HTTP_200_OK)
+        }, status=200)
 
+
+
+
+# ==========================================
+# WISHLIST API
+# ==========================================
 
 class WishlistListView(APIView):
 
@@ -1119,7 +1335,6 @@ class WishlistListView(APIView):
             'services': ServiceSerializer(services, many=True).data,
             'wishlist_count': len(product_ids) + len(service_ids)
         })
-
 
 class WishlistToggleView(APIView):
 
@@ -1188,329 +1403,6 @@ class WishlistToggleView(APIView):
             'message': f'Item {action} successfully.'
         })
 
-
-# ==========================================
-# CART API
-# ==========================================
-
-
-# GET ACTIVE LOGGED-IN CUSTOMER
-def get_active_customer(request):
-
-    return Customer_db.objects.filter(
-        id=request.session.get('customer_id'),
-        is_active=True
-    ).first()
-
-
-# GET CART SUMMARY WITH PRODUCT AND DISCOUNT DETAILS
-
-def get_cart_summary(request):
-
-    product_cart = request.session.get('cart', {}).get('products', {})
-
-    cart_items = []
-
-    cart_total = Decimal('0.00')
-    original_cart_total = Decimal('0.00')
-    total_discount = Decimal('0.00')
-
-    today = timezone.localdate()
-
-    for product_id, quantity in product_cart.items():
-
-        try:
-            product = Product.objects.get(
-                id=product_id,
-                status='active'
-            )
-
-            quantity = int(quantity)
-
-            if quantity < 1:
-                continue
-
-            # BANNER DISCOUNT
-            banner = Banner_db.objects.filter(
-                products=product,
-                status='approved',
-                start_date__lte=today,
-                end_date__gte=today
-            ).filter(
-                Q(banner_type='normal') |
-                Q(
-                    banner_type='priority',
-                    payment_status__in=['paid', 'not_required']
-                )
-            ).order_by('-created_at').first()
-
-            banner_discount = Decimal('0.00')
-
-            if banner:
-                if banner.offer_type == 'percentage':
-                    banner_discount = (
-                        product.price * banner.offer_amount
-                    ) / Decimal('100')
-                else:
-                    banner_discount = banner.offer_amount
-
-            # STANDALONE DISCOUNT
-            standalone = get_product_discount(product)
-
-            standalone_discount = Decimal('0.00')
-
-            if standalone:
-                standalone_discount = standalone.calculate_discount(
-                    product.price
-                )['discount_amount']
-
-            # APPLY ONLY THE HIGHER DISCOUNT
-            discount_per_item = min(
-                max(banner_discount, standalone_discount),
-                product.price
-            ).quantize(Decimal('0.01'))
-
-            discount_amount = discount_per_item * quantity
-
-            original_subtotal = product.price * quantity
-            subtotal = original_subtotal - discount_amount
-
-            # UPDATE CART TOTALS
-            original_cart_total += original_subtotal
-            total_discount += discount_amount
-            cart_total += subtotal
-
-            # DISCOUNT SOURCE
-            if discount_per_item > 0:
-                if banner_discount >= standalone_discount:
-                    discount_source = 'banner'
-                    discount_name = 'Banner Offer'
-                else:
-                    discount_source = 'standalone'
-                    discount_name = standalone.name
-            else:
-                discount_source = ''
-                discount_name = ''
-
-            cart_items.append({
-                'id': product.id,
-                'name': product.name,
-                'slug': product.slug,
-                'image': product.cover_image.url if product.cover_image else '',
-                'quantity': quantity,
-                'original_subtotal': float(original_subtotal),
-                'discount_amount': float(discount_amount),
-                'subtotal': float(subtotal),
-                'discount_applied': discount_per_item > 0,
-                'discount_name': discount_name,
-                'discount_source': discount_source,
-            })
-
-        except (Product.DoesNotExist, ValueError, TypeError):
-            continue
-
-    return {
-        'cart_items': cart_items,
-        'cart_total': float(cart_total),
-        'original_cart_total': float(original_cart_total),
-        'total_discount': float(total_discount),
-        'cart_count': sum(item['quantity'] for item in cart_items)
-    }
-
-
-
-# ==========================================
-# CART VIEW - GET AND ADD PRODUCTS
-# ==========================================
-
-class CartView(APIView):
-
-    # GET CART DETAILS
-    def get(self, request):
-
-        # CHECK ACTIVE CUSTOMER
-        if not get_active_customer(request):
-            return Response(
-                {'message': 'Please login with an active customer account.'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        # RETURN CART SUMMARY
-        return Response(get_cart_summary(request))
-
-    # ADD PRODUCT TO CART
-    def post(self, request):
-
-        # CHECK ACTIVE CUSTOMER
-        if not get_active_customer(request):
-            return Response(
-                {'message': 'Please login with an active customer account.'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        # VALIDATE REQUEST DATA
-        serializer = CartAddSerializer(data=request.data)
-
-        if not serializer.is_valid():
-            return Response(
-                serializer.errors,
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # GET VALIDATED PRODUCT AND QUANTITY
-        product_id = serializer.validated_data['product_id']
-        quantity = serializer.validated_data['quantity']
-
-        # CHECK PRODUCT AVAILABILITY
-        product = Product.objects.filter(
-            id=product_id,
-            status='active'
-        ).first()
-
-        if not product:
-            return Response(
-                {'message': 'Product not available.'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # GET EXISTING SESSION CART
-        cart_data = request.session.get('cart', {'products': {}})
-        product_cart = cart_data.setdefault('products', {})
-
-        # CALCULATE UPDATED QUANTITY
-        current_quantity = int(product_cart.get(str(product_id), 0))
-        new_quantity = current_quantity + quantity
-
-        # CHECK AVAILABLE STOCK
-        if new_quantity > product.stock:
-            return Response(
-                {'message': f'Only {product.stock} items are available in stock.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # SAVE PRODUCT IN SESSION CART
-        product_cart[str(product_id)] = new_quantity
-
-        request.session['cart'] = cart_data
-        request.session.modified = True
-
-        # RETURN UPDATED CART DETAILS
-        return Response({
-            'success': True,
-            'message': 'Product added to cart successfully.',
-            'product_id': product.id,
-            'quantity': new_quantity,
-            **get_cart_summary(request)
-        })
-
-# ==========================================
-# CART PRODUCT DETAIL - UPDATE AND REMOVE
-# ==========================================
-
-class CartProductDetailView(APIView):
-
-    # UPDATE CART PRODUCT QUANTITY
-    def patch(self, request, product_id):
-
-        # CHECK ACTIVE CUSTOMER
-        if not get_active_customer(request):
-            return Response(
-                {'message': 'Please login with an active customer account.'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        # VALIDATE QUANTITY
-
-        serializer = CartQuantitySerializer(data=request.data)
-
-        if not serializer.is_valid():
-            return Response(
-                serializer.errors,
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        quantity = serializer.validated_data['quantity']
-
-        # CHECK PRODUCT AVAILABILITY
-        product = Product.objects.filter(
-            id=product_id,
-            status='active'
-        ).first()
-
-        if not product:
-            return Response(
-                {'message': 'Product not available.'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # GET SESSION CART
-        cart_data = request.session.get('cart', {})
-        product_cart = cart_data.get('products', {})
-
-        # CHECK PRODUCT EXISTS IN CART
-        if str(product_id) not in product_cart:
-            return Response(
-                {'message': 'Product not found in cart.'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # CHECK AVAILABLE STOCK
-        if quantity > product.stock:
-            return Response(
-                {'message': f'Only {product.stock} items are available in stock.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        # UPDATE PRODUCT QUANTITY
-        product_cart[str(product_id)] = quantity
-
-        request.session['cart'] = cart_data
-        request.session.modified = True
-
-        # RETURN UPDATED CART
-        return Response({
-            'success': True,
-            'message': 'Cart quantity updated successfully.',
-            'quantity': quantity,
-            **get_cart_summary(request)
-        })
-
-    # REMOVE PRODUCT FROM CART
-    def delete(self, request, product_id):
-
-        # CHECK ACTIVE CUSTOMER
-        if not get_active_customer(request):
-            return Response(
-                {'message': 'Please login with an active customer account.'},
-                status=status.HTTP_401_UNAUTHORIZED
-            )
-
-        # GET SESSION CART
-        cart_data = request.session.get('cart', {})
-        product_cart = cart_data.get('products', {})
-
-        # CHECK PRODUCT EXISTS IN CART
-        if str(product_id) not in product_cart:
-            return Response(
-                {'message': 'Product not found in cart.'},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        # REMOVE PRODUCT FROM CART
-        del product_cart[str(product_id)]
-
-        request.session['cart'] = cart_data
-        request.session.modified = True
-
-        # RETURN UPDATED CART DETAILS
-        return Response({
-            'success': True,
-            'message': 'Product removed from cart successfully.',
-            **get_cart_summary(request)
-        })
-
-
-
 # ==========================================
 # DUMMY CART API
 # ==========================================
@@ -1552,7 +1444,28 @@ class DummyCartAddView(CreateAPIView):
 
     def create(self, request, *args, **kwargs):
         product_id = request.data.get("product_id")
-        quantity = int(request.data.get("quantity", 1))
+        quantity = request.data.get("quantity", 1)
+
+        if not product_id:
+            return Response({
+                "success": False,
+                "message": "Product ID is required."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            product_id = int(product_id)
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            return Response({
+                "success": False,
+                "message": "Product ID and quantity must be valid integers."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if quantity < 1:
+            return Response({
+                "success": False,
+                "message": "Quantity must be at least 1."
+            }, status=status.HTTP_400_BAD_REQUEST)
 
         price = 1499.00
 
@@ -1574,7 +1487,24 @@ class DummyCartAddView(CreateAPIView):
 class DummyCartUpdateView(UpdateAPIView):
 
     def update(self, request, *args, **kwargs):
-        quantity = int(request.data.get("quantity", 1))
+
+        quantity = request.data.get("quantity")
+
+        # Quantity validation
+        try:
+            quantity = int(quantity)
+        except (TypeError, ValueError):
+            return Response({
+                "success": False,
+                "message": "Quantity must be a valid integer."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if quantity < 1:
+            return Response({
+                "success": False,
+                "message": "Quantity must be at least 1."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         price = 1499.00
 
         return Response({
@@ -1606,7 +1536,10 @@ class DummyCartRemoveView(DestroyAPIView):
 # ==========================================
 
 # API to retrieve all published reviews for a specific product
+
 class ProductReviewListView(ListAPIView):
+    
+    permission_classes = [TokenBasedAuthentication]
 
     # Serializer used to return review details
     serializer_class = ReviewSerializer
@@ -1622,9 +1555,10 @@ class ProductReviewListView(ListAPIView):
             status='published'
         )
 
-
 # API to retrieve all published reviews for a specific service
 class ServiceReviewListView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
 
     # Serializer used to return review details
     serializer_class = ReviewSerializer
@@ -1639,3 +1573,5 @@ class ServiceReviewListView(ListAPIView):
             service_id=service_id,
             status='published'
         )
+
+

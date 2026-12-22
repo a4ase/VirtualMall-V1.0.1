@@ -115,66 +115,48 @@ urlpatterns = [
 
 
 
+    # 1. Create Booking
+    path('service-booking/create/', ServiceBookingCreateView.as_view()),
+
+    # 2. Booking List
+    path('service-booking/', ServiceBookingListView.as_view()),
+
+    # 3. Booking Retrieve
+    path('service-booking/<str:booking_id>/', ServiceBookingRetrieveView.as_view()),
+
+    # 4. Booking Cancel
+    path('service-booking/<str:booking_id>/cancel/', ServiceBookingCancelView.as_view()),
+
+    # 5. Booking Progress
+    path('service-booking/<str:booking_id>/progress/', ServiceBookingProgressListView.as_view()),
 
     # ==========================================
-    # CUSTOMER SERVICE BOOKING URLS
+    # CUSTOMER ORDER URLS
     # ==========================================
 
-    path('customer/service-booking/create/',ServiceBookingCreateView.as_view(),name='service_booking_create'),
+    # CUSTOMER ORDER CREATE
+    path('orders/create/',CustomerOrderCreateView.as_view(),name='customer_order_create'),
 
-    path('customer/<int:customer_id>/service-bookings/',ServiceBookingListView.as_view(),name='service_booking_list'),
+    # CUSTOMER ORDER LIST
+    path('orders/',CustomerOrderListView.as_view(),name='customer_order_list'),
 
-    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/',ServiceBookingRetrieveView.as_view(),name='service_booking_detail'
-    ),
+    # CUSTOMER ORDER DETAIL
+    path('orders/<int:order_id>/',CustomerOrderDetailView.as_view(),name='customer_order_detail'),
 
-    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/update/',ServiceBookingUpdateView.as_view(),name='service_booking_update'),
+    # CUSTOMER ORDER CANCEL
+    path('orders/<int:order_id>/cancel/',CustomerCancelOrderView.as_view(),name='customer_order_cancel'),
 
-    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/cancel/',ServiceBookingCancelView.as_view(),name='service_booking_cancel'),
-
-    path('customer/<int:customer_id>/service-bookings/<str:booking_id>/progress/',ServiceBookingProgressListView.as_view(),name='service_booking_progress'),
+    # CUSTOMER ORDER TRACKING
+    path('orders/tracking/',CustomerOrderTrackingView.as_view(),name='customer_order_tracking'),
 
 
     # ==========================================
-    # CUSTOMER ORDER BOOKING URLS
+    # WISHLIST 
     # ==========================================
-
-
-    # Customer order creation endpoint
-    path('customer/<int:customer_id>/orders/create/',CustomerOrderCreateView.as_view(),name='customer_order_create'),
-
-    # Customer order list endpoint
-    path('customer/<int:customer_id>/orders/',CustomerOrderListView.as_view(),name='customer_order_list'),
-
-     # customer order tracking
-    path('customer/<int:customer_id>/orders/tracking/',CustomerOrderTrackingView.as_view(),name='customer_order_tracking'),
-    
-
-    
-    #customer orders retrieve
-    path('customer/<int:customer_id>/orders/<str:order_id>/',CustomerOrderDetailView.as_view(),name='customer_order_detail'),
-
-    # customer cancel order
-    path('customer/<int:customer_id>/orders/<str:order_id>/cancel/',CustomerCancelOrderView.as_view(),name='customer_order_cancel'),
-
-
-
-    # wishlist
 
     path('wishlist/', WishlistListView.as_view(), name='wishlist'),
 
     path('wishlist/toggle/', WishlistToggleView.as_view(), name='wishlist_toggle'),
-
-
-
-    # ==========================================
-    # CART API URLS
-    # ==========================================
-
-    # GET: View cart | POST: Add product to cart
-    path('cart/', CartView.as_view(), name='cart'),
-
-    # PATCH: Update quantity | DELETE: Remove product
-    path('cart/<int:product_id>/', CartProductDetailView.as_view(), name='cart-detail'),
 
 
     # DUMMY CART API URLS
@@ -187,15 +169,11 @@ urlpatterns = [
 
     path('cart/dummy/remove/<int:pk>/', DummyCartRemoveView.as_view(), name='dummy_cart_remove'),
 
-
-
     # Product-specific reviews
     path('products/<int:pk>/reviews/',ProductReviewListView.as_view(),name='product-reviews'),
 
     # Service-specific reviews
     path('services/<int:pk>/reviews/',ServiceReviewListView.as_view(),name='service-reviews'),
-
-
 
 
 ]
