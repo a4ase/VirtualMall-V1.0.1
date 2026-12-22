@@ -432,7 +432,7 @@
     <input type="text"
            class="input product-quantity"
            value="1"
-           data-stock="{{ product.stock }}"
+           data-stock="{{ item.stock }}"
            readonly>
 
     <div class="button-wrapper-action">
@@ -451,9 +451,9 @@
 
 <a href="javascript:void(0);"
    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}"
-   data-offer-source="{{ product.offer_source }}"
-   data-offer-id="{{ product.offer_id }}">
+   data-product-id="{{ item.id }}"
+   data-offer-source="{{ item.offer_source }}"
+   data-offer-id="{{ item.offer_id }}">
 
     <div class="btn-text">Add</div>
 

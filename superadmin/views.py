@@ -41,6 +41,7 @@ import openpyxl
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 from django.core.paginator import Paginator
+from app.notification_utils import create_notification
 
 def generate_username(name):
     base = name.replace(" ", "").lower()
@@ -4976,323 +4977,207 @@ def update_shipping(request, id):
 @login_required(login_url='superadmin_login')
 @require_POST
 def update_order_refund_status(request, id):
-
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
 
     source = request.POST.get('source', 'cancellation')
     action = request.POST.get('action', 'update_refund')
-
     if source not in ['cancellation', 'order_refund']:
         messages.error(request, 'Invalid refund source.')
         return redirect('refund_orders')
 
-    detail_url = (
-        f"{reverse('admin_refund_detail', kwargs={'request_id': id})}"
-        f"?source={source}"
-    )
+    detail_url = f"{reverse('admin_refund_detail', kwargs={'request_id': id})}?source={source}"
 
     try:
         with transaction.atomic():
-
-            # ---------------------------------
-            # 1. GET REFUND REQUEST
-            # ---------------------------------
-
+            # GET REFUND REQUEST
             if source == 'cancellation':
-
                 refund = get_object_or_404(
-                    OrderCancellationRequest_db.objects
-                    .select_for_update()
-                    .select_related('order_item', 'order_item__order'),
-                    id=id,
-                    refund_requested=True
+                    OrderCancellationRequest_db.objects.select_for_update(of=('self',)).select_related('order_item', 'order_item__order'),
+                    id=id, refund_requested=True
                 )
-
                 order = refund.order_item.order
-
+                vendor = refund.order_item.vendor
             else:
-
                 refund = get_object_or_404(
-                    OrderRefundRequest_db.objects
-                    .select_for_update()
-                    .select_related('order', 'vendor', 'sales_return'),
-                    id=id,
-                    refund_requested=True
+                    OrderRefundRequest_db.objects.select_for_update(of=('self',)).select_related('order', 'vendor', 'sales_return'),
+                    id=id, refund_requested=True
                 )
-
                 order = refund.order
+                vendor = refund.vendor
 
-                if refund.sales_return_id:
-                    if refund.sales_return.return_status != 'accepted':
-                        messages.error(
-                            request,
-                            'Product return must be accepted before processing refund.'
-                        )
-                        return redirect(detail_url)
-
-                if refund.vendor_id and refund.request_status != 'accepted':
-                    messages.error(
-                        request,
-                        'Vendor must accept the refund request first.'
-                    )
+                if refund.sales_return_id and refund.sales_return.return_status != 'accepted':
+                    messages.error(request, 'Product return must be accepted before processing refund.')
                     return redirect(detail_url)
 
-            # ---------------------------------
-            # 2. ORDER VALIDATION
-            # ---------------------------------
+                if refund.vendor_id and refund.request_status != 'accepted':
+                    messages.error(request, 'Vendor must accept the refund request first.')
+                    return redirect(detail_url)
 
             order = Order_db.objects.select_for_update().get(id=order.id)
 
             if source == 'cancellation' and order.order_status != 'cancelled':
-                messages.error(
-                    request,
-                    'Cancellation refund is available only for cancelled orders.'
-                )
+                messages.error(request, 'Cancellation refund is available only for cancelled orders.')
                 return redirect(detail_url)
 
-            # ---------------------------------
-            # 3. ACCEPT REFUND REQUEST
-            # ---------------------------------
-
+            # ACCEPT REFUND REQUEST
             if action == 'accept_request':
-
-                if source != 'order_refund':
-                    messages.error(request, 'Invalid refund request.')
-                    return redirect(detail_url)
-
-                if refund.request_status != 'pending':
-                    messages.error(
-                        request,
-                        'This request is already reviewed.'
-                    )
+                if source != 'order_refund' or refund.request_status != 'pending':
+                    messages.error(request, 'Invalid or already reviewed refund request.')
                     return redirect(detail_url)
 
                 refund.request_status = 'accepted'
                 refund.save(update_fields=['request_status'])
-
-                messages.success(
-                    request,
-                    'Refund request accepted successfully.'
-                )
+                messages.success(request, 'Refund request accepted successfully.')
                 return redirect(detail_url)
 
-            # ---------------------------------
-            # 4. DO NOT ISSUE REFUND / REJECT
-            # ---------------------------------
-
+            # REJECT REFUND
             if action == 'do_not_refund':
-
                 note = request.POST.get('refund_note', '').strip()
-
                 if not note:
-                    messages.error(
-                        request,
-                        'Please enter a reason for not issuing the refund.'
-                    )
+                    messages.error(request, 'Please enter a refund rejection reason.')
                     return redirect(detail_url)
 
                 if source == 'cancellation':
-                    refund.refund_status = 'not_required'
-                    refund.refund_note = note
-
+                    refund.refund_status, refund.refund_note = 'not_required', note
                 else:
-                    refund.request_status = 'rejected'
-                    refund.review_note = note
+                    refund.request_status, refund.review_note = 'rejected', note
 
                 refund.save()
 
-                messages.success(
-                    request,
-                    'Refund request marked as not eligible for refund.'
-                )
-
-            # ---------------------------------
-            # 5. UPDATE REFUND
-            # ---------------------------------
-
-            elif action == 'update_refund':
-
-                if not (order.is_paid or order.payment_status == 'paid'):
-                    messages.error(
-                        request,
-                        'Refund is available only for paid orders.'
+                if vendor:
+                    create_notification(
+                        vendor,
+                        title='Refund Request Rejected',
+                        message=f'Admin rejected the refund request for Order #{order.order_id}. Reason: {note}',
+                        category='refund',
+                        target_url=reverse('vendor_refunds'),
+                        recipient_field='recipient_vendor'
                     )
-                    return redirect(detail_url)
 
-                if refund.refund_status == 'completed':
-                    messages.warning(
-                        request,
-                        'This refund is already completed.'
-                    )
-                    return redirect(detail_url)
+                messages.success(request, 'Refund request rejected successfully.')
+                return redirect(detail_url)
 
-                if source == 'order_refund' and refund.request_status != 'accepted':
-                    messages.error(
-                        request,
-                        'Please accept the refund request first.'
-                    )
-                    return redirect(detail_url)
-
-                new_status = request.POST.get('refund_status', '').strip()
-                refund_method = request.POST.get('refund_method', '').strip()
-                transaction_id = request.POST.get(
-                    'refund_transaction_id', ''
-                ).strip()
-                note = request.POST.get('refund_note', '').strip()
-
-                valid_statuses = [
-                    'pending',
-                    'processing',
-                    'completed',
-                    'failed'
-                ]
-
-                valid_methods = [
-                    'original',
-                    'upi',
-                    'bank_transfer',
-                    'other'
-                ]
-
-                if new_status not in valid_statuses:
-                    messages.error(request, 'Invalid refund status.')
-                    return redirect(detail_url)
-
-                if refund_method not in valid_methods:
-                    messages.error(request, 'Select a valid refund method.')
-                    return redirect(detail_url)
-
-                # Save request-level refund details
-                refund.refund_status = new_status
-                refund.refund_transaction_id = transaction_id
-
-                if source == 'cancellation':
-                    refund.refund_note = note
-                else:
-                    refund.review_note = note
-
-                if new_status == 'completed':
-                    refund.refund_date = timezone.now()
-
-                refund.save()
-
-                # Save refund method at order level
-                order.refund_method = refund_method
-
-                messages.success(
-                    request,
-                    'Refund details updated successfully.'
-                )
-
-            else:
+            # UPDATE REFUND
+            if action != 'update_refund':
                 messages.error(request, 'Invalid refund action.')
                 return redirect(detail_url)
 
-            # ---------------------------------
-            # 6. UPDATE ORDER-LEVEL REFUND INFO
-            # ---------------------------------
+            if not (order.is_paid or order.payment_status == 'paid'):
+                messages.error(request, 'Refund is available only for paid orders.')
+                return redirect(detail_url)
 
-            cancellation_refunds = list(
-                OrderCancellationRequest_db.objects.filter(
-                    order_item__order=order,
-                    refund_requested=True
-                )
-            )
+            if refund.refund_status == 'completed':
+                messages.warning(request, 'This refund is already completed.')
+                return redirect(detail_url)
 
-            order_refunds = list(
-                OrderRefundRequest_db.objects.filter(
-                    order=order,
-                    refund_requested=True
-                )
-            )
+            if source == 'order_refund' and refund.request_status != 'accepted':
+                messages.error(request, 'Please accept the refund request first.')
+                return redirect(detail_url)
 
+            new_status = request.POST.get('refund_status', '').strip()
+            refund_method = request.POST.get('refund_method', '').strip()
+            transaction_id = request.POST.get('refund_transaction_id', '').strip()
+            note = request.POST.get('refund_note', '').strip()
+
+            if new_status not in ['pending', 'processing', 'completed', 'failed']:
+                messages.error(request, 'Invalid refund status.')
+                return redirect(detail_url)
+
+            if refund_method not in ['original', 'upi', 'bank_transfer', 'other']:
+                messages.error(request, 'Select a valid refund method.')
+                return redirect(detail_url)
+
+            old_status = refund.refund_status
+            refund.refund_status = new_status
+            refund.refund_transaction_id = transaction_id
+
+            if source == 'cancellation':
+                refund.refund_note = note
+            else:
+                refund.review_note = note
+
+            if new_status == 'completed':
+                refund.refund_date = timezone.now()
+
+            refund.save()
+            order.refund_method = refund_method
+
+            if vendor and old_status != new_status:
+                try:
+                    create_notification(
+                        vendor,
+                        title='Refund Status Updated',
+                        message=f'Admin updated the refund status for Order #{order.order_id} to {new_status.title()}.',
+                        category='refund',
+                        target_url=reverse('vendor_refunds'),
+                        recipient_field='recipient_vendor'
+                    )
+                except Exception:
+                    import traceback
+                    traceback.print_exc()
+
+            # UPDATE ORDER-LEVEL REFUND INFO
+            cancellation_refunds = list(OrderCancellationRequest_db.objects.filter(
+                order_item__order=order, refund_requested=True
+            ))
+            order_refunds = list(OrderRefundRequest_db.objects.filter(
+                order=order, refund_requested=True
+            ))
             all_refunds = cancellation_refunds + order_refunds
 
-            # Exclude requests where refund was not issued
             active_refunds = [
                 r for r in all_refunds
                 if not (
-                    isinstance(r, OrderCancellationRequest_db)
-                    and r.refund_status == 'not_required'
-                )
-                and not (
-                    isinstance(r, OrderRefundRequest_db)
-                    and r.request_status == 'rejected'
+                    isinstance(r, OrderCancellationRequest_db) and r.refund_status == 'not_required'
+                ) and not (
+                    isinstance(r, OrderRefundRequest_db) and r.request_status == 'rejected'
                 )
             ]
 
-            completed_refunds = [
-                r for r in active_refunds
-                if r.refund_status == 'completed'
-            ]
-
-            completed_amount = sum(
-                (
-                    r.refund_amount or Decimal('0.00')
-                    for r in completed_refunds
-                ),
-                Decimal('0.00')
-            )
-
+            completed = [r for r in active_refunds if r.refund_status == 'completed']
+            order.refund_amount = sum((r.refund_amount or Decimal('0.00') for r in completed), Decimal('0.00'))
             statuses = [r.refund_status for r in active_refunds]
 
             if not statuses:
                 order.refund_status = 'not_requested'
-
-            elif all(status == 'completed' for status in statuses):
+            elif all(s == 'completed' for s in statuses):
                 order.refund_status = 'completed'
-
             elif 'processing' in statuses:
                 order.refund_status = 'processing'
-
             elif 'pending' in statuses:
                 order.refund_status = 'pending'
-
             elif 'failed' in statuses:
                 order.refund_status = 'failed'
 
-            order.refund_amount = completed_amount
-
-            # Latest completed refund information
-            latest_completed = max(
-                completed_refunds,
-                key=lambda r: (
-                    r.refund_date or r.requested_at
-                ),
-                default=None
-            )
-
+            latest_completed = max(completed, key=lambda r: r.refund_date or r.requested_at, default=None)
             if latest_completed:
                 order.refund_date = latest_completed.refund_date
-                order.refund_transaction_id = (
-                    latest_completed.refund_transaction_id
-                )
+                order.refund_transaction_id = latest_completed.refund_transaction_id
 
-            # Latest admin refund note
             latest_refund = max(
                 all_refunds,
-                key=lambda r: (
-                    getattr(r, 'reviewed_at', None)
-                    or getattr(r, 'updated_at', None)
-                    or r.requested_at
-                ),
+                key=lambda r: getattr(r, 'reviewed_at', None) or getattr(r, 'updated_at', None) or r.requested_at,
                 default=None
             )
-
             if latest_refund:
-                if isinstance(latest_refund, OrderCancellationRequest_db):
-                    order.refund_note = latest_refund.refund_note
-                else:
-                    order.refund_note = latest_refund.review_note
+                order.refund_note = (
+                    latest_refund.refund_note
+                    if isinstance(latest_refund, OrderCancellationRequest_db)
+                    else latest_refund.review_note
+                )
 
             order.save()
 
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         messages.error(request, f'Refund update failed: {str(e)}')
         return redirect(detail_url)
 
+    messages.success(request, 'Refund details updated successfully.')
     return redirect(detail_url)
+
 
 
 @login_required(login_url='superadmin_login')
@@ -6030,7 +5915,19 @@ def add_payout(request, vendor_id):
             )
 
             payout.save()
+            create_notification(
+                vendor,
+                title='Monthly Payout Received',
+                message=f'Your monthly payout of ₹{full_payable:.2f} for {month:02d}/{year} has been released successfully. Reference: {payout.reference}.',
+                category='payment',
+                target_url=reverse('vendor_wallet'),
+                recipient_field='recipient_vendor'
+            )
 
+            messages.success(
+                request,
+                f'Full monthly payout of ₹{full_payable:.2f} released successfully.'
+            )
             messages.success(
                 request,
                 f'Full monthly payout of ₹{full_payable:.2f} '
@@ -11119,6 +11016,25 @@ def admin_vendor_banner_approve(request, banner_id):
 
     banner.save()
 
+    # SEND VENDOR NOTIFICATION
+    if action == 'approve':
+        title = 'Banner Request Approved'
+        message = f'Your banner request "{banner.title}" has been approved.'
+    else:
+        title = 'Banner Request Rejected'
+        message = f'Your banner request "{banner.title}" has been rejected.'
+
+    create_notification(
+        banner.vendor,
+        title=title,
+        message=message,
+        category='announcement',
+        target_url=reverse(
+            'vendor_banner_detail'
+        ),
+        recipient_field='recipient_vendor'
+    )
+
     return redirect(
         'admin_banner_detail',
         banner_id=banner.id
@@ -11813,3 +11729,60 @@ def vendor_payout_month_detail(request, vendor_id, year, month):
         'superadmin/vendor_payout_month_detail.html',
         context
     )
+
+@login_required
+def admin_notifications(request):
+    notifications = Notification_db.objects.filter(
+        recipient=request.user
+    ).order_by('-created_at')
+
+    context = {
+        'notifications': notifications,
+        'latest_notifications': notifications[:6],
+        'unread_count': notifications.filter(is_read=False).count(),
+        'total_count': notifications.count(),
+    }
+    return render(request, 'superadmin/notifications.html', context)
+@login_required
+def open_admin_notification(request, notification_id):
+    notification = get_object_or_404(
+        Notification_db,
+        id=notification_id,
+        recipient=request.user
+    )
+
+    notification.is_read = True
+    notification.save(update_fields=['is_read'])
+
+    if notification.target_url:
+        return redirect(notification.target_url)
+
+    return redirect('admin_notifications')
+@login_required
+def admin_mark_all_notifications_read(request):
+    Notification_db.objects.filter(
+        recipient=request.user,
+        is_read=False
+    ).update(is_read=True)
+    messages.success(request, 'All notifications marked as read.')
+    return redirect('admin_notifications')
+
+@login_required
+def admin_delete_all_notifications(request):
+    Notification_db.objects.filter(
+        recipient=request.user
+    ).delete()
+    messages.success(request, 'All notifications deleted successfully.')
+    return redirect('admin_notifications')
+
+@login_required
+def admin_delete_notification(request, notification_id):
+    notification = get_object_or_404(
+        Notification_db,
+        id=notification_id,
+        recipient=request.user
+    )
+    notification.delete()
+    messages.success(request, 'Notification deleted successfully.')
+    return redirect('admin_notifications')
+

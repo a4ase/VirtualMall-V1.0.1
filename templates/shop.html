@@ -40,7 +40,7 @@
                             </div>
                             {% for category in product_categories %}
                                 <div class="swiper-slide">
-                                    <a href="?category={{ category.id }}"
+                                    <a href="{% url 'shop_by_category' category.slug %}"
                                     class="single-category-one">
 
                                         {% if category.image %}
@@ -98,69 +98,68 @@
                                 </div>
                             </div> -->
                         </div>
-                        <!-- Product Filter  -->
-                        <form method="GET" action="{% url 'shop' %}">
-                            <div class="nice-select-area-wrapper-and-button">
+<!-- Product Filter -->
+<form method="GET"
+      action="{% if selected_category %}{% url 'shop_by_category' selected_category.slug %}{% else %}{% url 'shop' %}{% endif %}">
 
-                                <div class="nice-select-wrapper-1">
+    <div class="nice-select-area-wrapper-and-button">
+        <div class="nice-select-wrapper-1">
 
-                                    <!-- Category Filter -->
-                                    <div class="single-select">
-                                        <select name="category">
-                                            <option value="">All Categories</option>
-                                            {% for category in product_categories %}
-                                                <option value="{{ category.id }}"
-                                                    {% if request.GET.category == category.id|stringformat:"s" %}selected{% endif %}>
-                                                    {{ category.name }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
+<!-- Category Filter -->
+<div class="single-select">
+    <select onchange="updateCategoryFilter(this)">
+        <option value="">All Categories</option>
+        {% for category in product_categories %}
+            <option value="{{ category.slug }}"
+                {% if selected_category and selected_category.slug == category.slug %}selected{% endif %}>
+                {{ category.name }}
+            </option>
+        {% endfor %}
+    </select>
+</div>
 
-                                    <!-- Brand Filter -->
-                                    <div class="single-select">
-                                        <select name="brand">
-                                            <option value="">All Brands</option>
-                                            {% for brand in brands %}
-                                                <option value="{{ brand }}"
-                                                    {% if request.GET.brand == brand %}selected{% endif %}>
-                                                    {{ brand }}
-                                                </option>
-                                            {% endfor %}
-                                        </select>
-                                    </div>
+            <!-- Brand Filter -->
+            <div class="single-select">
+                <select name="brand">
+                    <option value="">All Brands</option>
+                    {% for brand in brands %}
+                        <option value="{{ brand }}"
+                            {% if request.GET.brand == brand %}selected{% endif %}>
+                            {{ brand }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
 
-                                    <!-- Price Filter -->
-                                    <div class="single-select">
-                                        <select name="price">
-                                            <option value="">All Prices</option>
-                                            <option value="0-500" {% if request.GET.price == '0-500' %}selected{% endif %}>Under ₹500</option>
-                                            <option value="500-1000" {% if request.GET.price == '500-1000' %}selected{% endif %}>₹500 - ₹1000</option>
-                                            <option value="1000-5000" {% if request.GET.price == '1000-5000' %}selected{% endif %}>₹1000 - ₹5000</option>
-                                            <option value="5000-10000" {% if request.GET.price == '5000-10000' %}selected{% endif %}>₹5000 - ₹10000</option>
-                                            <option value="10000+" {% if request.GET.price == '10000+' %}selected{% endif %}>Above ₹10000</option>
-                                        </select>
-                                    </div>
+            <!-- Price Filter -->
+            <div class="single-select">
+                <select name="price">
+                    <option value="">All Prices</option>
+                    <option value="0-500" {% if request.GET.price == '0-500' %}selected{% endif %}>Under ₹500</option>
+                    <option value="500-1000" {% if request.GET.price == '500-1000' %}selected{% endif %}>₹500 - ₹1000</option>
+                    <option value="1000-5000" {% if request.GET.price == '1000-5000' %}selected{% endif %}>₹1000 - ₹5000</option>
+                    <option value="5000-10000" {% if request.GET.price == '5000-10000' %}selected{% endif %}>₹5000 - ₹10000</option>
+                    <option value="10000+" {% if request.GET.price == '10000+' %}selected{% endif %}>Above ₹10000</option>
+                </select>
+            </div>
 
-                                    <!-- Discount Filter -->
-                                    <div class="single-select">
-                                        <select name="discount">
-                                            <option value="">All Products</option>
-                                            <option value="discounted" {% if request.GET.discount == 'discounted' %}selected{% endif %}>
-                                                Discounted Products
-                                            </option>
-                                        </select>
-                                    </div>
+            <!-- Discount Filter -->
+            <div class="single-select">
+                <select name="discount">
+                    <option value="">All Products</option>
+                    <option value="discounted" {% if request.GET.discount == 'discounted' %}selected{% endif %}>
+                        Discounted Products
+                    </option>
+                </select>
+            </div>
+        </div>
 
-                                </div>
-
-                                <div class="button-area">
-                                    <button type="submit" class="rts-btn">Filter</button>
-                                    <button class="rts-btn"><a href="{% url 'shop' %}" >Reset Filter</a></button>
-                                </div>
-
-                            </div>
-                        </form>
+        <div class="button-area">
+            <button type="submit" class="rts-btn">Filter</button>
+            <a href="{% url 'shop' %}" class="rts-btn">Reset Filter</a>
+        </div>
+    </div>
+</form>
                     </div>
                     <div class="tab-content" id="myTabContent">
                         <div class="product-area-wrapper-shopgrid-list mt--20 tab-pane fade show active" id="home-tab-pane" role="tabpanel" aria-labelledby="home-tab" tabindex="0">
@@ -738,5 +737,19 @@
 <div class="modal-backdrop fade show"></div>
 {% endif %}
 
+<script>
+function updateCategoryFilter(select) {
+    const slug = select.value;
+    const form = select.closest('form');
+    form.action = slug ? `/shop/${slug}/` : "{% url 'shop' %}";
+}
 
+document.querySelector('form').addEventListener('submit', function() {
+    this.querySelectorAll('select[name]').forEach(function(select) {
+        if (!select.value) {
+            select.disabled = true;
+        }
+    });
+});
+</script>
 {% endblock %}

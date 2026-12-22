@@ -326,40 +326,59 @@
                         <a href="javascript:void(0);"><i class="ti ti-mail"></i><span class="badge rounded-pill">1</span></a>
                     </li> -->
 
-                    <!-- Notifications -->
-                    <li class="nav-item dropdown nav-item-box">
-                        <a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
-                            <i class="ti ti-bell"></i>
+<!-- Notifications -->
+<li class="nav-item dropdown nav-item-box">
+    <a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
+        <i class="ti ti-bell"></i>
+        {% if admin_unread_count %}
+            <span class="badge bg-danger">{{ admin_unread_count }}</span>
+        {% endif %}
+    </a>
+    <div class="dropdown-menu notifications">
+        <div class="topnav-dropdown-header">
+            <h5 class="notification-title">Notifications</h5>
+            <form method="POST" action="{% url 'admin_mark_all_notifications_read' %}">
+                {% csrf_token %}
+                <button type="submit" class="clear-noti border-0 bg-transparent">
+                    Mark all as read
+                </button>
+            </form>
+        </div>
+        <div class="noti-content">
+            <ul class="notification-list">
+                {% for notification in admin_latest_notifications %}
+                    <li class="notification-message">
+                        <a href="{% url 'open_admin_notification' notification.id %}">
+                            <div class="media d-flex">
+                                <span class="avatar flex-shrink-0">
+                                    <i class="ti ti-bell fs-4"></i>
+                                </span>
+                                <div class="flex-grow-1">
+                                    <p class="noti-details">
+                                        <span class="noti-title">{{ notification.title }}</span>
+                                        {{ notification.message }}
+                                    </p>
+                                    <p class="noti-time">
+                                        {{ notification.created_at|timesince }} ago
+                                        <span class="badge bg-primary ms-1">New</span>
+                                    </p>
+                                </div>
+                            </div>
                         </a>
-                        <div class="dropdown-menu notifications">
-                            <div class="topnav-dropdown-header">
-                                <h5 class="notification-title">Notifications</h5>
-                                <a href="javascript:void(0)" class="clear-noti">Mark all as read</a>
-                            </div>
-                            <div class="noti-content">
-                                <ul class="notification-list">
-                                    <!-- <li class="notification-message">
-                                        <a href="javascript:void(0);">
-                                            <div class="media d-flex">
-                                                <span class="avatar flex-shrink-0">
-                                                    <img alt="Img" src="{% static 'images/avatar-13.jpg' %}">
-                                                </span>
-                                                <div class="flex-grow-1">
-                                                    <p class="noti-details"><span class="noti-title">James Kirwin</span> confirmed his order. Order No: #78901. Estimated delivery: 2 days</p>
-                                                    <p class="noti-time">4 mins ago</p>
-                                                </div>
-                                            </div>
-                                        </a>
-                                    </li> -->
-                                    
-                                </ul>
-                            </div>
-                            <div class="topnav-dropdown-footer d-flex align-items-center gap-3">
-                                <a href="#" class="btn btn-secondary btn-md w-100">Cancel</a>
-                                <a href="javascript:void(0);" class="btn btn-primary btn-md w-100">View all</a>
-                            </div>
-                        </div>
                     </li>
+                {% empty %}
+                    <li class="notification-message text-center p-3">
+                        No notifications available.
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="topnav-dropdown-footer d-flex align-items-center gap-3">
+            <a href="#" class="btn btn-secondary btn-md w-100">Cancel</a>
+            <a href="{% url 'admin_notifications' %}" class="btn btn-primary btn-md w-100">View all</a>
+        </div>
+    </div>
+</li>
 
                     <li class="nav-item nav-item-box">
                         <a href="javascript:void(0);"><i class="ti ti-settings"></i></a>

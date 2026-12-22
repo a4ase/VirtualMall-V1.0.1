@@ -505,43 +505,57 @@
                     <div class="col-xl-3 col-lg-4 col-md-12 offset-xl-1  rts-sticky-column-item">
                         <div class="theiaStickySidebar">
 <div class="shop-sight-sticky-sidevbar mb--20">
-
     <h6 class="title">Available Offers</h6>
 
-{% for discount in available_discounts %}
-
-    <div class="single-offer-area">
-
-        <div class="icon">
-            {% if discount.discount_type == 'percentage' %}
-                <i class="fa-solid fa-percent"></i>
-            {% else %}
-                <i class="fa-solid fa-tag"></i>
-            {% endif %}
-        </div>
-
-        <div class="details">
-
-            <h6>{{ discount.name }}</h6>
-
-            <p>
-                {% if discount.discount_type == 'percentage' %}
-                    Get {{ discount.value }}% discount on this product.
+    {% if product.offer_source and product.offer_name %}
+        <div class="single-offer-area">
+            <div class="icon">
+                {% if product.offer_badge|slice:"-1:" == '%' %}
+                    <i class="fa-solid fa-percent"></i>
                 {% else %}
-                    Get ₹{{ discount.value }} off on this product.
+                    <i class="fa-solid fa-tag"></i>
                 {% endif %}
-            </p>
-
+            </div>
+            <div class="details">
+                <h6>{{ product.offer_name }}</h6>
+                <p>
+                    {% if product.offer_badge|slice:"-1:" == '%' %}
+                        Get {{ product.offer_badge }} discount on this product.
+                    {% else %}
+                        Get {{ product.offer_badge }} discount on this product.
+                    {% endif %}
+                </p>
+            </div>
         </div>
+    {% endif %}
 
-    </div>
-
-{% empty %}
-
-    <p>No special offers available for this product.</p>
-
-{% endfor %}
-
+    {% for discount in available_discounts %}
+        {% if not product.offer_source or discount.id != product.offer_id %}
+            <div class="single-offer-area">
+                <div class="icon">
+                    {% if discount.discount_type == 'percentage' %}
+                        <i class="fa-solid fa-percent"></i>
+                    {% else %}
+                        <i class="fa-solid fa-tag"></i>
+                    {% endif %}
+                </div>
+                <div class="details">
+                    <h6>{{ discount.name }}</h6>
+                    <p>
+                        {% if discount.discount_type == 'percentage' %}
+                            Get {{ discount.value }}% discount on this product.
+                        {% else %}
+                            Get ₹{{ discount.value }} off on this product.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        {% endif %}
+    {% empty %}
+        {% if not product.offer_source %}
+            <p>No special offers available for this product.</p>
+        {% endif %}
+    {% endfor %}
 </div>
                             <!-- <div class="our-payment-method">
 

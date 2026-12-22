@@ -25,6 +25,7 @@ from app import views as app_views
 urlpatterns = [
     path('', app_views.index, name='index'),
     path('shop/', app_views.shop, name='shop'),
+    path('shop/<slug:category_slug>/', app_views.shop, name='shop_by_category'),
     path('product-quick-view/<str:product_id>/',app_views.product_quick_view,name='product_quick_view'),
     path('search/', app_views.global_search, name='global_search'),
     path('categories/', app_views.categories_page, name='categories'),
@@ -47,6 +48,7 @@ urlpatterns = [
     path('compare/add/<int:product_id>/', app_views.add_to_compare, name='add_to_compare'),
 
     path('services/', app_views.services_page, name='services'),
+    path('services/<slug:category_slug>/', app_views.services_page, name='services_by_category'),
     path('service/<slug:slug>/',app_views.service_detail,name='service_detail'),
     path('service-booking/<slug:slug>/',app_views.create_service_booking,name='create_service_booking'),
     path('service-quick-view/<int:service_id>/',app_views.service_quick_view,name='service_quick_view'),
@@ -57,6 +59,7 @@ urlpatterns = [
     path('order-details/<str:order_id>/',app_views.order_details,name='order_details'),
     path('order/<str:order_id>/cancel/',app_views.cancel_order,name='cancel_order'),  
     path('submit-order-reviews/<str:order_id>/', app_views.submit_order_reviews, name='submit_order_reviews'),
+    path('submit-service-review/<str:booking_id>/', app_views.submit_service_review, name='submit_service_review'),
 
     path('customer/return/request/<int:item_id>/',app_views.request_product_return,name='request_product_return'),  
 

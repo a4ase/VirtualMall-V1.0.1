@@ -334,35 +334,37 @@
   <div class="col-12">
 
     <!-- Filter bar -->
-    <div class="filter-bar">
-      <form method="GET" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;">
+<div class="filter-bar">
+    <form method="GET" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:100%;">
         <div class="search-wrap">
-          <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
-          <input type="text" name="search" value="{{ search }}" placeholder="Search reviewer, product…">
+            <iconify-icon icon="solar:magnifer-broken"></iconify-icon>
+            <input type="text" name="search" value="{{ search }}" placeholder="Search reviewer, product or service…">
         </div>
 
         <select name="status" onchange="this.form.submit()">
-          <option value="">All Status</option>
-          <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
-          <option value="pending"   {% if status_filter == 'pending'   %}selected{% endif %}>Pending</option>
-          <option value="rejected"  {% if status_filter == 'rejected'  %}selected{% endif %}>Rejected</option>
+            <option value="">All Status</option>
+            <option value="published" {% if status_filter == 'published' %}selected{% endif %}>Published</option>
+            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
         </select>
 
         <select name="rating" onchange="this.form.submit()">
-          <option value="">All Ratings</option>
-          {% for i in "54321" %}
-          <option value="{{ i }}" {% if rating_filter == i %}selected{% endif %}>{{ i }} ★</option>
-          {% endfor %}
+            <option value="">All Ratings</option>
+            {% for i in "54321" %}
+                <option value="{{ i }}" {% if rating_filter == i %}selected{% endif %}>{{ i }} ★</option>
+            {% endfor %}
         </select>
 
         <button type="submit" class="btn btn-primary btn-sm px-3" style="font-size:12px;">
-          <iconify-icon icon="solar:magnifer-broken" style="font-size:13px;"></iconify-icon>
+            <iconify-icon icon="solar:magnifer-broken" style="font-size:13px;"></iconify-icon>
         </button>
+
         {% if status_filter or rating_filter or search %}
-        <a href="{% url 'vendor_reviews' %}" class="btn btn-sm btn-outline-secondary px-3" style="font-size:12px;">Clear</a>
+            <a href="{% url 'vendor_reviews' %}" class="btn btn-sm btn-outline-secondary px-3" style="font-size:12px;">Clear</a>
         {% endif %}
-      </form>
-    </div>
+    </form>
+</div>
+
 
     <!-- Review cards -->
     {% if page_obj %}
@@ -401,23 +403,32 @@
                 <span style="font-size:11px;color:#8a8fa3;margin-left:4px;">{{ review.rating }}/5</span>
               </div>
 
-              <!-- Product & date -->
-              <div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;">
-                <span style="font-size:11px;color:#4f46e5;font-weight:500;">
-                  <iconify-icon icon="solar:box-broken" style="font-size:12px;"></iconify-icon>
-                  {{ review.product.name }}
-                </span>
-                <span style="font-size:11px;color:#8a8fa3;">
-                  <iconify-icon icon="solar:calendar-broken" style="font-size:12px;"></iconify-icon>
-                  {{ review.created_at|date:"d M Y" }}
-                </span>
-                {% if review.reviewer_email %}
-                <span style="font-size:11px;color:#8a8fa3;">
-                  <iconify-icon icon="solar:letter-broken" style="font-size:12px;"></iconify-icon>
-                  {{ review.reviewer_email }}
-                </span>
-                {% endif %}
-              </div>
+<!-- Product / Service & date -->
+<div style="display:flex;align-items:center;gap:12px;margin-top:4px;flex-wrap:wrap;">
+    <span style="font-size:11px;color:#4f46e5;font-weight:500;">
+        {% if review.product %}
+            <iconify-icon icon="solar:box-broken" style="font-size:12px;"></iconify-icon>
+            {{ review.product.name }}
+            <span>(Product)</span>
+        {% elif review.service %}
+            <iconify-icon icon="solar:case-round-broken" style="font-size:12px;"></iconify-icon>
+            {{ review.service.name }}
+            <span>(Service)</span>
+        {% endif %}
+    </span>
+
+    <span style="font-size:11px;color:#8a8fa3;">
+        <iconify-icon icon="solar:calendar-broken" style="font-size:12px;"></iconify-icon>
+        {{ review.created_at|date:"d M Y" }}
+    </span>
+
+    {% if review.reviewer_email %}
+        <span style="font-size:11px;color:#8a8fa3;">
+            <iconify-icon icon="solar:letter-broken" style="font-size:12px;"></iconify-icon>
+            {{ review.reviewer_email }}
+        </span>
+    {% endif %}
+</div>
             </div>
           </div>
 
@@ -490,30 +501,29 @@
       {% endfor %}
 
       <!-- Pagination -->
-      {% if page_obj.has_other_pages %}
-      <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:16px;">
-        {% if page_obj.has_previous %}
-          <a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
-             class="pag-btn">
+{% if page_obj.has_other_pages %}
+<div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:16px;">
+    {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}&status={{ status_filter|urlencode }}&rating={{ rating_filter|urlencode }}&search={{ search|urlencode }}" class="pag-btn">
             <iconify-icon icon="solar:alt-arrow-left-broken"></iconify-icon>
-          </a>
-        {% endif %}
-        {% for num in page_obj.paginator.page_range %}
-          {% if page_obj.number == num %}
+        </a>
+    {% endif %}
+
+    {% for num in page_obj.paginator.page_range %}
+        {% if page_obj.number == num %}
             <span class="pag-btn active">{{ num }}</span>
-          {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
-            <a href="?page={{ num }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
-               class="pag-btn">{{ num }}</a>
-          {% endif %}
-        {% endfor %}
-        {% if page_obj.has_next %}
-          <a href="?page={{ page_obj.next_page_number }}&status={{ status_filter }}&rating={{ rating_filter }}&search={{ search }}"
-             class="pag-btn">
-            <iconify-icon icon="solar:alt-arrow-right-broken"></iconify-icon>
-          </a>
+        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+            <a href="?page={{ num }}&status={{ status_filter|urlencode }}&rating={{ rating_filter|urlencode }}&search={{ search|urlencode }}" class="pag-btn">{{ num }}</a>
         {% endif %}
-      </div>
-      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}&status={{ status_filter|urlencode }}&rating={{ rating_filter|urlencode }}&search={{ search|urlencode }}" class="pag-btn">
+            <iconify-icon icon="solar:alt-arrow-right-broken"></iconify-icon>
+        </a>
+    {% endif %}
+</div>
+{% endif %}
 
     {% else %}
       <div class="detail-card">

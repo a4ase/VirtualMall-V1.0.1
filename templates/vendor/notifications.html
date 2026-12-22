@@ -6,16 +6,6 @@
 {% block content %}
 
 
-<div class="navbar-header">
-    <div class="d-flex align-items-center">
-        <div class="topbar-item">
-            <button type="button" class="button-toggle-menu me-2">
-                <iconify-icon icon="solar:hamburger-menu-broken" class="fs-24 align-middle"></iconify-icon>
-            </button>
-        </div>
-    </div>
-</div>
-<!-- Page Title -->
 <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
     <div class="d-flex align-items-center gap-2">
         <i class="bx bx-bell text-primary" style="font-size:32px;"></i>
@@ -25,10 +15,23 @@
         </div>
     </div>
 
-    <button type="button" class="btn btn-primary d-flex align-items-center gap-2">
-        <i class="bx bx-check-double fs-16"></i>
-        Mark All as Read
-    </button>
+    <div class="d-flex align-items-center gap-2 ms-auto">
+        <form method="POST" action="{% url 'mark_all_vendor_notifications_read' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2">
+                <i class="bx bx-check-double fs-16"></i>
+                Mark All as Read
+            </button>
+        </form>
+
+        <form method="POST" action="{% url 'delete_all_vendor_notifications' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary d-flex align-items-center gap-2">
+                <i class="bx bx-trash fs-16"></i>
+                Clear All
+            </button>
+        </form>
+    </div>
 </div>
 <div class="row">
     <div class="col-md-6 col-xl-3">
@@ -215,160 +218,35 @@
     </div>
 </div>
 {% endfor %}
-
-{% comment %}
-<!-- Today Notifications -->
-<div class="card mb-3">
-    <div class="card-header py-2">
-        <h6 class="mb-0">
-            <i class="bx bx-calendar me-1"></i>Today, Dec 21, 2026
-        </h6>
-    </div>
-    <div class="list-group list-group-flush">
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-cart fs-24 text-primary"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">New Order Received</h6>
-                        <p class="text-muted mb-0 small">You received a new order #ORD-000245 from John Doe.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">10:45 AM</small>
-                    <span class="badge bg-primary-subtle text-primary">New</span>
-                    <button type="button" class="btn btn-outline-primary btn-sm">Mark as Read</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-success bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-calendar-check fs-24 text-success"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">New Service Booking</h6>
-                        <p class="text-muted mb-0 small">A new service booking #BK-000031 has been made.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">09:30 AM</small>
-                    <span class="badge bg-primary-subtle text-primary">New</span>
-                    <button type="button" class="btn btn-outline-primary btn-sm">Mark as Read</button>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Yesterday Notifications -->
-<div class="card mb-3">
-    <div class="card-header py-2">
-        <h6 class="mb-0">
-            <i class="bx bx-calendar me-1"></i>Yesterday, Dec 20, 2026
-        </h6>
-    </div>
-    <div class="list-group list-group-flush">
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-info bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-star fs-24 text-info"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">New Product Review</h6>
-                        <p class="text-muted mb-0 small">A customer reviewed your product 5 stars.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">06:20 PM</small>
-                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
-                    <span class="text-muted">—</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-success bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-wallet fs-24 text-success"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">Payout Completed</h6>
-                        <p class="text-muted mb-0 small">Your payout of ₹2,500 has been processed successfully.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">02:15 PM</small>
-                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
-                    <span class="text-muted">—</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Earlier Notifications -->
-<div class="card mb-3">
-    <div class="card-header py-2">
-        <h6 class="mb-0">
-            <i class="bx bx-calendar me-1"></i>Earlier
-        </h6>
-    </div>
-    <div class="list-group list-group-flush">
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-warning bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-info-circle fs-24 text-warning"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">Admin Announcement</h6>
-                        <p class="text-muted mb-0 small">Holiday schedule: Store will be closed on Dec 25.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">Dec 19, 11:10 AM</small>
-                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
-                    <span class="text-muted">—</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="list-group-item">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="avatar-md bg-danger bg-opacity-10 rounded d-flex align-items-center justify-content-center">
-                        <i class="bx bx-error fs-24 text-danger"></i>
-                    </div>
-                    <div>
-                        <h6 class="mb-1">Low Stock Alert</h6>
-                        <p class="text-muted mb-0 small">Product 'Wireless Mouse' is running low in stock.</p>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-3">
-                    <small class="text-muted">Dec 18, 05:45 PM</small>
-                    <span class="badge bg-secondary-subtle text-secondary">Read</span>
-                    <span class="text-muted">—</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endcomment %}
 <!-- Pagination -->
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-    <p class="text-muted mb-0 small">Showing 1 to 5 of 8 notifications</p>
+    <p class="text-muted mb-0 small">
+        Showing {{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }} notifications
+    </p>
+
     <nav>
         <ul class="pagination pagination-sm mb-0">
-            <li class="page-item active"><a class="page-link" href="#">1</a></li>
-            <li class="page-item"><a class="page-link" href="#">2</a></li>
-            <li class="page-item"><a class="page-link" href="#"><i class="bx bx-chevron-right"></i></a></li>
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                        <i class="bx bx-chevron-left"></i>
+                    </a>
+                </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                        <i class="bx bx-chevron-right"></i>
+                    </a>
+                </li>
+            {% endif %}
         </ul>
     </nav>
 </div>

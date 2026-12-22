@@ -48,7 +48,7 @@
                             {% for category in service_categories %}
                             <div class="swiper-slide">
 
-                                <a href="{% url 'services' %}?category={{ category.id }}"
+                                <a href="{% url 'services_by_category' category.slug %}"
                                    class="single-category-one">
 
                                     {% if category.icon %}

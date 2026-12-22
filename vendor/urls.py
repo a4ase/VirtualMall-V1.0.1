@@ -124,6 +124,8 @@ urlpatterns = [
     path('search/',                        views.vendor_global_search,           name='vendor_global_search'),
     path('notifications/', views.vendor_notifications, name='vendor_notifications'),
     path('notifications/open/<int:notification_id>/', views.open_vendor_notification, name='open_vendor_notification'),
+    path('notifications/mark-all-read/', views.mark_all_vendor_notifications_read, name='mark_all_vendor_notifications_read'),
+    path('notifications/delete-all/', views.delete_all_vendor_notifications, name='delete_all_vendor_notifications'),
     # ----banner----------
     path('banner/',                        views.vendor_banner,                  name='vendor_banner'),
     path('banner/add/',                    views.vendor_banner_add,              name='vendor_banner_add'),

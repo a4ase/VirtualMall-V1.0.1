@@ -28,7 +28,7 @@ from PIL import Image
 from openpyxl.utils import get_column_letter
 from django.contrib.auth.models import User
 from app.notification_utils import create_notification
-
+from django.urls import reverse
  
 def get_vendor(request):
     try:
@@ -3424,30 +3424,23 @@ def vendor_refunds(request):
         context
     )
 
+
 @vendor_login_required
 @require_POST
 def vendor_request_refund(request, order_id):
-
     vendor = request.vendor
     action = request.POST.get('action')
     return_id = request.POST.get('return_id')
 
-    # ==========================================
-    # PRODUCT RETURN REFUND ACCEPT / REJECT
-    # ==========================================
     if return_id:
-
         if action not in ['accept', 'reject']:
             messages.error(request, "Invalid return refund action.")
             return redirect('vendor_refunds')
 
         with transaction.atomic():
-
             sales_return = get_object_or_404(
                 SalesReturn.objects.select_for_update().select_related('order'),
-                pk=return_id,
-                vendor=vendor,
-                order__order_id=order_id,
+                pk=return_id, vendor=vendor, order__order_id=order_id,
                 return_status='received'
             )
 
@@ -3456,33 +3449,18 @@ def vendor_request_refund(request, order_id):
                 return redirect('vendor_refunds')
 
             if sales_return.order.payment_status != 'paid':
-                messages.error(
-                    request,
-                    "Refund is available only for paid orders."
-                )
+                messages.error(request, "Refund is available only for paid orders.")
                 return redirect('vendor_refunds')
 
-            existing_request = OrderRefundRequest_db.objects.filter(
-                sales_return=sales_return
-            ).exists()
-
-            if existing_request:
-                messages.warning(
-                    request,
-                    "Refund request already exists for this return."
-                )
+            if OrderRefundRequest_db.objects.filter(sales_return=sales_return).exists():
+                messages.warning(request, "Refund request already exists for this return.")
                 return redirect('vendor_refunds')
 
             if action == 'accept':
-
                 sales_return.return_status = 'accepted'
+                sales_return.save(update_fields=['return_status', 'updated_at'])
 
-                sales_return.save(update_fields=[
-                    'return_status',
-                    'updated_at'
-                ])
-
-                OrderRefundRequest_db.objects.create(
+                refund_request = OrderRefundRequest_db.objects.create(
                     order=sales_return.order,
                     vendor=vendor,
                     sales_return=sales_return,
@@ -3490,47 +3468,39 @@ def vendor_request_refund(request, order_id):
                     request_status='accepted',
                     refund_status='pending',
                     refund_requested=True,
-                    request_note=(
-                        f"Product return refund accepted by vendor: "
-                        f"{vendor.shop_name}. Sent to Admin for processing."
-                    )
+                    request_note=f"Product return refund accepted by vendor: {vendor.shop_name}. Sent to Admin for processing."
                 )
+                messages.success(request, "Product return accepted. Refund request sent to Admin.")
 
-                messages.success(
-                    request,
-                    "Product return accepted. Refund request sent to Admin."
+                # ADMIN NOTIFICATION
+                create_notification(
+                    list(User.objects.filter(is_staff=True, is_active=True)),
+                    title='Product Return Refund Approved',
+                    message=f'Vendor {vendor.shop_name} approved refund for return #{sales_return.pk}. Order: {order_id}.',
+                    category='refund',
+                    target_url=reverse(
+                        'admin_refund_detail',
+                        kwargs={'request_id': refund_request.id}
+                    ) + '?source=order_refund',
+                    recipient_field='recipient'
                 )
-
             else:
-
                 sales_return.return_status = 'rejected'
-
-                sales_return.save(update_fields=[
-                    'return_status',
-                    'updated_at'
-                ])
-
-                messages.success(
-                    request,
-                    "Product return refund rejected successfully."
-                )
+                sales_return.save(update_fields=['return_status', 'updated_at'])
+                messages.success(request, "Product return refund rejected successfully.")
 
         return redirect('vendor_refunds')
 
-    # ==========================================
-    # EXISTING ORDER CANCELLATION REFUND
-    # ==========================================
     if action not in ['accept', 'reject']:
         messages.error(request, "Invalid refund action.")
         return redirect('vendor_refunds')
 
     with transaction.atomic():
-
         order = get_object_or_404(
             Order_db.objects.select_for_update().filter(
                 order_id=order_id,
-                items__vendor=vendor
-            ).distinct()
+                vendor=vendor
+            )
         )
 
         if order.order_status != 'cancelled':
@@ -3538,25 +3508,16 @@ def vendor_request_refund(request, order_id):
             return redirect('vendor_refunds')
 
         if order.payment_status != 'paid':
-            messages.error(
-                request,
-                "Refund is not eligible for this payment status."
-            )
+            messages.error(request, "Refund is not eligible for this payment status.")
             return redirect('vendor_refunds')
 
-        vendor_items = order.items.filter(
-            vendor=vendor,
-            product__added_by_admin=False
-        )
-
+        vendor_items = order.items.filter(vendor=vendor, product__added_by_admin=False)
         if not vendor_items.exists():
             messages.error(request, "No products found for this vendor.")
             return redirect('vendor_refunds')
 
         refund_request = OrderRefundRequest_db.objects.select_for_update().filter(
-            order=order,
-            vendor=vendor,
-            sales_return__isnull=True
+            order=order, vendor=vendor, sales_return__isnull=True
         ).first()
 
         if not refund_request:
@@ -3564,48 +3525,38 @@ def vendor_request_refund(request, order_id):
             return redirect('vendor_refunds')
 
         if refund_request.request_status != 'pending':
-            messages.warning(
-                request,
-                "You have already responded to this request."
-            )
+            messages.warning(request, "You have already responded to this request.")
             return redirect('vendor_refunds')
 
-        refund_amount = sum(
+        refund_request.refund_amount = sum(
             (item.line_total for item in vendor_items),
             Decimal('0.00')
         )
-
-        refund_request.refund_amount = refund_amount
+        refund_request.request_status = 'accepted' if action == 'accept' else 'rejected'
+        refund_request.refund_status = 'pending' if action == 'accept' else refund_request.refund_status
+        refund_request.refund_requested = action == 'accept'
+        refund_request.request_note = (
+            f"Refund {'accepted' if action == 'accept' else 'rejected'} by vendor: {vendor.shop_name}."
+            + (" Sent to Admin for approval." if action == 'accept' else "")
+        )
+        refund_request.save()
 
         if action == 'accept':
+            messages.success(request, "Refund request accepted and sent to Admin.")
 
-            refund_request.request_status = 'accepted'
-            refund_request.refund_status = 'pending'
-            refund_request.refund_requested = True
-            refund_request.request_note = (
-                f"Refund accepted by vendor: {vendor.shop_name}. "
-                "Sent to Admin for approval."
+            create_notification(
+                list(User.objects.filter(is_staff=True, is_active=True)),
+                title='Order Refund Approved',
+                message=f'Vendor {vendor.shop_name} approved refund request for order #{order_id}.',
+                category='refund',
+                target_url=reverse(
+                    'admin_refund_detail',
+                    kwargs={'request_id': refund_request.id}
+                ) + '?source=order_refund',
+                recipient_field='recipient'
             )
-
-            messages.success(
-                request,
-                "Refund request accepted and sent to Admin."
-            )
-
         else:
-
-            refund_request.request_status = 'rejected'
-            refund_request.refund_requested = False
-            refund_request.request_note = (
-                f"Refund rejected by vendor: {vendor.shop_name}."
-            )
-
-            messages.success(
-                request,
-                "Refund request rejected successfully."
-            )
-
-        refund_request.save()
+            messages.success(request, "Refund request rejected successfully.")
 
     return redirect('vendor_refunds')
 
@@ -5271,73 +5222,96 @@ def vendor_delete_account(request):
 @vendor_login_required
 def vendor_reviews(request):
     vendor = request.vendor
-    reviews = Review.objects.filter(
-        product__vendor=vendor
-    ).select_related('product', 'customer').order_by('-created_at')
+
+    all_reviews = Review.objects.filter(
+        Q(product__vendor=vendor) | Q(service__vendor=vendor)
+    ).select_related('product', 'service', 'customer').order_by('-created_at')
+
+    reviews = all_reviews
+
     status_filter = request.GET.get('status', '').strip()
     rating_filter = request.GET.get('rating', '').strip()
-    search        = request.GET.get('search', '').strip()
+    search = request.GET.get('search', '').strip()
+
     if status_filter in ['published', 'pending', 'rejected']:
         reviews = reviews.filter(status=status_filter)
+
     if rating_filter.isdigit():
         reviews = reviews.filter(rating=int(rating_filter))
+
     if search:
         reviews = reviews.filter(
             Q(reviewer_name__icontains=search) |
             Q(product__name__icontains=search) |
+            Q(service__name__icontains=search) |
             Q(title__icontains=search) |
             Q(body__icontains=search)
         )
-    all_reviews     = Review.objects.filter(product__vendor=vendor)
-    total_count     = all_reviews.count()
+
+    total_count = all_reviews.count()
     published_count = all_reviews.filter(status='published').count()
-    pending_count   = all_reviews.filter(status='pending').count()
-    rejected_count  = all_reviews.filter(status='rejected').count()
-    avg_rating      = all_reviews.filter(
-                          status='published'
-                      ).aggregate(avg=Avg('rating'))['avg'] or 0
-    rating_breakdown = {}
-    for i in range(1, 6):
-        rating_breakdown[i] = all_reviews.filter(rating=i).count()
-    paginator = Paginator(reviews, 10)
-    page_obj  = paginator.get_page(request.GET.get('page', 1))
-    context = {
-        'vendor':           vendor,
-        'page_title':       'Reviews',
-        'page_obj':         page_obj,
-        'total_count':      total_count,
-        'published_count':  published_count,
-        'pending_count':    pending_count,
-        'rejected_count':   rejected_count,
-        'avg_rating':       avg_rating,
-        'rating_breakdown': rating_breakdown,
-        'status_filter':    status_filter,
-        'rating_filter':    rating_filter,
-        'search':           search,
+    pending_count = all_reviews.filter(status='pending').count()
+    rejected_count = all_reviews.filter(status='rejected').count()
+
+    avg_rating = all_reviews.filter(
+        status='published'
+    ).aggregate(avg=Avg('rating'))['avg'] or 0
+
+    rating_breakdown = {
+        i: all_reviews.filter(rating=i).count()
+        for i in range(1, 6)
     }
+
+    paginator = Paginator(reviews, 10)
+    page_obj = paginator.get_page(request.GET.get('page', 1))
+
+    context = {
+        'vendor': vendor,
+        'page_title': 'Reviews',
+        'page_obj': page_obj,
+        'total_count': total_count,
+        'published_count': published_count,
+        'pending_count': pending_count,
+        'rejected_count': rejected_count,
+        'avg_rating': avg_rating,
+        'rating_breakdown': rating_breakdown,
+        'status_filter': status_filter,
+        'rating_filter': rating_filter,
+        'search': search,
+    }
+
     return render(request, 'vendor/vendor_reviews.html', context)
-
-
 
 @vendor_login_required
 def vendor_review_action(request, review_id):
     if request.method != 'POST':
         return redirect('vendor_reviews')
+
     vendor = request.vendor
-    review = get_object_or_404(Review, id=review_id, product__vendor=vendor)
+
+    review = get_object_or_404(
+        Review.objects.filter(
+            Q(product__vendor=vendor) | Q(service__vendor=vendor)
+        ),
+        id=review_id
+    )
+
     action = request.POST.get('action', '')
+
     if action == 'approve':
         review.status = 'published'
         review.save(update_fields=['status'])
         messages.success(request, f'Review by {review.reviewer_name} approved.')
+
     elif action == 'reject':
         review.status = 'rejected'
         review.save(update_fields=['status'])
         messages.success(request, f'Review by {review.reviewer_name} rejected.')
+
     elif action == 'delete':
         review.delete()
         messages.success(request, 'Review deleted successfully.')
-        return redirect('vendor_reviews')
+
     elif action == 'reply':
         reply = request.POST.get('admin_reply', '').strip()
         if reply:
@@ -5346,32 +5320,37 @@ def vendor_review_action(request, review_id):
             messages.success(request, 'Reply saved successfully.')
         else:
             messages.error(request, 'Reply cannot be empty.')
+
     return redirect('vendor_reviews')
-
-
 def vendor_review_detail_ajax(request, review_id):
     vendor_id = request.session.get('vendor_id')
     if not vendor_id:
         return JsonResponse({'error': 'Unauthorized'}, status=403)
+
     review = get_object_or_404(
-        Review.objects.select_related('product', 'customer'),
-        id=review_id, product__vendor_id=vendor_id
+        Review.objects.select_related('product', 'service', 'customer').filter(
+            Q(product__vendor_id=vendor_id) |
+            Q(service__vendor_id=vendor_id)
+        ),
+        id=review_id
     )
+
     return JsonResponse({
-        'id':            review.id,
+        'id': review.id,
         'reviewer_name': review.reviewer_name or 'Anonymous',
-        'reviewer_email':review.reviewer_email,
-        'rating':        review.rating,
-        'title':         review.title,
-        'body':          review.body,
-        'status':        review.status,
-        'admin_reply':   review.admin_reply,
-        'product_name':  review.product.name,
-        'product_id':    review.product.id,
-        'created_at':    review.created_at.strftime('%d %b %Y, %H:%M'),
+        'reviewer_email': review.reviewer_email,
+        'rating': review.rating,
+        'title': review.title,
+        'body': review.body,
+        'status': review.status,
+        'admin_reply': review.admin_reply,
+        'product_name': review.product.name if review.product else review.service.name,
+        'product_id': review.product.id if review.product else None,
+        'service_name': review.service.name if review.service else None,
+        'service_id': review.service.id if review.service else None,
+        'review_type': 'Product' if review.product else 'Service',
+        'created_at': review.created_at.strftime('%d %b %Y, %H:%M'),
     })
-
-
 # -------------------global search----------------------
 
 @vendor_login_required
@@ -7095,7 +7074,23 @@ def vendor_banner_add(request):
             else:
                 banner.services.set(selected_services)
                 banner.selected_packages.set(selected_packages)
+            # 8. SEND ADMIN NOTIFICATION
+            admin_users = list(User.objects.filter(
+                is_staff=True,
+                is_active=True
+            ))
 
+            create_notification(
+                admin_users,
+                title='New Banner Request',
+                message=f'A new banner request "{banner.title}" has been submitted by {vendor.name}.',
+                category='announcement',
+                target_url=reverse(
+                    'admin_vendor_banner_detail',
+                    kwargs={'banner_id': banner.id}
+                ),
+                recipient_field='recipient'
+            )
         except (ValueError, InvalidOperation, ValidationError) as e:
 
             messages.error(request, str(e),extra_tags="banner")
@@ -8096,7 +8091,8 @@ def vendor_notifications(request):
             'date': date,
             'notifications': items
         })
-    
+    paginator = Paginator(notifications, 5)
+    page_obj = paginator.get_page(request.GET.get('page'))
     context = {
         'notifications': notifications,
         'unread_count': notifications.filter(is_read=False).count(),
@@ -8109,6 +8105,7 @@ def vendor_notifications(request):
             category__in=['order', 'booking', 'payment', 'review']
         ).count(),
         'notification_groups': notification_groups,
+        'page_obj': page_obj,
     }
 
     return render(request, 'vendor/notifications.html', context)
@@ -8131,4 +8128,22 @@ def open_vendor_notification(request, notification_id):
         return redirect(notification.target_url)
     
 
+    return redirect('vendor_notifications')
+
+@vendor_login_required
+@require_POST
+def mark_all_vendor_notifications_read(request):
+    Notification_db.objects.filter(
+        recipient_vendor_id=request.session.get('vendor_id'),
+        is_read=False
+    ).update(is_read=True)
+    return redirect('vendor_notifications')
+
+
+@vendor_login_required
+@require_POST
+def delete_all_vendor_notifications(request):
+    Notification_db.objects.filter(
+        recipient_vendor_id=request.session.get('vendor_id')
+    ).delete()
     return redirect('vendor_notifications')

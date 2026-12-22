@@ -119,15 +119,34 @@ def admin_notifications(request):
         data['customer_unread_count'] = qs.filter(is_read=False).count()
 
     return data
-
 def vendor_latest_notifications(request):
     vendor_id = request.session.get('vendor_id')
 
     if not vendor_id:
-        return {'latest_notifications': []}
+        return {
+            'vendor_latest_notifications': [],
+            'vendor_unread_count': 0
+        }
 
     notifications = Notification_db.objects.filter(
-        recipient_vendor_id=vendor_id
-    ).order_by('-created_at')[:6]
+        recipient_vendor_id=vendor_id,
+        is_read=False
+    ).order_by('-created_at')
 
-    return {'latest_notifications': notifications}
+    return {
+        'vendor_latest_notifications': notifications[:6],
+        'vendor_unread_count': notifications.count()
+    }
+
+def admin_latest_notifications(request):
+    if not request.user.is_authenticated:
+        return {'admin_latest_notifications': [], 'admin_unread_count': 0}
+
+    notifications = Notification_db.objects.filter(
+        recipient=request.user, is_read=False
+    ).order_by('-created_at')
+
+    return {
+        'admin_latest_notifications': notifications[:6],
+        'admin_unread_count': notifications.count()
+    }

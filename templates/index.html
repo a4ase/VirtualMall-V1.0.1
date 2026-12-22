@@ -155,7 +155,7 @@
     <div class="swiper-slide">
 
         {% if category.category_type == 'product' %}
-            <a href="{% url 'shop' %}?category={{ category.id }}"
+            <a href="{% url 'shop_by_category' category.slug %}"
                class="single-category-one">
 
                 {% if category.image %}
@@ -167,7 +167,7 @@
             </a>
 
         {% elif category.category_type == 'service' %}
-            <a href="{% url 'services' %}?category={{ category.id }}"
+            <a href="{% url 'services_by_category' category.slug %}"
                class="single-category-one">
 
                 {% if category.icon %}
@@ -461,7 +461,7 @@
                                 {% if top_banners %}
                                     {% for banner in top_banners %}
 
-                                        <a href="#"
+                                        <a href="{% url 'banner_discount_items' banner.id %}"
                                         class="single-discount-with-bg {% if banner.order_id == 2 %}bg-2{% endif %}"
                                         style="background-image: url('{{ banner.image.url }}'); background-size: cover; background-position: center; background-repeat: no-repeat;">
 
@@ -493,7 +493,7 @@
                                         {% for service in services|slice:":1" %}
 
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}"class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %}"class="thumbnail-preview">
 
 {% if service.offer_source %}
     <div class="badge">
@@ -511,7 +511,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
+                                                        <a href="{% url 'service_detail' service.slug %}">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -535,7 +535,7 @@
                                                         <div class="cart-counter-action">
                                                             
 
-                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %} " class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -553,7 +553,7 @@
                                             {% for service in services|slice:":2" %}
 
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %} " class="thumbnail-preview">
 
 {% if service.offer_source %}
     <div class="badge">
@@ -571,7 +571,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
+                                                        <a href="{% url 'service_detail' service.slug %} ">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -595,7 +595,7 @@
                                                         <div class="cart-counter-action">
 
 
-                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %} " class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -617,7 +617,7 @@
                                         <div class="col-lg-6">
                                             {% for service in services|slice:"2:4" %}
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %} " class="thumbnail-preview">
 
 {% if service.offer_source %}
     <div class="badge">
@@ -635,7 +635,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
+                                                        <a href="{% url 'service_detail' service.slug %} ">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -658,7 +658,7 @@
 
                                                         <div class="cart-counter-action">
 
-                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %} " class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>
@@ -679,7 +679,7 @@
                                         <div class="col-lg-6">
                                             {% for service in services|slice:"4:6" %}
                                                 <div class="single-shopping-card-one discount-offer">
-                                                    <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="thumbnail-preview">
+                                                    <a href="{% url 'service_detail' service.slug %} " class="thumbnail-preview">
 
 {% if service.offer_source %}
     <div class="badge">
@@ -697,7 +697,7 @@
                                                     </a>
 
                                                     <div class="body-content">
-                                                        <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}">
+                                                        <a href="{% url 'service_detail' service.slug %} ">
                                                             <h4 class="title">{{ service.name }}</h4>
                                                         </a>
 
@@ -721,7 +721,7 @@
                                                         <div class="cart-counter-action">
                                                             
 
-                                                            <a href="{% url 'service_detail' service.slug %}{% if service.offer_source %}?offer_source={{ service.offer_source }}&offer_id={{ service.offer_id }}{% endif %}" class="rts-btn btn-primary radious-sm with-icon">
+                                                            <a href="{% url 'service_detail' service.slug %} " class="rts-btn btn-primary radious-sm with-icon">
                                                                 <div class="btn-text">Book Now</div>
                                                                 <div class="arrow-icon">
                                                                     <i class="fa-regular fa-cart-shopping"></i>

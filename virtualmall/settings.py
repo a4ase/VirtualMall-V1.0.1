@@ -77,6 +77,7 @@ TEMPLATES = [
                 'app.context_processors.cart_count',
                 'app.context_processors.admin_notifications',
                 'app.context_processors.vendor_latest_notifications',
+                'app.context_processors.admin_latest_notifications',
             ],
         },
     },

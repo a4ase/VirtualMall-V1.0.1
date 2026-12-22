@@ -114,14 +114,25 @@ def set_customer_session(request, customer):
     request.session.modified = True
 
 
-def attach_latest_offers(items, item_type, today, today_name):
+def attach_latest_offers(items, item_type, today, today_name, discounts=None, banners=None):
     items = list(items)
     if not items:
         return items
 
     relation = 'products' if item_type == 'product' else 'services'
-    discounts = Discount.objects.filter(is_active=True, valid_from__lte=today, valid_till__gte=today).prefetch_related(relation)
-    banners = Banner_db.objects.filter(status='approved', payment_status__in=['paid', 'not_required'], start_date__lte=today, end_date__gte=today).prefetch_related(relation)
+
+    if discounts is None:
+        discounts = Discount.objects.filter(
+            is_active=True, valid_from__lte=today, valid_till__gte=today
+        ).prefetch_related(relation)
+
+    if banners is None:
+        banners = Banner_db.objects.filter(
+            status='approved',
+            start_date__lte=today,
+            end_date__gte=today
+        ).prefetch_related(relation)
+
     offers_map = {}
 
     for discount in discounts:
@@ -147,7 +158,11 @@ def attach_latest_offers(items, item_type, today, today_name):
         if not offers:
             continue
 
-        _, _, source, offer = max(offers, key=lambda x: (x[0], x[1]))
+        banner_offers = [o for o in offers if o[2] == 'banner']
+        if banner_offers:
+            _, _, source, offer = max(banner_offers, key=lambda x: (x[0], x[1]))
+        else:
+            _, _, source, offer = max(offers, key=lambda x: (x[0], x[1]))
 
         if source == 'banner':
             value, offer_type, offer_name = offer.offer_amount, offer.offer_type, offer.title
@@ -160,12 +175,31 @@ def attach_latest_offers(items, item_type, today, today_name):
         item.offer_discount_amount = min(discount_amount, item.price)
         item.offer_final_price = item.price - item.offer_discount_amount
         item.offer_badge = f'{value:.0f}%' if offer_type == 'percentage' else f'₹{value:.0f}'
-
     return items
 
 def index(request):
     today = timezone.localdate()
     today_name = today.strftime('%A')
+
+    # COMMON OFFERS - FETCH ONCE
+    valid_discounts = list(
+        Discount.objects.filter(
+            is_active=True,
+            valid_from__lte=today,
+            valid_till__gte=today
+        ).prefetch_related('products', 'services')
+    )
+    random.shuffle(valid_discounts)
+
+    offer_banners = list(
+        Banner_db.objects.filter(
+            status='approved',
+             
+            start_date__lte=today,
+            end_date__gte=today
+        ).prefetch_related('products', 'services')
+    )
+
     # PRODUCT CATEGORIES
     product_categories = list(
         Category_db.objects.filter(
@@ -195,21 +229,22 @@ def index(request):
 
     # COMBINE BOTH CATEGORIES
     categories = product_categories + service_categories
-    # MIX PRODUCT AND SERVICE CATEGORIES
     random.shuffle(categories)
-    
+
     # LATEST PRODUCTS
     latest_products = list(
         Product.objects.filter(
             status='active',
-            stock__gt=0,
-            product_type='physical'
+            stock__gt=0
         ).select_related(
             'category', 'subcategory', 'unit', 'vendor'
         ).order_by('?')[:15]
     )
-    latest_products = attach_latest_offers(latest_products, 'product', today, today_name)
-    
+    latest_products = attach_latest_offers(
+        latest_products, 'product', today, today_name,
+        valid_discounts, offer_banners
+    )
+
     # SERVICES
     services = list(
         Service_db.objects.filter(
@@ -220,24 +255,16 @@ def index(request):
             'standalone_discounts'
         ).order_by('?')[:6]
     )
-
-    services = attach_latest_offers(services, 'service', today, today_name)
+    services = attach_latest_offers(
+        services, 'service', today, today_name,
+        valid_discounts, offer_banners
+    )
 
     # WEEKLY BEST SELLING PRODUCTS
-
     valid_order_statuses = [
-        'pending',
-        'confirmed',
-        'processing',
-        'shipped',
-        'delivered',
+        'pending', 'confirmed', 'processing', 'shipped', 'delivered'
     ]
-
-    valid_payment_statuses = [
-        'unpaid',
-        'paid',
-        'partial',
-    ]
+    valid_payment_statuses = ['unpaid', 'paid', 'partial']
 
     popular_product_categories = Category_db.objects.filter(
         is_active=True
@@ -254,14 +281,13 @@ def index(request):
     ).order_by(
         '-total_orders', 'name'
     )[:4]
-    # Each category-um athinte best-selling products
-    for category in popular_product_categories:
 
+    # EACH CATEGORY BEST-SELLING PRODUCTS
+    for category in popular_product_categories:
         category.weekly_products = Product.objects.filter(
             category=category,
             status='active',
-            stock__gt=0,
-            product_type='physical'
+            stock__gt=0
         ).annotate(
             total_sold=Sum(
                 'order_items__quantity',
@@ -279,27 +305,22 @@ def index(request):
         )[:6]
 
         category.weekly_products = attach_latest_offers(
-            category.weekly_products, 'product', today, today_name
+            category.weekly_products, 'product', today, today_name,
+            valid_discounts, offer_banners
         )
 
+    # TRENDING PRODUCTS
     trending_products = Product.objects.filter(
         status='active',
-        stock__gt=0,
-        product_type='physical'
+        stock__gt=0
     ).annotate(
         total_sold=Sum(
             'order_items__quantity',
             filter=Q(
                 order_items__order__order_status__in=[
-                    'confirmed',
-                    'processing',
-                    'shipped',
-                    'delivered'
+                    'confirmed', 'processing', 'shipped', 'delivered'
                 ],
-                order_items__order__payment_status__in=[
-                    'paid',
-                    'partial'
-                ]
+                order_items__order__payment_status__in=['paid', 'partial']
             )
         )
     ).filter(
@@ -309,7 +330,13 @@ def index(request):
     ).order_by(
         '-total_sold'
     )[:8]
-    trending_products = attach_latest_offers(trending_products, 'product', today, today_name)
+
+    trending_products = attach_latest_offers(
+        trending_products, 'product', today, today_name,
+        valid_discounts, offer_banners
+    )
+
+    # TOP BANNERS
     top_banners = Banner_db.objects.filter(
         status='approved',
         order_id__in=[1, 2],
@@ -317,12 +344,11 @@ def index(request):
         end_date__gte=today,
         services__isnull=False
     ).distinct().order_by('order_id')[:2]
-    # HOME PAGE MAIN SLIDER BANNERS
 
+    # HOME PAGE PRIORITY BANNERS
     home_priority_banners = []
 
     for position in [1, 2, 3]:
-
         banner = Banner_db.objects.filter(
             status='approved',
             banner_type='priority',
@@ -330,13 +356,12 @@ def index(request):
             start_date__lte=today,
             end_date__gte=today
         ).order_by(
-            'approved_at',
-            'created_at',
-            'id'
+            'approved_at', 'created_at', 'id'
         ).first()
 
         if banner:
             home_priority_banners.append(banner)
+
     # NORMAL BANNERS
     home_normal_banners = Banner_db.objects.filter(
         status='approved',
@@ -344,8 +369,9 @@ def index(request):
         start_date__lte=today,
         end_date__gte=today
     ).order_by('-created_at')
-    # COMBINE PRIORITY + NORMAL
+
     home_banners = home_priority_banners + list(home_normal_banners)
+
     # ACTIVE COLLECTIONS
     collections = Collection_db.objects.filter(
         created_by='admin',
@@ -354,53 +380,53 @@ def index(request):
     ).filter(
         Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
     ).order_by('order_id')
-    # ACTIVE DISCOUNTS
-    # COMMON DISCOUNT FILTER
-    valid_discounts = Discount.objects.filter(
-        is_active=True,
-        valid_from__lte=today,
-        valid_till__gte=today
-    ).filter(
-        Q(valid_days='') | Q(valid_days__icontains=today_name)
-    ).prefetch_related(
-        'products',
-        'services'
-    ).order_by('?')
+
     # PRODUCT DISCOUNTS - MAXIMUM 3
-    product_discounts = list(
-        valid_discounts.filter(
-            products__isnull=False
-        ).distinct()[:3]
-    )
-    # SERVICE DISCOUNTS - MINIMUM 1 (IF AVAILABLE)
-    service_discounts = list(
-        valid_discounts.filter(
-            services__isnull=False
-        ).distinct()
-    )
+    product_discounts = [
+        discount for discount in valid_discounts
+        if discount.valid_days == '' or today_name.lower() in [
+            day.lower() for day in discount.get_valid_days_list()
+        ]
+        if discount.products.all()
+    ][:3]
+
+    # SERVICE DISCOUNTS
+    service_discounts = [
+        discount for discount in valid_discounts
+        if discount.valid_days == '' or today_name.lower() in [
+            day.lower() for day in discount.get_valid_days_list()
+        ]
+        if discount.services.all()
+    ]
+
     # COMBINE DISCOUNTS
     discounts = product_discounts + service_discounts[:4 - len(product_discounts)]
-    # If service discounts are unavailable, fill remaining slots with product discounts
+
+    # FILL REMAINING SLOTS WITH PRODUCT DISCOUNTS
     if len(discounts) < 4:
-        extra_products = valid_discounts.filter(
-            products__isnull=False
-        ).exclude(
-            id__in=[discount.id for discount in discounts]
-        ).distinct()
-        discounts += list(extra_products[:4 - len(discounts)])
+        extra_products = [
+            discount for discount in valid_discounts
+            if discount not in discounts
+            and (discount.valid_days == '' or today_name.lower() in [
+                day.lower() for day in discount.get_valid_days_list()
+            ])
+            if discount.products.all()
+        ]
+        discounts += extra_products[:4 - len(discounts)]
+
     context = {
         'categories': categories,
         'latest_products': latest_products,
         'services': services,
         'popular_product_categories': popular_product_categories,
-        'trending_products':trending_products,
-        'top_banners':top_banners,
-        'home_banners':home_banners,
-        'discounts':discounts,
-        'collections' : collections,
+        'trending_products': trending_products,
+        'top_banners': top_banners,
+        'home_banners': home_banners,
+        'discounts': discounts,
+        'collections': collections,
     }
-    return render(request, 'index.html', context)
 
+    return render(request, 'index.html', context)
 def register(request):
 
     next_url = request.POST.get('next') or request.GET.get('next')
@@ -663,40 +689,47 @@ def customer_logout(request):
 
 @customer_login_required
 def cart(request):
-
     cart_data = request.session.get('cart', {})
     product_cart = cart_data.get('products', {})
     product_offers = cart_data.get('product_offers', {})
 
-    cart_products = []
-    cart_total = Decimal('0.00')
-    original_cart_total = Decimal('0.00')
-    total_discount = Decimal('0.00')
-
     today = timezone.localdate()
     today_name = today.strftime('%A')
 
+    product_ids = []
+    for pid in product_cart:
+        try:
+            product_ids.append(int(pid))
+        except (ValueError, TypeError):
+            continue
+
+    products = Product.objects.filter(
+        id__in=product_ids, status='active'
+    ).select_related(
+        'category', 'subcategory', 'vendor', 'unit'
+    ).in_bulk()
+
+    cart_products = []
+    cart_total = original_cart_total = total_discount = Decimal('0.00')
+
     for product_id, quantity in product_cart.items():
         try:
-            product = Product.objects.get(id=product_id, status='active')
+            product = products.get(int(product_id))
             quantity = int(quantity)
-
             if quantity < 1:
                 continue
 
             offer_info = product_offers.get(str(product.id), {})
-            source = offer_info.get('source', '')
-            offer_id = offer_info.get('id')
+            source, offer_id = offer_info.get('source', ''), offer_info.get('id')
             offer = None
             unit_discount = Decimal('0.00')
 
             if source == 'banner':
                 offer = Banner_db.objects.filter(
                     id=offer_id, products=product, status='approved',
-                    payment_status__in=['paid', 'not_required'],
+                     
                     start_date__lte=today, end_date__gte=today
                 ).first()
-
                 if offer:
                     unit_discount = (
                         product.price * offer.offer_amount / Decimal('100')
@@ -713,12 +746,13 @@ def cart(request):
                 ).filter(
                     Q(valid_days='') | Q(valid_days__icontains=today_name)
                 ).first()
-
             else:
                 offer = get_product_discount(product)
 
             if offer and source != 'banner':
-                unit_discount = offer.calculate_discount(product.price)['discount_amount']
+                unit_discount = offer.calculate_discount(
+                    product.price
+                )['discount_amount']
 
             original = product.price * quantity
             discount_amount = unit_discount * quantity
@@ -756,7 +790,6 @@ def cart(request):
         'total_discount': total_discount,
     })
 
-
 def _err(msg, status=400):
     return JsonResponse({'success': False, 'message': msg}, status=status)
 
@@ -774,7 +807,7 @@ def add_to_cart(request):
 
     def get_offer(product, source, offer_id):
         if source == 'banner':
-            return Banner_db.objects.filter(id=offer_id, products=product, status='approved', payment_status__in=['paid', 'not_required'], start_date__lte=today, end_date__gte=today).first()
+            return Banner_db.objects.filter(id=offer_id, products=product, status='approved',   start_date__lte=today, end_date__gte=today).first()
         return Discount.objects.filter(
             id=offer_id, products=product, is_active=True, valid_from__lte=today, valid_till__gte=today,
             vendor=None if product.added_by_admin else product.vendor
@@ -892,7 +925,7 @@ def checkout(request):
             if source == 'banner':
                 offer = Banner_db.objects.filter(
                     id=offer_id, products=product, status='approved',
-                    payment_status__in=['paid', 'not_required'],
+                     
                     start_date__lte=today, end_date__gte=today
                 ).first()
 
@@ -1092,7 +1125,7 @@ def place_order(request):
                         id=offer_id,
                         products=product,
                         status='approved',
-                        payment_status__in=['paid', 'not_required'],
+                         
                         start_date__lte=today,
                         end_date__gte=today
                     ).first()
@@ -1318,17 +1351,30 @@ def place_order(request):
                         title='New Order Received',
                         message=f'You received a new order #{order.order_number}.',
                         category='order',
-                        target_url=reverse('vendor_order_detailss', kwargs={'order_id': str(order.order_id)}),
+                        target_url=reverse(
+                            'vendor_order_detailss',
+                            kwargs={'order_id': str(order.order_id)}
+                        ),
                         recipient_field='recipient_vendor'
                     )
-                else:
-                    admin_users = list(User.objects.filter(is_staff=True, is_active=True))
-                    create_notification(
-                        admin_users,
-                        title='New Admin Order',
-                        message=f'A new order #{order.order_number} has been placed for admin products.',
-                        category='order'
-                    )
+
+                # ADMIN NOTIFICATION - BOTH ADMIN AND VENDOR ORDERS
+                admin_users = list(User.objects.filter(
+                    is_staff=True,
+                    is_active=True
+                ))
+
+                create_notification(
+                    admin_users,
+                    title='New Vendor Order' if group['order_type'] == 'vendor' else 'New Admin Order',
+                    message=f'A new order #{order.order_number} has been placed.',
+                    category='order',
+                    target_url=reverse(
+                        'order_detail',
+                        kwargs={'id': order.id}
+                    ),
+                    recipient_field='recipient'
+                )
 
                 created_orders.append({
                     'order_id': order.id,
@@ -1972,159 +2018,92 @@ def save_my_address(request):
         'message': 'Invalid request.'
     })
 
-def shop(request):
+
+
+def shop(request, category_slug=None):
     today = timezone.localdate()
     today_name = today.strftime('%A')
-    selected_category = request.GET.get('category')
+    selected_category = get_object_or_404(Category_db, slug=category_slug, is_active=True) if category_slug else None
     selected_subcategory = request.GET.get('subcategory')
     selected_brand = request.GET.get('brand')
     selected_price = request.GET.get('price')
     selected_discount = request.GET.get('discount')
 
-    products = Product.objects.filter(
-        status='active',
-        product_type='physical',
-        stock__gt=0
-    )
+    # COMMON OFFERS - FETCH ONCE
+    valid_discounts = list(Discount.objects.filter(
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).prefetch_related('products', 'services'))
+    valid_banners = list(Banner_db.objects.filter(
+        status='approved',  
+        start_date__lte=today, end_date__gte=today
+    ).prefetch_related('products', 'services'))
 
-    # CATEGORY FILTER
+    products = Product.objects.filter(status='active', product_type='physical', stock__gt=0)
+
     if selected_category:
-        products = products.filter(category_id=selected_category)
-
+        products = products.filter(category=selected_category)
     if selected_subcategory:
         products = products.filter(subcategory_id=selected_subcategory)
-
-    # BRAND FILTER
     if selected_brand:
         products = products.filter(brand=selected_brand)
 
-    # PRICE FILTER
-    if selected_price == '0-500':
-        products = products.filter(price__lt=500)
-
-    elif selected_price == '500-1000':
-        products = products.filter(price__gte=500, price__lte=1000)
-
-    elif selected_price == '1000-5000':
-        products = products.filter(price__gt=1000, price__lte=5000)
-
-    elif selected_price == '5000-10000':
-        products = products.filter(price__gt=5000, price__lte=10000)
-
-    elif selected_price == '10000+':
-        products = products.filter(price__gt=10000)
+    price_filters = {
+        '0-500': {'price__lt': 500},
+        '500-1000': {'price__gte': 500, 'price__lte': 1000},
+        '1000-5000': {'price__gt': 1000, 'price__lte': 5000},
+        '5000-10000': {'price__gt': 5000, 'price__lte': 10000},
+        '10000+': {'price__gt': 10000},
+    }
+    if selected_price in price_filters:
+        products = products.filter(**price_filters[selected_price])
 
     # DISCOUNT FILTER
     if selected_discount == 'discounted':
-
-        valid_discounts = Discount.objects.filter(
-            is_active=True,
-            valid_from__lte=today,
-            valid_till__gte=today
-        )
-
-        valid_banners = Banner_db.objects.filter(
-            status='approved',
-            payment_status__in=['paid', 'not_required'],
-            start_date__lte=today,
-            end_date__gte=today
-        )
-
-        discounted_product_ids = set()
-
+        discounted_ids = set()
         for discount in valid_discounts:
             days = discount.get_valid_days_list()
-
-            if days and today_name.lower() not in [d.lower() for d in days]:
-                continue
-
-            discounted_product_ids.update(
-                discount.products.values_list('id', flat=True)
-            )
-
+            if not days or today_name.lower() in [d.lower() for d in days]:
+                discounted_ids.update(discount.products.all().values_list('id', flat=True))
         for banner in valid_banners:
-            discounted_product_ids.update(
-                banner.products.values_list('id', flat=True)
-            )
+            discounted_ids.update(banner.products.all().values_list('id', flat=True))
+        products = products.filter(id__in=discounted_ids)
 
-        products = products.filter(
-            id__in=discounted_product_ids
-        )
-
-    products = products.select_related(
-        'category',
-        'subcategory',
-        'vendor',
-        'unit'
-    ).order_by('-created_at')
-
-    products = attach_latest_offers(
-        products, 'product', today, today_name
-    )
+    products = products.select_related('category', 'subcategory', 'vendor', 'unit').order_by('-created_at')
+    products = attach_latest_offers(products, 'product', today, today_name, valid_discounts, valid_banners)
 
     # PRODUCT CATEGORIES
     product_categories = Category_db.objects.filter(
-        is_active=True,
-        image__isnull=False
-    ).exclude(
-        image=''
-    ).exclude(
-        name__iexact='All Products'
-    ).distinct().order_by('?')[:10]
+        is_active=True, image__isnull=False
+    ).exclude(image='').exclude(name__iexact='All Products').distinct().order_by('?')[:10]
 
     # AVAILABLE BRANDS
     brands = Product.objects.filter(
-        status='active',
-        product_type='physical',
-        stock__gt=0
-    ).exclude(
-        brand=''
-    ).values_list(
-        'brand', flat=True
-    ).distinct().order_by('brand')
+        status='active', product_type='physical', stock__gt=0
+    ).exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand')
 
-
-    # COMPARE PRODUCTS FROM SESSION
-    show_compare_modal = request.session.pop(
-        'show_compare_modal', False
-    )
-
+    # COMPARE PRODUCTS
+    show_compare_modal = request.session.pop('show_compare_modal', False)
     compare_ids = request.session.get('compare_products', [])
-
-    compare_products = Product.objects.filter(
-        pk__in=compare_ids
-    ).select_related(
-        'category',
-        'subcategory',
-        'vendor',
-        'unit'
-    )
-
-    # PRESERVE SESSION PRODUCT ORDER
-    compare_order = {
-        product_id: index
-        for index, product_id in enumerate(compare_ids)
-    }
-
+    compare_order = {product_id: index for index, product_id in enumerate(compare_ids)}
     compare_products = sorted(
-        compare_products,
+        Product.objects.filter(pk__in=compare_ids).select_related(
+            'category', 'subcategory', 'vendor', 'unit'
+        ),
         key=lambda product: compare_order.get(product.pk, 999)
     )
 
     context = {
-            'products': products,
-            'product_categories': product_categories,
-            'selected_category': selected_category,
-            'selected_subcategory': selected_subcategory,
-            'brands': brands,
-            'selected_brand': selected_brand,
-            'selected_price': selected_price,
-            'selected_discount': selected_discount,
-
-            # COMPARE
-            'compare_products': compare_products,
-            'show_compare_modal': show_compare_modal,
-        }
+        'products': products,
+        'product_categories': product_categories,
+        'selected_category': selected_category,
+        'selected_subcategory': selected_subcategory,
+        'brands': brands,
+        'selected_brand': selected_brand,
+        'selected_price': selected_price,
+        'selected_discount': selected_discount,
+        'compare_products': compare_products,
+        'show_compare_modal': show_compare_modal,
+    }
     return render(request, 'shop.html', context)
 
 def product_quick_view(request, product_id):
@@ -2166,14 +2145,35 @@ def global_search(request):
     categories = Category_db.objects.none()
 
     if search_query:
+        # COMMON OFFERS - FETCH ONCE
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related('products', 'services')
+        )
+        valid_banners = list(
+            Banner_db.objects.filter(
+                status='approved',
+                 
+                start_date__lte=today,
+                end_date__gte=today
+            ).prefetch_related('products', 'services')
+        )
+
         products = Product.objects.filter(
-            status='active', product_type='physical', stock__gt=0
+            status='active',
+            product_type='physical',
+            stock__gt=0
         ).filter(
             Q(name__icontains=search_query) |
             Q(brand__icontains=search_query) |
             Q(category__name__icontains=search_query) |
             Q(subcategory__name__icontains=search_query)
-        ).select_related('category', 'subcategory', 'vendor', 'unit').distinct()
+        ).select_related(
+            'category', 'subcategory', 'vendor', 'unit'
+        ).distinct()
 
         services = Service_db.objects.filter(
             status='active',
@@ -2181,11 +2181,18 @@ def global_search(request):
         ).select_related('service_category', 'vendor')
 
         categories = Category_db.objects.filter(
-            is_active=True, name__icontains=search_query
+            is_active=True,
+            name__icontains=search_query
         )
 
-        products = attach_latest_offers(products, 'product', today, today_name)
-        services = attach_latest_offers(services, 'service', today, today_name)
+        products = attach_latest_offers(
+            products, 'product', today, today_name,
+            valid_discounts, valid_banners
+        )
+        services = attach_latest_offers(
+            services, 'service', today, today_name,
+            valid_discounts, valid_banners
+        )
 
     return render(request, 'search_results.html', {
         'search_query': search_query,
@@ -2212,228 +2219,170 @@ def categories_page(request):
     }
     return render(request, 'categories.html', context)
 
-def services_page(request):
+def services_page(request, category_slug=None):
     today = timezone.localdate()
     today_name = today.strftime('%A')
-    services = Service_db.objects.filter(
-        status='active'
-    ).select_related(
-        'service_category',
-        'vendor'
+
+    # COMMON OFFERS
+    valid_discounts = list(Discount.objects.filter(
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).prefetch_related('services'))
+    valid_banners = list(Banner_db.objects.filter(
+        status='approved',  
+        start_date__lte=today, end_date__gte=today
+    ).prefetch_related('services'))
+
+    services = Service_db.objects.filter(status='active').select_related(
+        'service_category', 'vendor'
     ).order_by('-created_at')
 
-    # ACTIVE SERVICE CATEGORIES
     service_categories = ServiceCategory_db.objects.filter(
         is_active=True
     ).order_by('order', 'name')
 
     # CATEGORY FILTER
-    category_id = request.GET.get('category')
-
+    category_slug = request.GET.get('category') or category_slug
     selected_category = None
-
-    if category_id:
-        services = services.filter(
-            service_category_id=category_id
-        )
-
-        selected_category = service_categories.filter(
-            id=category_id
-        ).first()
+    if category_slug:
+        services = services.filter(service_category__slug=category_slug)
+        selected_category = service_categories.filter(slug=category_slug).first()
 
     # PRICE FILTER
+    price_filters = {
+        '0-500': {'price__lt': 500},
+        '500-1000': {'price__gte': 500, 'price__lte': 1000},
+        '1000-5000': {'price__gte': 1000, 'price__lte': 5000},
+        '5000+': {'price__gt': 5000},
+    }
     price = request.GET.get('price')
-
-    if price == '0-500':
-        services = services.filter(price__lt=500)
-
-    elif price == '500-1000':
-        services = services.filter(
-            price__gte=500,
-            price__lte=1000
-        )
-
-    elif price == '1000-5000':
-        services = services.filter(
-            price__gte=1000,
-            price__lte=5000
-        )
-
-    elif price == '5000+':
-        services = services.filter(price__gt=5000)
+    if price in price_filters:
+        services = services.filter(**price_filters[price])
 
     # SERVICE TYPE FILTER
     service_type = request.GET.get('service_type')
+    if service_type in ['home', 'online']:
+        services = services.filter(is_home_service=(service_type == 'home'))
 
-    if service_type == 'home':
-        services = services.filter(is_home_service=True)
-
-    elif service_type == 'online':
-        services = services.filter(is_home_service=False)
     services = attach_latest_offers(
-        services,
-        'service',
-        today,
-        today_name
+        services, 'service', today, today_name,
+        valid_discounts, valid_banners
     )
+
     # SERVICE COMPARISON
-    compare_services = []
-
-    compare_service_ids = request.session.get(
-        'compare_services',
-        []
+    compare_service_ids = request.session.get('compare_services', [])
+    compare_order = {sid: i for i, sid in enumerate(compare_service_ids)}
+    compare_services = list(
+        Service_db.objects.filter(
+            id__in=compare_service_ids, status='active'
+        ).select_related(
+            'service_category', 'vendor'
+        ).prefetch_related('images', 'packages__points')
     )
-
-    if compare_service_ids:
-
-        compare_services = list(
-            Service_db.objects.filter(
-                id__in=compare_service_ids,
-                status='active'
-            ).select_related(
-                'service_category',
-                'vendor'
-            ).prefetch_related(
-                'images',
-                'packages__points'
-            )
-        )
-
-        # Preserve the original comparison order
-        compare_services.sort(
-            key=lambda service: compare_service_ids.index(service.id)
-        )
+    compare_services.sort(key=lambda service: compare_order[service.id])
 
     show_service_compare_modal = request.session.pop(
-        'show_service_compare_modal',
-        False
+        'show_service_compare_modal', False
     )
 
-    context = {
+    return render(request, 'services.html', {
         'services': services,
         'service_categories': service_categories,
         'selected_category': selected_category,
-
-        # COMPARISON DATA
         'compare_services': compare_services,
         'show_service_compare_modal': show_service_compare_modal,
-    }
-
-    return render(request, 'services.html', context)
+    })
 
 def product_detail(request, slug):
-
-    product = get_object_or_404(
-        Product.objects.select_related(
-            'category',
-            'subcategory',
-            'vendor',
-            'unit'
-        ).prefetch_related('images'),
-        slug=slug,
-        status__in=['active', 'out_of_stock']
-    )
-
-    # Related Products
-    if product.category:
-        related_products = Product.objects.filter(
-            category=product.category,
-            status='active',
-            product_type='physical',
-            stock__gt=0
-        ).exclude(
-            pk=product.pk
-        ).select_related(
-            'category',
-            'vendor',
-            'unit'
-        ).order_by('-created_at')[:12]
-    else:
-        related_products = Product.objects.none()
-
-    # Available Offers
     today = timezone.localdate()
     today_name = today.strftime('%A')
-    product = attach_latest_offers([product], 'product', today, today_name)[0]
-    related_products = attach_latest_offers(
-        related_products,
-        'product',
-        today,
-        today_name
+
+    product = get_object_or_404(
+        Product.objects.select_related('category', 'subcategory', 'vendor', 'unit').prefetch_related('images'),
+        slug=slug, status__in=['active', 'out_of_stock']
     )
 
+    # RELATED PRODUCTS
+    related_products = Product.objects.filter(
+        category=product.category, status='active', product_type='physical', stock__gt=0
+    ).exclude(pk=product.pk).select_related('category', 'vendor', 'unit').order_by('-created_at')[:12] if product.category else Product.objects.none()
+
+    # COMMON OFFERS
+    valid_discounts = list(Discount.objects.filter(
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).prefetch_related('products'))
+    valid_banners = list(Banner_db.objects.filter(
+        status='approved', start_date__lte=today, end_date__gte=today
+    ).prefetch_related('products'))
+
+    product = attach_latest_offers([product], 'product', today, today_name, valid_discounts, valid_banners)[0]
+    related_products = attach_latest_offers(related_products, 'product', today, today_name, valid_discounts, valid_banners)
+
+    # APPLY SELECTED OFFER
+    selected_offers = request.session.get('selected_product_offers', {})
+    selected = selected_offers.pop(str(product.id), None)
+
+    if selected:
+        source, offer_id = selected.get('source'), selected.get('id')
+        offer = (
+            Banner_db.objects.filter(id=offer_id, products=product, status='approved', start_date__lte=today, end_date__gte=today).first()
+            if source == 'banner' else
+            Discount.objects.filter(id=offer_id, products=product, is_active=True, valid_from__lte=today, valid_till__gte=today).filter(
+                Q(valid_days='') | Q(valid_days__icontains=today_name)
+            ).first() if source == 'discount' else None
+        )
+
+        if offer:
+            if source == 'banner':
+                value, offer_type, name = offer.offer_amount, offer.offer_type, offer.title
+                amount = product.price * value / 100 if offer_type == 'percentage' else value
+            else:
+                result = offer.calculate_discount(product.price)
+                amount, offer_type, value, name = result['discount_amount'], offer.discount_type, offer.value, offer.name
+
+            product.offer_source, product.offer_id, product.offer_name = source, offer.id, name
+            product.offer_discount_amount = min(amount, product.price)
+            product.offer_final_price = product.price - product.offer_discount_amount
+            product.offer_badge = f'{value:.0f}%' if offer_type == 'percentage' else f'₹{value:.0f}'
+            product.original_price = product.price
+            product.discount_amount = product.offer_discount_amount
+            product.final_price = product.offer_final_price
+
+    request.session['selected_product_offers'] = selected_offers
+
+    # AVAILABLE OFFERS
     available_discounts = product.standalone_discounts.filter(
-        is_active=True,
-        valid_from__lte=today,
-        valid_till__gte=today
-    ).filter(
-        Q(valid_days='') |
-        Q(valid_days__icontains=today_name)
-)
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).filter(Q(valid_days='') | Q(valid_days__icontains=today_name))
 
-    # Published Reviews
-    published_reviews = product.reviews.filter(
-        status='published'
-    ).select_related('customer').order_by('-created_at')
-
+    # REVIEWS & STATISTICS
+    published_reviews = product.reviews.filter(status='published').select_related('customer').order_by('-created_at')
     review_stats = published_reviews.aggregate(
-        average_rating=Avg('rating'),
-        total_reviews=Count('id')
+        average_rating=Avg('rating'), total_reviews=Count('id'),
+        recommended_count=Count('id', filter=Q(is_recommended=True)),
+        **{f'star_{star}': Count('id', filter=Q(rating=star)) for star in range(1, 6)}
     )
 
     total_reviews = review_stats['total_reviews'] or 0
-    average_rating = review_stats['average_rating'] or 0
+    recommended_count = review_stats['recommended_count'] or 0
+    rating_breakdown = [
+        {'star': star, 'count': review_stats[f'star_{star}'],
+         'percentage': round(review_stats[f'star_{star}'] / total_reviews * 100) if total_reviews else 0}
+        for star in range(5, 0, -1)
+    ]
 
-    # Star-wise Rating Breakdown
-    rating_breakdown = []
-
-    for star in range(5, 0, -1):
-
-        star_count = published_reviews.filter(
-            rating=star
-        ).count()
-
-        percentage = (
-            round((star_count / total_reviews) * 100)
-            if total_reviews else 0
-        )
-
-        rating_breakdown.append({
-            'star': star,
-            'count': star_count,
-            'percentage': percentage,
-        })
-
-    # Recommended Reviews
-    recommended_count = published_reviews.filter(
-        is_recommended=True
-    ).count()
-
-    recommended_percentage = (
-        round((recommended_count / total_reviews) * 100, 1)
-        if total_reviews else 0
-    )
-
-    # Context
     context = {
         'product': product,
         'product_images': product.images.all(),
         'related_products': related_products,
         'available_discounts': available_discounts,
         'published_reviews': published_reviews,
-        'average_rating': round(average_rating, 1),
+        'average_rating': round(review_stats['average_rating'] or 0, 1),
         'total_reviews': total_reviews,
         'rating_breakdown': rating_breakdown,
         'recommended_count': recommended_count,
-        'recommended_percentage': recommended_percentage,
+        'recommended_percentage': round(recommended_count / total_reviews * 100, 1) if total_reviews else 0,
     }
-
-    return render(
-        request,
-        'product_details.html',
-        context
-    )
-
+    return render(request, 'product_details.html', context)
 
 def add_to_compare(request, product_id):
 
@@ -2515,71 +2464,91 @@ def add_to_compare(request, product_id):
 
 
 def service_detail(request, slug):
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
     service = get_object_or_404(
         Service_db.objects.select_related('service_category', 'vendor').prefetch_related(
             'images', 'service_locations',
             Prefetch('packages', queryset=ServicePackage.objects.prefetch_related('points'))
         ), slug=slug, status='active'
     )
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
+
     related_services = Service_db.objects.filter(
         service_category=service.service_category, status='active'
-    ).exclude(pk=service.pk).select_related('service_category', 'vendor').prefetch_related(
-        'images'
-    ).order_by('-created_at')[:12] if service.service_category else Service_db.objects.none()
-    related_services = attach_latest_offers(related_services, 'service', today, today_name)
+    ).exclude(pk=service.pk).select_related(
+        'service_category', 'vendor'
+    ).prefetch_related('images').order_by('-created_at')[:12] if service.service_category else Service_db.objects.none()
+
+    valid_discounts = list(Discount.objects.filter(
+        is_active=True, valid_from__lte=today, valid_till__gte=today
+    ).prefetch_related('services'))
+    valid_banners = list(Banner_db.objects.filter(
+        status='approved', start_date__lte=today, end_date__gte=today
+    ).prefetch_related('services'))
+
+    related_services = attach_latest_offers(
+        related_services, 'service', today, today_name,
+        valid_discounts, valid_banners
+    )
+
     customer_id = request.session.get('customer_id')
-    saved_addresses = CustomerAddress_db.objects.filter(customer_id=customer_id).order_by('-id') if customer_id else []
+    saved_addresses = CustomerAddress_db.objects.filter(
+        customer_id=customer_id
+    ).order_by('-id') if customer_id else []
+
     is_online_service = service.service_mode == 'online'
     offers_home_service = not is_online_service and service.location_type in ['customer_home', 'both']
     offers_provider_location = not is_online_service and service.location_type in ['vendor_shop', 'both']
-    offer_source, offer_id = request.GET.get('offer_source', '').strip(), request.GET.get('offer_id', '').strip()
-    service_discount, service_banner = None, None
 
-    if offer_source == 'banner' and offer_id.isdigit():
-        service_banner = Banner_db.objects.prefetch_related(
-            'selected_packages'
-        ).filter(
-            id=offer_id, services=service,
-            selected_packages__service=service,
-            status='approved',
-            payment_status__in=['paid', 'not_required'],
-            start_date__lte=today, end_date__gte=today
-        ).distinct().first()
-    elif offer_source == 'discount' and offer_id.isdigit():
-        service_discount = Discount.objects.filter(
-            id=offer_id, services=service, selected_packages__service=service,
-            is_active=True, valid_from__lte=today, valid_till__gte=today
-        ).distinct().first()
-    elif not offer_source and not offer_id:
-        service_discount = Discount.objects.filter(
-            services=service, selected_packages__service=service,
-            is_active=True, valid_from__lte=today, valid_till__gte=today
-        ).distinct().order_by('-created_at').first()
+    # SELECTED OFFER FROM SESSION
+    selected_offer = request.session.get('selected_service_offers', {}).get(service.slug, {})
+    offer_source = selected_offer.get('source', '')
+    offer_id = str(selected_offer.get('id', ''))
+    service_discount = service_banner = None
 
-    service_discounts = Discount.objects.filter(
+    service_discounts = list(Discount.objects.filter(
         services=service, selected_packages__service=service,
         is_active=True, valid_from__lte=today, valid_till__gte=today
-    ).distinct().order_by('-created_at')
+    ).prefetch_related('selected_packages').distinct().order_by('-created_at'))
 
-    if offer_source == 'discount' and service_discount:
-        service_discounts = service_discounts.filter(id=service_discount.id)
+    valid_discounts = [
+        d for d in service_discounts
+        if not d.get_valid_days_list() or today_name.lower() in [
+            day.lower() for day in d.get_valid_days_list()
+        ]
+    ]
 
-    valid_discounts = []
-    for discount in service_discounts:
-        valid_days = discount.get_valid_days_list()
-        if not valid_days or today_name.lower() in [d.lower() for d in valid_days]:
-            valid_discounts.append(discount)
+    if offer_source == 'banner' and offer_id.isdigit():
+        service_banner = Banner_db.objects.filter(
+            id=offer_id, services=service, selected_packages__service=service,
+            status='approved', start_date__lte=today, end_date__gte=today
+        ).prefetch_related('selected_packages').distinct().first()
 
-    if service_discount and service_discount not in valid_discounts:
-        service_discount = None
+    elif offer_source == 'discount' and offer_id.isdigit():
+        service_discount = next(
+            (d for d in valid_discounts if str(d.id) == offer_id), None
+        )
 
-    selected_banner_package_ids = set(
-        service_banner.selected_packages.values_list('id', flat=True)
-    ) if service_banner else set()
+    # FALLBACK TO LATEST VALID DISCOUNT
+    if not service_banner and not service_discount:
+        service_discount = valid_discounts[0] if valid_discounts else None
 
-    for package in service.packages.all():
+    valid_discounts = [service_discount] if service_discount else []
+
+    selected_banner_package_ids = {
+        p.id for p in service_banner.selected_packages.all()
+    } if service_banner else set()
+
+    package_discount_map = {
+        p.id: discount
+        for discount in valid_discounts
+        for p in discount.selected_packages.all()
+    }
+
+    packages = list(service.packages.all())
+
+    for package in packages:
         package.discount_amount = Decimal('0.00')
         package.discount_type = ''
         package.discount_value = Decimal('0.00')
@@ -2591,37 +2560,74 @@ def service_detail(request, slug):
             discount = package.amount * amount / Decimal('100') if service_banner.offer_type == 'percentage' else amount
             package.discount_amount = min(discount, package.amount)
             package.discount_type = service_banner.offer_type
-            package.discount_value = service_banner.offer_amount
+            package.discount_value = amount
             package.offer_source = 'banner'
             package.offer_id = service_banner.id
 
-        elif not service_banner and offer_source != 'banner':
-            package_discount = next(
-                (d for d in valid_discounts if d.selected_packages.filter(id=package.id).exists()),
-                None
-            )
-            if package_discount:
-                package.discount_amount = package_discount.calculate_discount(package.amount)['discount_amount']
-                package.discount_type = package_discount.discount_type
-                package.discount_value = package_discount.value
-                package.offer_source = 'discount'
-                package.offer_id = package_discount.id
+        elif not service_banner and package.id in package_discount_map:
+            discount = package_discount_map[package.id]
+            package.discount_amount = discount.calculate_discount(package.amount)['discount_amount']
+            package.discount_type = discount.discount_type
+            package.discount_value = discount.value
+            package.offer_source = 'discount'
+            package.offer_id = discount.id
 
         package.final_price = package.amount - package.discount_amount
+    # REVIEWS & STATISTICS
+    published_reviews = service.reviews.filter(
+        status='published'
+    ).select_related('customer').order_by('-created_at')
 
+    review_stats = published_reviews.aggregate(
+        average_rating=Avg('rating'),
+        total_reviews=Count('id'),
+        recommended_count=Count('id', filter=Q(is_recommended=True)),
+        **{
+            f'star_{star}': Count('id', filter=Q(rating=star))
+            for star in range(1, 6)
+        }
+    )
+
+    total_reviews = review_stats['total_reviews'] or 0
+    recommended_count = review_stats['recommended_count'] or 0
+
+    rating_breakdown = [
+        {
+            'star': star,
+            'count': review_stats[f'star_{star}'],
+            'percentage': round(
+                review_stats[f'star_{star}'] / total_reviews * 100
+            ) if total_reviews else 0
+        }
+        for star in range(5, 0, -1)
+    ]
     context = {
-        'service': service, 'service_images': service.images.all(),
-        'service_packages': service.packages.all(), 'related_services': related_services,
-        'is_customer_logged_in': bool(customer_id), 'saved_addresses': saved_addresses,
-        'service_discount': service_discount, 'service_banner': service_banner,
-        'offer_source': offer_source if service_banner or service_discount else '',
-        'offer_id': offer_id if service_banner or service_discount else '',
+        'service': service,
+        'service_images': service.images.all(),
+        'service_packages': packages,
+        'related_services': related_services,
+        'is_customer_logged_in': bool(customer_id),
+        'saved_addresses': saved_addresses,
+        'service_discount': service_discount,
+        'service_banner': service_banner,
+        'offer_source': 'banner' if service_banner else 'discount' if service_discount else '',
+        'offer_id': service_banner.id if service_banner else service_discount.id if service_discount else '',
         'service_locations': service.service_locations.all(),
-        'is_online_service': is_online_service, 'offers_home_service': offers_home_service,
+        'is_online_service': is_online_service,
+        'offers_home_service': offers_home_service,
         'offers_provider_location': offers_provider_location,
         'offers_both_locations': offers_home_service and offers_provider_location,
+                'published_reviews': published_reviews,
+        'average_rating': round(review_stats['average_rating'] or 0, 1),
+        'total_reviews': total_reviews,
+        'rating_breakdown': rating_breakdown,
+        'recommended_count': recommended_count,
+        'recommended_percentage': round(
+            recommended_count / total_reviews * 100, 1
+        ) if total_reviews else 0,
     }
     return render(request, 'service_details.html', context)
+
 
 @require_POST
 def create_service_booking(request, slug):
@@ -2828,7 +2834,7 @@ def create_service_booking(request, slug):
                 services=service,
                 selected_packages=selected_package,
                 status='approved',
-                payment_status__in=['paid', 'not_required'],
+                 
                 start_date__lte=booking_today,
                 end_date__gte=booking_today
             ).distinct().first()
@@ -3045,6 +3051,7 @@ def create_service_booking(request, slug):
     # 11. CALCULATE COMMISSION
     booking.calculate_commission()
     # 12. SEND BOOKING NOTIFICATION
+
     if service.vendor_id:
         create_notification(
             service.vendor,
@@ -3057,17 +3064,23 @@ def create_service_booking(request, slug):
             ),
             recipient_field='recipient_vendor'
         )
-    else:
-        admin_users = list(User.objects.filter(
-            is_staff=True,
-            is_active=True
-        ))
-        create_notification(
-            admin_users,
-            title='New Admin Service Booking',
-            message=f'A new booking #{booking.booking_id} has been made for admin service {service.name}.',
-            category='booking'
-        )
+
+    admin_users = list(User.objects.filter(
+        is_staff=True,
+        is_active=True
+    ))
+
+    create_notification(
+        admin_users,
+        title='New Vendor Service Booking' if service.vendor_id else 'New Admin Service Booking',
+        message=f'A new booking #{booking.booking_id} has been made for {service.name}.',
+        category='booking',
+        target_url=reverse(
+            'service_booking_detail',
+            kwargs={'pk': booking.pk}
+        ),
+        recipient_field='recipient'
+    )
     return JsonResponse({
         'success': True,
         'message': 'Your service booking has been submitted successfully.',
@@ -3246,11 +3259,8 @@ def add_service_to_compare(request, service_id):
         'service_ids': request.session['compare_services'],
         'services': comparison_data
     })
-
-
 @customer_login_required
 def service_booking_details(request, booking_id):
-
     customer_id = request.session.get('customer_id')
 
     booking = get_object_or_404(
@@ -3266,14 +3276,23 @@ def service_booking_details(request, booking_id):
     )
 
     status_history = booking.status_history.all().order_by('changed_at')
-
     progress_updates = booking.progress_updates.all().order_by('created_at')
+
+    review = None
+    if booking.service:
+        review = Review.objects.filter(
+            service=booking.service,
+            customer_id=customer_id
+        ).first()
 
     return render(request, 'service_booking_details.html', {
         'booking': booking,
         'status_history': status_history,
         'progress_updates': progress_updates,
+        'review': review,
     })
+
+
 
 @customer_login_required
 def order_details(request, order_id):
@@ -3499,7 +3518,6 @@ def submit_order_reviews(request, order_id):
 
         if rating not in range(1, 6):
             continue
-
         review, created = Review.objects.get_or_create(
             product=item.product,
             customer_id=customer_id,
@@ -3513,26 +3531,28 @@ def submit_order_reviews(request, order_id):
 
         if created:
             if item.product.vendor_id:
-                if item.product.vendor_id:
-                    create_notification(
-                        item.product.vendor,
-                        title='New Product Review',
-                        message=f'A new {rating}-star review has been submitted for {item.product.name}.',
-                        category='review',
-                        target_url=reverse('vendor_reviews'),
-                        recipient_field='recipient_vendor'
-                    )
-            else:
-                admin_users = list(User.objects.filter(
-                    is_staff=True,
-                    is_active=True
-                ))
                 create_notification(
-                    admin_users,
+                    item.product.vendor,
                     title='New Product Review',
-                    message=f'A new {rating}-star review has been submitted for admin product {item.product.name}.',
-                    category='review'
+                    message=f'A new {rating}-star review has been submitted for {item.product.name}.',
+                    category='review',
+                    target_url=reverse('vendor_reviews'),
+                    recipient_field='recipient_vendor'
                 )
+
+            admin_users = list(User.objects.filter(
+                is_staff=True,
+                is_active=True
+            ))
+
+            create_notification(
+                admin_users,
+                title='New Product Review',
+                message=f'A new {rating}-star review has been submitted for {item.product.name}.',
+                category='review',
+                target_url=reverse('reviews_list'),
+                recipient_field='recipient'
+            )
 
         saved += int(created)
     if saved:
@@ -3544,8 +3564,78 @@ def submit_order_reviews(request, order_id):
 
 @customer_login_required
 @require_POST
-def cancel_order(request, order_id):
+def submit_service_review(request, booking_id):
+    customer_id = request.session.get('customer_id')
 
+    booking = get_object_or_404(
+        ServiceBooking_db,
+        booking_id=booking_id,
+        customer_id=customer_id,
+        booking_status='completed'
+    )
+
+    if not booking.service:
+        messages.error(request, 'Service not available.')
+        return redirect('service_booking_details', booking_id=booking.booking_id)
+
+    rating = request.POST.get('rating')
+    title = request.POST.get('title', '').strip()
+    body = request.POST.get('body', '').strip()
+
+    try:
+        rating = int(rating)
+    except (ValueError, TypeError):
+        rating = 0
+
+    if rating not in range(1, 6) or not body:
+        messages.warning(request, 'Please provide a valid rating and review.')
+        return redirect('service_booking_details', booking_id=booking.booking_id)
+
+    review, created = Review.objects.get_or_create(
+        service=booking.service,
+        customer_id=customer_id,
+        defaults={
+            'rating': rating,
+            'title': title,
+            'body': body,
+            'status': 'pending',
+        }
+    )
+
+    if created:
+        if booking.vendor_id:
+            create_notification(
+                booking.vendor,
+                title='New Service Review',
+                message=f'A new {rating}-star review has been submitted for {booking.service_name}.',
+                category='review',
+                target_url=reverse('vendor_reviews'),
+                recipient_field='recipient_vendor'
+            )
+
+        admin_users = list(User.objects.filter(
+            is_staff=True,
+            is_active=True
+        ))
+
+        create_notification(
+            admin_users,
+            title='New Service Review',
+            message=f'A new {rating}-star review has been submitted for {booking.service_name}.',
+            category='review',
+            target_url=reverse('reviews_list'),
+            recipient_field='recipient'
+        )
+
+        messages.success(request, 'Service review submitted successfully.')
+    else:
+        messages.warning(request, 'You have already reviewed this service.')
+
+    return redirect('service_booking_details', booking_id=booking.booking_id)
+
+@customer_login_required
+@require_POST
+def cancel_order(request, order_id):
     customer_id = request.session.get('customer_id')
     reason = request.POST.get('cancellation_reason', '').strip()
 
@@ -3554,7 +3644,6 @@ def cancel_order(request, order_id):
         return redirect('order_details', order_id=order_id)
 
     with transaction.atomic():
-
         order = get_object_or_404(
             Order_db.objects.select_for_update(),
             order_id=order_id,
@@ -3562,98 +3651,87 @@ def cancel_order(request, order_id):
         )
 
         if order.order_status not in ['pending', 'confirmed']:
-            messages.error(
-                request,
-                "This order cannot be cancelled at its current status."
-            )
+            messages.error(request, "This order cannot be cancelled at its current status.")
             return redirect('order_details', order_id=order_id)
 
-        restricted_shipping_statuses = [
-            'dispatched',
-            'in_transit',
-            'out_for_delivery',
-            'delivered',
-        ]
-
-        if order.shipping_status in restricted_shipping_statuses:
-            messages.error(
-                request,
-                "This order has already entered shipping."
-            )
+        if order.shipping_status in ['dispatched', 'in_transit', 'out_for_delivery', 'delivered']:
+            messages.error(request, "This order has already entered shipping.")
             return redirect('order_details', order_id=order_id)
 
         old_status = order.order_status
-
         order.order_status = 'cancelled'
         order.cancelled_at = timezone.now()
         order.cancellation_reason = reason
-
-        order.save(update_fields=[
-            'order_status',
-            'cancelled_at',
-            'cancellation_reason',
-            'updated_at',
-        ])
+        order.save(update_fields=['order_status', 'cancelled_at', 'cancellation_reason', 'updated_at'])
 
         OrderStatusHistory_db.objects.create(
-            order=order,
-            old_status=old_status,
-            new_status='cancelled',
-            changed_by=None,
-            note=f"Cancelled by customer. Reason: {reason}"
+            order=order, old_status=old_status, new_status='cancelled',
+            changed_by=None, note=f"Cancelled by customer. Reason: {reason}"
         )
 
-        order_items = list(
-            order.items.select_related(
-                'product',
-                'vendor'
-            ).all()
-        )
+        order_items = list(order.items.select_related('product', 'vendor').all())
+        admin_items = [item for item in order_items if item.is_admin_product()]
+        vendor_ids = {item.vendor_id for item in order_items if item.vendor_id}
+        refund_created = False
 
-        # ADMIN PRODUCTS
-        admin_items = [
-            item for item in order_items
-            if item.is_admin_product()
-        ]
+        if order.payment_status == 'paid':
+            if admin_items:
+                refund_amount = sum((item.line_total for item in admin_items), Decimal('0.00'))
+                _, refund_created = OrderRefundRequest_db.objects.get_or_create(
+                    order=order, vendor=None,
+                    defaults={
+                        'refund_amount': refund_amount,
+                        'request_status': 'pending',
+                        'refund_status': 'pending',
+                        'refund_requested': True,
+                        'request_note': f"Automatic Admin refund request. Customer cancellation reason: {reason}",
+                    }
+                )
 
-        if admin_items and order.payment_status == 'paid':
+            for vendor_id in vendor_ids:
+                vendor_items = [item for item in order_items if item.vendor_id == vendor_id and not item.is_admin_product()]
+                if vendor_items:
+                    refund_amount = sum((item.line_total for item in vendor_items), Decimal('0.00'))
+                    OrderRefundRequest_db.objects.get_or_create(
+                        order=order, vendor_id=vendor_id, sales_return=None,
+                        defaults={
+                            'refund_amount': refund_amount,
+                            'request_status': 'pending',
+                            'refund_status': 'pending',
+                            'refund_requested': False,
+                            'request_note': f"Customer cancellation refund request. Reason: {reason}",
+                        }
+                    )
 
-            admin_refund_amount = sum(
-                (item.line_total for item in admin_items),
-                Decimal('0.00')
-            )
-
-            OrderRefundRequest_db.objects.get_or_create(
-                order=order,
-                vendor=None,
-                defaults={
-                    'refund_amount': admin_refund_amount,
-                    'request_status': 'pending',
-                    'refund_status': 'pending',
-                    'refund_requested': True,
-                    'request_note': (
-                        f"Automatic Admin refund request. "
-                        f"Customer cancellation reason: {reason}"
-                    ),
-                }
-            )
-
-        # VENDOR PRODUCTS
-        # No automatic refund request here.
-        # Vendor must submit their own refund request.
-
-    messages.success(
-        request,
-        "Your order has been cancelled successfully."
+    # ADMIN NOTIFICATION
+    admin_users = list(User.objects.filter(is_staff=True, is_active=True))
+    create_notification(
+        admin_users,
+        title='Order Cancelled - Refund Requested' if refund_created else 'Order Cancelled by Customer',
+        message=f'Order #{order.order_id} was cancelled by the customer. '
+                f'{"Admin refund request created. " if refund_created else ""}Reason: {reason}',
+        category='order',
+        target_url=reverse('order_detail', kwargs={'id': order.id}),
+        recipient_field='recipient'
     )
 
-    return redirect('order_details', order_id=order_id)
+    # VENDOR NOTIFICATIONS
+    for vendor in Vendor_db.objects.filter(id__in=vendor_ids):
+        create_notification(
+            vendor,
+            title='Customer Order Cancelled',
+            message=f'Order #{order.order_id} was cancelled by the customer. Reason: {reason}',
+            category='order',
+            target_url=reverse('vendor_order_detailss', kwargs={'order_id': str(order.order_id)}),
+            recipient_field='recipient_vendor'
+        )
 
+    messages.success(request, "Your order has been cancelled successfully.")
+    return redirect('order_details', order_id=order_id)
 
 # --------Return Request --------
 @require_POST
 def request_product_return(request, item_id):
-
     customer_id = request.session.get('customer_id')
     reason = request.POST.get('return_reason', '').strip()
 
@@ -3666,101 +3744,77 @@ def request_product_return(request, item_id):
         return redirect(request.META.get('HTTP_REFERER', 'order_details'))
 
     with transaction.atomic():
-
         order_item = get_object_or_404(
-            OrderItem_db.objects.select_for_update(
-                of=('self',)
-            ).select_related(
-                'order',
-                'product',
-                'vendor'
-            ),
-            id=item_id,
-            order__customer_id=customer_id
+            OrderItem_db.objects.select_for_update(of=('self',)).select_related('order', 'product', 'vendor'),
+            id=item_id, order__customer_id=customer_id
         )
-
         order = order_item.order
 
-        # CHECK DELIVERY STATUS
-        if not (
-            order.order_status == 'delivered'
-            or order.shipping_status == 'delivered'
-        ):
-            messages.error(
-                request,
-                "Only delivered products can be returned."
-            )
+        if order.order_status != 'delivered' and order.shipping_status != 'delivered':
+            messages.error(request, "Only delivered products can be returned.")
             return redirect('order_details', order_id=order.order_id)
 
-        # CHECK EXISTING RETURN QUANTITY
-        existing_return_qty = SalesReturnItem.objects.filter(
+        existing_qty = SalesReturnItem.objects.filter(
             order_item=order_item,
-            sales_return__return_status__in=[
-                'pending',
-                'accepted',
-                'received'
-            ]
-        ).aggregate(
-            total_qty=Sum('quantity')
-        )['total_qty'] or 0
+            sales_return__return_status__in=['pending', 'accepted', 'received']
+        ).aggregate(total_qty=Sum('quantity'))['total_qty'] or 0
 
-        remaining_qty = order_item.quantity - existing_return_qty
+        remaining_qty = order_item.quantity - existing_qty
 
         if remaining_qty <= 0:
-            messages.error(
-                request,
-                "This product has already been returned or has an active return request."
-            )
-            return redirect(
-                'order_details',
-                order_id=order.order_id
-            )
+            messages.error(request, "This product has already been returned or has an active return request.")
+            return redirect('order_details', order_id=order.order_id)
 
-        # FULL QUANTITY RETURN VALIDATION
         requested_qty = order_item.quantity
-
         if requested_qty > remaining_qty:
-            messages.error(
-                request,
-                f"Only {remaining_qty} quantity is eligible for return."
-            )
-            return redirect(
-                'order_details',
-                order_id=order.order_id
-            )
-        # CREATE SALES RETURN
+            messages.error(request, f"Only {remaining_qty} quantity is eligible for return.")
+            return redirect('order_details', order_id=order.order_id)
+
         sales_return = SalesReturn.objects.create(
-            customer=order.customer,
-            order=order,
-            vendor=order_item.vendor,
-            date=timezone.localdate(),
-            reference=order.order_id,
-            return_reason=reason,
-            return_status='pending',
-            payment_status='unpaid'
+            customer=order.customer, order=order, vendor=order_item.vendor,
+            date=timezone.localdate(), reference=order.order_id,
+            return_reason=reason, return_status='pending', payment_status='unpaid'
         )
 
-        # CREATE SALES RETURN ITEM
         SalesReturnItem.objects.create(
-            sales_return=sales_return,
-            order_item=order_item,
-            product=order_item.product,
-            product_name=order_item.product_name,
-            product_image=order_item.product_image,
-            unit_price=order_item.unit_price,
-            quantity=order_item.quantity,
-            discount_amount=order_item.discount_amount,
-            tax_percent=0,
-            line_total=order_item.line_total
+            sales_return=sales_return, order_item=order_item,
+            product=order_item.product, product_name=order_item.product_name,
+            product_image=order_item.product_image, unit_price=order_item.unit_price,
+            quantity=order_item.quantity, discount_amount=order_item.discount_amount,
+            tax_percent=0, line_total=order_item.line_total
         )
-
-        # RECALCULATE RETURN TOTAL
         sales_return.recalculate_totals()
 
-    messages.success(
-        request,
-        "Your product return request has been submitted successfully."
+    # ADMIN NOTIFICATION
+    admin_users = list(User.objects.filter(is_staff=True, is_active=True))
+
+    admin_return_url = (
+        reverse('admin_vendor_sales_returns')
+        if order_item.vendor_id
+        else reverse('sales_return_list')
     )
+
+    create_notification(
+        admin_users,
+        title='New Product Return Request',
+        message=f'Return request received for {order_item.product_name}. Order: {order.order_id}. Reason: {reason}',
+        category='refund',
+        target_url=admin_return_url,
+        recipient_field='recipient'
+    )
+
+    # VENDOR NOTIFICATION
+    if order_item.vendor_id:
+        create_notification(
+            order_item.vendor,
+            title='New Product Return Request',
+            message=f'Return request received for {order_item.product_name}. Order: {order.order_id}. Reason: {reason}',
+            category='refund',
+            target_url=reverse('vendor_sales_returns'),
+            recipient_field='recipient_vendor'
+        )
+
+    messages.success(request, "Your product return request has been submitted successfully.")
     return redirect('order_details', order_id=order.order_id)
 
 def all_offers(request):
@@ -3829,12 +3883,32 @@ def discount_items(request, discount_id, item_type):
             'discount_unavailable': True
         })
     # Calculate discount price for each item
+    selected_offers = {}
+    selected_service_offers = {}
+
     for item in items:
         price_data = discount.calculate_discount(item.price)
-
         item.original_price = price_data['original_price']
         item.discount_amount = price_data['discount_amount']
         item.final_price = price_data['final_price']
+        item.offer_source = 'discount'
+        item.offer_id = discount.id
+
+        if item_type == 'product':
+            selected_offers[str(item.id)] = {
+                'source': 'discount',
+                'id': discount.id
+            }
+        elif item_type == 'service':
+            selected_service_offers[item.slug] = {
+                'source': 'discount',
+                'id': discount.id
+            }
+
+    if item_type == 'product':
+        request.session['selected_product_offers'] = selected_offers
+    else:
+        request.session['selected_service_offers'] = selected_service_offers
 
     context = {
         'discount': discount,
@@ -3868,8 +3942,10 @@ def get_product_discount(product):
 def banner_discount_items(request, banner_id):
     today = timezone.localdate()
     banner = Banner_db.objects.filter(
-        id=banner_id, status='approved', start_date__lte=today, end_date__gte=today,
-        payment_status__in=['paid', 'not_required']
+        id=banner_id,
+        status='approved',
+        start_date__lte=today,
+        end_date__gte=today
     ).first()
 
     if not banner:
@@ -3878,18 +3954,40 @@ def banner_discount_items(request, banner_id):
     products = banner.products.filter(status='active', stock__gt=0, product_type='physical')
     services = banner.services.filter(status='active')
 
+    selected_offers = {}
+    selected_service_offers = {}
+
     def apply_discount(item, item_type):
         discount = item.price * banner.offer_amount / 100 if banner.offer_type == 'percentage' else banner.offer_amount
         item.original_price, item.item_type = item.price, item_type
         item.discount_amount = min(discount, item.price)
         item.final_price = item.price - item.discount_amount
+        item.offer_source = 'banner'
+        item.offer_id = banner.id
+
+        if item_type == 'product':
+            selected_offers[str(item.id)] = {
+                'source': 'banner',
+                'id': banner.id
+            }
+        else:
+            selected_service_offers[item.slug] = {
+                'source': 'banner',
+                'id': banner.id
+            }
         return item
 
     items = [apply_discount(p, 'product') for p in products] + [apply_discount(s, 'service') for s in services]
 
+    request.session['selected_product_offers'] = selected_offers
+    request.session['selected_service_offers'] = selected_service_offers
+
     return render(request, 'discount_items.html', {
-        'banner': banner, 'items': items, 'is_banner_details': True,
-        'product_count': products.count(), 'service_count': services.count(),
+        'banner': banner,
+        'items': items,
+        'is_banner_details': True,
+        'product_count': products.count(),
+        'service_count': services.count(),
     })
 
 def collection_items(request, collection_id):

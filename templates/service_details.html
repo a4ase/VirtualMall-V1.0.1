@@ -272,7 +272,11 @@
                                     </button>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <button class="nav-link" id="profile-tabt" data-bs-toggle="tab" data-bs-target="#profile-tab-panes" type="button" role="tab" aria-controls="profile-tab-panes" aria-selected="false">Customer Reviews (01)</button>
+                                    <button class="nav-link" id="profile-tabt" data-bs-toggle="tab"
+                                        data-bs-target="#profile-tab-panes" type="button" role="tab"
+                                        aria-controls="profile-tab-panes" aria-selected="false">
+                                        Customer Reviews ({{ total_reviews|stringformat:"02d" }})
+                                    </button>
                                 </li>
                             </ul>
 
@@ -433,6 +437,104 @@
 
                                         {% endif %}
 
+                                    </div>
+                                </div>
+                                <div class="tab-pane fade" id="profile-tab-panes"
+                                    role="tabpanel" aria-labelledby="profile-tabt" tabindex="0">
+
+                                    <div class="single-tab-content-shop-details">
+
+<div class="product-details-review-product-style">
+    <div class="average-stars-area-left">
+        <div class="top-stars-wrapper">
+            <h4 class="review">{{ average_rating|floatformat:1 }}</h4>
+            <div class="rating-disc">
+                <span>Average Rating</span>
+                <div class="stars">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= average_rating %}
+                            <i class="fa-solid fa-star"></i>
+                        {% else %}
+                            <i class="fa-regular fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                    <span>({{ total_reviews }} Reviews)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="average-stars-area">
+            <h4 class="average">{{ recommended_percentage|floatformat:1 }}%</h4>
+            <span>Recommended ({{ recommended_count }} of {{ total_reviews }})</span>
+        </div>
+
+        <div class="review-charts-details">
+            {% for item in rating_breakdown %}
+                <div class="single-review">
+                    <div class="stars">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= item.star %}
+                                <i class="fa-solid fa-star"></i>
+                            {% else %}
+                                <i class="fa-regular fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="single-progress-area-incard">
+                        <div class="progress">
+                            <div class="progress-bar"
+                                 role="progressbar"
+                                 style="width: {{ item.percentage }}%;"
+                                 aria-valuenow="{{ item.percentage }}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="pac">{{ item.percentage }}%</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="submit-review-area">
+        <h5 class="title">Customer Reviews ({{ total_reviews }})</h5>
+
+        {% for review in published_reviews %}
+            <div class="submitted-review-item mb-3 pb-3 border-bottom">
+                <h6>{{ review.reviewer_name }}</h6>
+
+                <div class="your-rating my-2">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= review.rating %}
+                            <i class="fa-solid fa-star" style="color:#ff9f00;"></i>
+                        {% else %}
+                            <i class="fa-regular fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+
+                {% if review.title %}
+                    <h6>{{ review.title }}</h6>
+                {% endif %}
+
+                <p>{{ review.body }}</p>
+                <small>{{ review.created_at|date:"d M Y" }}</small>
+
+                {% if review.admin_reply %}
+                    <div class="review-reply mt-3 p-3 bg-light rounded">
+                        <strong>Reply</strong>
+                        <p class="mb-0">{{ review.admin_reply }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p>No reviews available for this service.</p>
+        {% endfor %}
+    </div>
+</div>
                                     </div>
                                 </div>
 

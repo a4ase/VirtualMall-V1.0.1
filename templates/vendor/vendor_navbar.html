@@ -321,7 +321,7 @@ body * {
                                 id="page-header-notifications-dropdown"
                                 data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                             <iconify-icon icon="solar:bell-bing-bold-duotone" class="fs-24 align-middle"></iconify-icon>
-                            <span class="position-absolute topbar-badge fs-10 translate-middle badge bg-danger rounded-pill">3
+                            <span class="position-absolute topbar-badge fs-10 translate-middle badge bg-danger rounded-pill">{{ vendor_unread_count }}
                                 <span class="visually-hidden">unread messages</span>
                             </span>
                         </button>
@@ -338,7 +338,7 @@ body * {
                                 </div>
                             </div>
 <div data-simplebar style="max-height: 280px;">
-    {% for notification in latest_notifications %}
+    {% for notification in vendor_latest_notifications %}
         <a href="{% url 'open_vendor_notification' notification.id %}"
            class="dropdown-item py-3 border-bottom text-wrap">
             <div class="d-flex">

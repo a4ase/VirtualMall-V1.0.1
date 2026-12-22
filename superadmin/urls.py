@@ -210,4 +210,11 @@ urlpatterns = [
     path('admin-quotation-detail/<int:quotation_id>/',views.admin_quotation_detail,name='admin_quotation_detail'),
     path('admin-quotation-status-update/<int:quotation_id>/',views.admin_quotation_status_update,name='admin_quotation_status_update'),
     path('admin-quotation-convert-to-order/<int:quotation_id>/',views.admin_quotation_convert_to_order,name='admin_quotation_convert_to_order'),
+
+    # ---------Notifications--------
+    path('notifications/', views.admin_notifications, name='admin_notifications'),
+    path('notifications/mark-all-read/', views.admin_mark_all_notifications_read, name='admin_mark_all_notifications_read'),
+    path('notifications/open/<int:notification_id>/', views.open_admin_notification,name='open_admin_notification'),
+    path('notifications/delete-all/', views.admin_delete_all_notifications, name='admin_delete_all_notifications'),
+    path('notifications/delete/<int:notification_id>/', views.admin_delete_notification, name='admin_delete_notification'),
 ]
