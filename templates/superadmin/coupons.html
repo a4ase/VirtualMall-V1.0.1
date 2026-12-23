@@ -12,21 +12,10 @@
             <h6>Manage Your Coupons</h6>
         </div>
     </div>
-    <!-- <ul class="table-top-head">
-        <li>
-            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Pdf"><img src="assets/img/icons/pdf.svg" alt="img"></a>
-        </li>
-        <li>
-            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Excel"><img src="assets/img/icons/excel.svg" alt="img"></a>
-        </li>
-        <li>
-            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Refresh"><i class="ti ti-refresh"></i></a>
-        </li>
-        <li>
-            <a data-bs-toggle="tooltip" data-bs-placement="top" title="Collapse" id="collapse-header"><i class="ti ti-chevron-up"></i></a>
-        </li>
-    </ul> -->
-    <div class="page-btn">
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-primary coupon-filter" data-filter="all">All Coupons</button>
+        <button type="button" class="btn btn-outline-primary coupon-filter" data-filter="admin">Admin Coupons</button>
+        <button type="button" class="btn btn-outline-primary coupon-filter" data-filter="vendor">Vendor Coupons</button>
         <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#add-coupon">
             <i class="ti ti-circle-plus me-1"></i>Add Coupons
         </a>
@@ -93,101 +82,104 @@
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table datatable">
-                <thead class="thead-light">
-                    <tr>
-                        <th class="no-sort">
-                            <label class="checkboxs">
-                                <input type="checkbox" id="select-all">
-                                <span class="checkmarks"></span>
-                            </label>
-                        </th>
-                        <th>Name</th>
-                        <th>Code</th>
-                        <th>Created by</th>
-                        <th>Type</th>
-                        <th>Discount</th>
-                        <th>Limit</th>
-                        <th>Valid</th>
-                        <th>Status</th>
-                        <th class="no-sort">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for c in coupons %}
-                    <tr>
-                        <td>
-                            <label class="checkboxs">
-                                <input type="checkbox">
-                                <span class="checkmarks"></span>
-                            </label>
-                        </td>
-                        <td>{{ c.name }}</td>
-                        <td><span class="badge purple-badge">{{ c.code }}</span></td>
-
-                        <td>
-                            {% if c.vendor %}
-                                <span class="text-muted fw-semibold">{{ c.vendor.name }}</span>
-                            {% else %}
-                                <span class="text-muted">Admin</span>
-                            {% endif %}
-                        </td>
-                        <td>{{ c.get_coupon_type_display }}</td>
-                        <td>
-                            {% if c.coupon_type == 'percentage' %}
-                                {{ c.discount }}%
-                            {% else %}
-                                ₹{{ c.discount }}
-                            {% endif %}
-                        </td>
-                        <td>{% if c.limit == 0 %}Unlimited{% else %}{{ c.limit }}{% endif %}</td>
-                        <td>{{ c.end_date }}</td>
-                        <td>
-                            {% if c.is_active %}
-                                <span class="badge bg-success">Active</span>
-                            {% else %}
-                                <span class="badge bg-danger">Inactive</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <a href="#"
-                                   class="action-icon-btn edit-btn"
-                                   data-bs-toggle="modal"
-                                   data-bs-target="#edit-coupon-modal"
-                                   data-id="{{ c.id }}"
-                                   data-name="{{ c.name }}"
-                                   data-code="{{ c.code }}"
-                                   data-description="{{ c.description }}"
-                                   data-type="{{ c.coupon_type }}"
-                                   data-discount="{{ c.discount }}"
-                                   data-limit="{{ c.limit }}"
-                                   data-start="{{ c.start_date|date:'Y-m-d' }}"
-                                   data-end="{{ c.end_date|date:'Y-m-d' }}"
-                                   data-active="{{ c.is_active }}"
-                                   title="Edit">
-                                    <i class="ti ti-edit"></i>
-                                </a>
-                                <!-- Delete icon button -->
-                                <a href="#"
-                                   class="action-icon-btn delete-btn"
-                                   data-bs-toggle="modal"
-                                   data-bs-target="#delete-modal"
-                                   data-id="{{ c.id }}"
-                                   data-name="{{ c.name }}"
-                                   title="Delete">
-                                    <i class="ti ti-trash"></i>
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="10" class="text-center py-4 text-muted">No coupons found.</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+<table class="table datatable">
+    <thead class="thead-light">
+        <tr>
+            <th class="no-sort">
+                <label class="checkboxs">
+                    <input type="checkbox" id="select-all">
+                    <span class="checkmarks"></span>
+                </label>
+            </th>
+            <th>Name</th>
+            <th>Code</th>
+            <th>Created By</th>
+            <th>Type</th>
+            <th>Discount</th>
+            <th>Limit</th>
+            <th>Valid</th>
+            <th>Status</th>
+            <th class="no-sort">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for c in coupons %}
+        <tr data-coupon-type="{% if c.vendor %}vendor{% else %}admin{% endif %}">
+            <td>
+                <label class="checkboxs">
+                    <input type="checkbox">
+                    <span class="checkmarks"></span>
+                </label>
+            </td>
+            <td>{{ c.name }}</td>
+            <td><span class="badge purple-badge">{{ c.code }}</span></td>
+<td>
+    {% if c.vendor %}
+        <div class="d-flex flex-column">
+            <span class="fw-semibold">Vendor</span>
+            <small class="text-muted">{{ c.vendor.name }}</small>
+        </div>
+    {% else %}
+        <div class="d-flex flex-column">
+            <span class="fw-semibold">Admin</span>
+            <small class="text-muted">Admin Coupon</small>
+        </div>
+    {% endif %}
+</td>
+            <td>{{ c.get_coupon_type_display }}</td>
+            <td>
+                {% if c.coupon_type == 'percentage' %}
+                    {{ c.discount }}%
+                {% else %}
+                    ₹{{ c.discount }}
+                {% endif %}
+            </td>
+            <td>{% if c.limit == 0 %}Unlimited{% else %}{{ c.limit }}{% endif %}</td>
+            <td>{{ c.end_date }}</td>
+            <td>
+                {% if c.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-danger">Inactive</span>
+                {% endif %}
+            </td>
+<td>
+    <div class="d-flex align-items-center gap-2">
+        {% if not c.vendor %}
+            <a href="#" class="action-icon-btn edit-btn"
+               data-bs-toggle="modal" data-bs-target="#edit-coupon-modal"
+               data-id="{{ c.id }}" data-name="{{ c.name }}"
+               data-code="{{ c.code }}" data-description="{{ c.description }}"
+               data-type="{{ c.coupon_type }}" data-discount="{{ c.discount }}"
+               data-limit="{{ c.limit }}" data-start="{{ c.start_date|date:'Y-m-d' }}"
+               data-end="{{ c.end_date|date:'Y-m-d' }}" data-active="{{ c.is_active }}"
+               title="Edit">
+                <i class="ti ti-edit"></i>
+            </a>
+            <a href="#" class="action-icon-btn delete-btn"
+               data-bs-toggle="modal" data-bs-target="#delete-modal"
+               data-id="{{ c.id }}" data-name="{{ c.name }}"
+               title="Delete">
+                <i class="ti ti-trash"></i>
+            </a>
+        {% else %}
+            <span class="action-icon-btn text-muted opacity-50" title="Vendor coupons cannot be edited by Admin">
+                <i class="ti ti-edit"></i>
+            </span>
+            <span class="action-icon-btn text-muted opacity-50" title="Vendor coupons cannot be deleted by Admin">
+                <i class="ti ti-trash"></i>
+            </span>
+        {% endif %}
+    </div>
+</td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="10" class="text-center py-4 text-muted">No coupons found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
         </div>
     </div>
 </div>
@@ -204,7 +196,7 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <form method="POST" action="{% url 'coupon_list' %}">
+            <form method="POST" action="{% url 'coupon_list' %}" id="addCouponForm">
                 {% csrf_token %}
                 <div class="modal-body">
                     <div class="row">
@@ -217,13 +209,13 @@
                         <div class="col-lg-6">
                             <div class="mb-3">
                                 <label class="form-label">Coupon Code <span class="text-danger ms-1">*</span></label>
-                                <input type="text" name="code" class="form-control" placeholder="e.g. NEWYEAR30" required>
+                                <input type="text" name="code" class="form-control text-uppercase" placeholder="e.g. NEWYEAR30" required>
                             </div>
                         </div>
                         <div class="col-lg-6">
                             <div class="mb-3">
                                 <label class="form-label">Type <span class="text-danger ms-1">*</span></label>
-                                <select name="type" class="select form-control" required>
+                                <select name="type" id="coupon-type" class="select form-control" required>
                                     <option value="">Choose Type</option>
                                     <option value="fixed">Fixed</option>
                                     <option value="percentage">Percentage</option>
@@ -233,7 +225,8 @@
                         <div class="col-lg-6">
                             <div class="mb-3">
                                 <label class="form-label">Discount <span class="text-danger ms-1">*</span></label>
-                                <input type="number" name="discount" class="form-control" placeholder="e.g. 30" min="0" step="0.01" required>
+                                <input type="number" name="discount" id="coupon-discount" class="form-control" placeholder="e.g. 30" min="0.01" step="0.01" required>
+                                <span class="text-muted fs-12" id="discount-help"></span>
                             </div>
                         </div>
                         <div class="col-lg-12">
@@ -246,13 +239,13 @@
                         <div class="col-lg-6">
                             <div class="mb-3">
                                 <label class="form-label">Start Date <span class="text-danger ms-1">*</span></label>
-                                <input type="date" name="start_date" class="form-control" required>
+                                <input type="date" name="start_date" id="coupon-start-date" class="form-control" required>
                             </div>
                         </div>
                         <div class="col-lg-6">
                             <div class="mb-3">
                                 <label class="form-label">End Date <span class="text-danger ms-1">*</span></label>
-                                <input type="date" name="end_date" class="form-control" required>
+                                <input type="date" name="end_date" id="coupon-end-date" class="form-control" required>
                             </div>
                         </div>
                         <div class="col-lg-12 m-0">
@@ -448,79 +441,72 @@
             toast.addEventListener('mouseleave', Swal.resumeTimer);
         }
     });
+
     {% if messages %}
         {% for message in messages %}
-            {% if message.tags == 'success' %}
-                Toast.fire({ icon: 'success', title: '{{ message }}' });
-            {% elif message.tags == 'error' %}
-                Toast.fire({ icon: 'error', title: '{{ message }}' });
-            {% elif message.tags == 'warning' %}
-                Toast.fire({ icon: 'warning', title: '{{ message }}' });
-            {% else %}
-                Toast.fire({ icon: 'info', title: '{{ message }}' });
-            {% endif %}
+            Toast.fire({
+                icon: '{% if message.tags == "success" %}success{% elif message.tags == "error" %}error{% elif message.tags == "warning" %}warning{% else %}info{% endif %}',
+                title: {{ message|escapejs }}
+            });
         {% endfor %}
     {% endif %}
 </script>
 
 <script>
     const editModal = document.getElementById('edit-coupon-modal');
-    editModal.addEventListener('show.bs.modal', function (event) {
-        const btn = event.relatedTarget;
-        const editUrl = "{% url 'edit_coupon' 9999 %}".replace('9999', btn.dataset.id);
-        document.getElementById('edit-coupon-form').action = editUrl;
-        document.getElementById('edit-name').value     = btn.dataset.name;
-        document.getElementById('edit-code').value     = btn.dataset.code;
-        document.getElementById('edit-discount').value = btn.dataset.discount;
-        document.getElementById('edit-limit').value    = btn.dataset.limit;
-        document.getElementById('edit-start').value    = btn.dataset.start;
-        document.getElementById('edit-end').value      = btn.dataset.end;
-        const typeSelect = document.getElementById('edit-type');
-        typeSelect.value = btn.dataset.type; 
-        const statusCheck = document.getElementById('edit-status');
-        statusCheck.checked = (btn.dataset.active === 'True');
-    });
-    const searchInput = document.getElementById('coupon-search');
-    const tbody       = document.querySelector('.datatable tbody');
+    if (editModal) {
+        editModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            const editUrl = "{% url 'edit_coupon' 9999 %}".replace('9999', btn.dataset.id);
+            document.getElementById('edit-coupon-form').action = editUrl;
+            document.getElementById('edit-name').value = btn.dataset.name;
+            document.getElementById('edit-code').value = btn.dataset.code;
+            document.getElementById('edit-discount').value = btn.dataset.discount;
+            document.getElementById('edit-limit').value = btn.dataset.limit;
+            document.getElementById('edit-start').value = btn.dataset.start;
+            document.getElementById('edit-end').value = btn.dataset.end;
+            document.getElementById('edit-type').value = btn.dataset.type;
+            document.getElementById('edit-status').checked = (btn.dataset.active === 'True');
+        });
+    }
 
-    let activeType   = '';
+    const searchInput = document.getElementById('coupon-search');
+    const tbody = document.querySelector('.datatable tbody');
+
+    let activeType = '';
     let activeStatus = '';
-    let activeSort   = 'latest';
+    let activeSort = 'latest';
+    let activeOwner = 'all';
+
     const allRows = Array.from(tbody.querySelectorAll('tr'))
         .filter(r => !r.querySelector('td[colspan]'))
         .map(r => {
             const cells = r.querySelectorAll('td');
             return {
-                el:      r.cloneNode(true),   
-                name:    cells[1]?.textContent.trim() || '',
-                code:    cells[2]?.textContent.trim() || '',
+                el: r.cloneNode(true),
+                name: cells[1]?.textContent.trim() || '',
+                code: cells[2]?.textContent.trim() || '',
                 type: cells[4]?.textContent.trim() || '',
                 status: cells[8]?.textContent.trim() || '',
                 expiry: cells[7]?.textContent.trim() || '',
-                full:    r.textContent.toLowerCase(),
+                owner: r.dataset.couponType || '',
+                full: r.textContent.toLowerCase()
             };
         });
-    function rebindModalTriggers() {
-
-        document.querySelectorAll('.edit-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
-                // Bootstrap handles the modal open; the show.bs.modal listener uses relatedTarget
-            });
-        });
-    }
 
     function applyFilters() {
         const query = searchInput.value.toLowerCase();
 
         let filtered = allRows.filter(row => {
             const matchSearch = !query || row.full.includes(query);
-            const matchType   = !activeType   || row.type === activeType;
+            const matchType = !activeType || row.type === activeType;
             const matchStatus = !activeStatus || row.status === activeStatus;
-            return matchSearch && matchType && matchStatus;
+            const matchOwner = activeOwner === 'all' || row.owner === activeOwner;
+            return matchSearch && matchType && matchStatus && matchOwner;
         });
 
-        // Sort (work on copies so original order is preserved)
         const sorted = [...filtered];
+
         if (activeSort === 'az') {
             sorted.sort((a, b) => a.name.localeCompare(b.name));
         } else if (activeSort === 'za') {
@@ -530,10 +516,9 @@
         } else if (activeSort === 'expiry_desc') {
             sorted.sort((a, b) => new Date(b.expiry) - new Date(a.expiry));
         }
-        // 'latest' keeps original allRows order (Django returns -id)
 
-        // Re-render tbody using fresh clones each time
         tbody.innerHTML = '';
+
         if (sorted.length === 0) {
             tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-muted">No coupons found.</td></tr>`;
         } else {
@@ -541,55 +526,64 @@
         }
     }
 
-    // Search
-    searchInput.addEventListener('input', applyFilters);
+    if (searchInput) {
+        searchInput.addEventListener('input', applyFilters);
+    }
 
-    // Type filter
     document.querySelectorAll('.filter-type').forEach(item => {
         item.addEventListener('click', function () {
             activeType = this.dataset.value;
-            document.getElementById('type-label').textContent =
-                activeType ? 'Type : ' + activeType : 'Type';
+            document.getElementById('type-label').textContent = activeType ? 'Type : ' + activeType : 'Type';
             applyFilters();
         });
     });
 
-    // Status filter
     document.querySelectorAll('.filter-status').forEach(item => {
         item.addEventListener('click', function () {
             activeStatus = this.dataset.value;
-            document.getElementById('status-label').textContent =
-                activeStatus ? 'Status : ' + activeStatus : 'Status';
+            document.getElementById('status-label').textContent = activeStatus ? 'Status : ' + activeStatus : 'Status';
             applyFilters();
         });
     });
 
-    // Sort
     document.querySelectorAll('.sort-option').forEach(item => {
         item.addEventListener('click', function () {
             activeSort = this.dataset.value;
-            document.getElementById('sort-label').textContent =
-                'Sort By : ' + this.textContent;
+            document.getElementById('sort-label').textContent = 'Sort By : ' + this.textContent;
             applyFilters();
         });
     });
 
-    // ── Delete Modal: populate name and set action URL ──
-const deleteModal = document.getElementById('delete-modal');
-deleteModal.addEventListener('show.bs.modal', function (event) {
-    const btn = event.relatedTarget; // The button that was clicked
-    const couponId = btn.dataset.id;
-    const couponName = btn.dataset.name;
+    // Admin / Vendor coupon filter
+    document.querySelectorAll('.coupon-filter').forEach(button => {
+        button.addEventListener('click', function () {
+            activeOwner = this.dataset.filter;
 
-    // Update the text in the modal
-    document.getElementById('delete-coupon-name').textContent = couponName;
+            document.querySelectorAll('.coupon-filter').forEach(btn => {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline-primary');
+            });
 
-    // Build the correct action URL
-    // Make sure 'delete_coupon' is the name in your superadmin.urls
-    const deleteUrl = "{% url 'delete_coupon' 9999 %}".replace('9999', couponId);
-    document.getElementById('delete-coupon-form').action = deleteUrl;
-});
+            this.classList.remove('btn-outline-primary');
+            this.classList.add('btn-primary');
 
+            applyFilters();
+        });
+    });
 
+    // Edit Modal
+    const deleteModal = document.getElementById('delete-modal');
+    if (deleteModal) {
+        deleteModal.addEventListener('show.bs.modal', function (event) {
+            const btn = event.relatedTarget;
+            const couponId = btn.dataset.id;
+            const couponName = btn.dataset.name;
+
+            document.getElementById('delete-coupon-name').textContent = couponName;
+
+            const deleteUrl = "{% url 'delete_coupon' 9999 %}".replace('9999', couponId);
+            document.getElementById('delete-coupon-form').action = deleteUrl;
+        });
+    }
 </script>
 {% endblock %}

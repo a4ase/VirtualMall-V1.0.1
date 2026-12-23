@@ -887,6 +887,84 @@ def add_to_cart(request):
         **get_price(product, new_qty), **summary(),
     })
 
+def get_available_gift_cards(customer, cart_products):
+    today = timezone.localdate()
+
+    gift_cards = GiftCard.objects.filter(
+        Q(customer=customer) | Q(customer__isnull=True),
+        status='active',
+        balance__gt=0,
+        expiry_date__gte=today
+    ).select_related('vendor')
+
+    available_cards = []
+
+    for card in gift_cards:
+        eligible_total = Decimal('0.00')
+
+        for item in cart_products:
+            product = item['product']
+
+            if card.vendor_id is None:
+                eligible = product.added_by_admin
+            else:
+                eligible = (
+                    not product.added_by_admin
+                    and product.vendor_id == card.vendor_id
+                )
+
+            if eligible:
+                eligible_total += item['subtotal']
+
+        minimum = card.min_purchase_amount or Decimal('0.00')
+
+        if eligible_total >= minimum and eligible_total > 0:
+            available_cards.append({
+                'gift_card': card,
+                'eligible_total': eligible_total
+            })
+
+    return available_cards
+def calculate_checkout_coupon(customer, coupon_code, cart_products, today):
+    coupon = Coupon.objects.filter(
+        code=coupon_code, is_active=True,
+        start_date__lte=today, end_date__gte=today
+    ).first()
+    if not coupon:
+        return None, None, 'Invalid or expired coupon code.'
+    if Order_db.objects.filter(customer=customer, coupon=coupon).exists():
+        return None, None, 'You have already used this coupon.'
+    if coupon.limit > 0 and coupon.used_count >= coupon.limit:
+        return None, None, 'This coupon usage limit has been reached.'
+    eligible_total = Decimal('0.00')
+    for item in cart_products:
+        product = item['product']
+        eligible = (
+            product.added_by_admin if coupon.vendor_id is None
+            else not product.added_by_admin and product.vendor_id == coupon.vendor_id
+        )
+        if eligible:
+            eligible_total += item['subtotal']
+    if eligible_total <= 0:
+        return None, None, 'This coupon is not applicable to your cart products.'
+    coupon_value = Decimal(str(coupon.discount))
+    discount = (
+        eligible_total * coupon_value / Decimal('100')
+        if coupon.coupon_type == 'percentage' else coupon_value
+    )
+    return coupon, min(discount, eligible_total).quantize(Decimal('0.01')), None
+
+def get_owner_eligible_total(cart_products, vendor_id):
+    total = Decimal('0.00')
+    for item in cart_products:
+        product = item['product']
+        if (
+            product.added_by_admin if vendor_id is None
+            else not product.added_by_admin and product.vendor_id == vendor_id
+        ):
+            total += item['subtotal']
+    return total
+
 @customer_login_required
 def checkout(request):
 
@@ -983,13 +1061,337 @@ def checkout(request):
 
     if not cart_products:
         return redirect('cart')
+    print("CUSTOMER ID:", customer.id)
+    print("CART PRODUCTS:", [
+        (item['product'].id, item['product'].added_by_admin,
+        item['product'].vendor_id, item['subtotal'])
+        for item in cart_products
+    ])
+
+    print("CUSTOMER GIFTCARDS:", list(
+        GiftCard.objects.filter(customer=customer).values(
+            'id', 'code', 'status', 'balance', 'expiry_date',
+            'min_purchase_amount', 'vendor_id'
+        )
+    ))
+    gift_cards = get_available_gift_cards(customer, cart_products)
+    # =================================
+     # APPLY COUPON / GIFT CARD - AJAX
+    # =================================
+   
+    shipping_charge = Decimal('0.00')
+
+    if request.method == 'POST':
+        action = request.POST.get('action', '')
+        coupon_code = request.POST.get('coupon_code', '').strip().upper()
+        coupon_discount = Decimal('0.00')
+        coupon = None
+
+        # REMOVE COUPON
+        if action == 'remove_coupon':
+            request.session.pop('checkout_coupon_code', None)
+            coupon_code = ''
+
+        # GET CURRENT COUPON
+        if action != 'remove_coupon':
+            if not coupon_code and action in ('remove_gift_card', 'apply_gift_card'):
+                coupon_code = request.session.get('checkout_coupon_code', '')
+
+            if coupon_code:
+                coupon, coupon_discount, error = calculate_checkout_coupon(
+                    customer, coupon_code, cart_products, today
+                )
+                if error:
+                    return JsonResponse({'success': False, 'message': error}, status=400)
+
+        # APPLY COUPON
+        if action == 'apply_coupon':
+            if not coupon:
+                return JsonResponse({
+                    'success': False,
+                    'message': 'Please enter a valid coupon code.'
+                }, status=400)
+
+            gift_card_amount = Decimal('0.00')
+            saved_card_id = request.session.get('checkout_gift_card_id')
+            saved_amount = request.session.get('checkout_gift_card_amount')
+
+            if saved_card_id and saved_amount:
+                saved_card = GiftCard.objects.filter(
+                    Q(customer=customer) | Q(customer__isnull=True),
+                    id=saved_card_id,
+                    status='active',
+                    balance__gt=0,
+                    expiry_date__gte=today
+                ).first()
+
+                if saved_card:
+                    eligible_total = get_owner_eligible_total(
+                        cart_products, saved_card.vendor_id
+                    )
+                    minimum = saved_card.min_purchase_amount or Decimal('0.00')
+
+                    if coupon.vendor_id == saved_card.vendor_id:
+                        eligible_total = max(
+                            Decimal('0.00'), eligible_total - coupon_discount
+                        )
+
+                    try:
+                        saved_amount = Decimal(str(saved_amount))
+                    except (ValueError, TypeError):
+                        saved_amount = Decimal('0.00')
+
+                    if (
+                        eligible_total >= minimum
+                        and saved_amount > 0
+                        and saved_amount <= saved_card.balance
+                        and saved_amount <= eligible_total
+                    ):
+                        gift_card_amount = saved_amount
+                    else:
+                        return JsonResponse({
+                            'success': False,
+                            'message': 'Applied Gift Card amount is no longer valid. Remove and apply the Gift Card again.'
+                        }, status=400)
+
+            request.session['checkout_coupon_code'] = coupon.code
+
+            final_total = max(
+                Decimal('0.00'),
+                cart_total + shipping_charge - coupon_discount - gift_card_amount
+            ).quantize(Decimal('0.01'))
+
+            return JsonResponse({
+                'success': True,
+                'message': 'Coupon applied successfully!',
+                'coupon_code': coupon.code,
+                'coupon_discount': str(coupon_discount),
+                'gift_card_amount': str(gift_card_amount),
+                'grand_total': str(final_total)
+            })
+
+        # REMOVE COUPON
+        elif action == 'remove_coupon':
+            gift_card_amount = Decimal('0.00')
+            saved_card_id = request.session.get('checkout_gift_card_id')
+            saved_amount = request.session.get('checkout_gift_card_amount')
+
+            if saved_card_id and saved_amount:
+                saved_card = GiftCard.objects.filter(
+                    id=saved_card_id, customer=customer,
+                    status='active', balance__gt=0,
+                    expiry_date__gte=today
+                ).first()
+
+                if saved_card:
+                    eligible_total = get_owner_eligible_total(
+                        cart_products, saved_card.vendor_id
+                    )
+                    try:
+                        saved_amount = Decimal(str(saved_amount))
+                    except (ValueError, TypeError):
+                        saved_amount = Decimal('0.00')
+
+                    minimum = saved_card.min_purchase_amount or Decimal('0.00')
+                    if (
+                        eligible_total >= minimum
+                        and saved_amount > 0
+                        and saved_amount <= saved_card.balance
+                        and saved_amount <= eligible_total
+                    ):
+                        gift_card_amount = saved_amount
+                    else:
+                        request.session.pop('checkout_gift_card_id', None)
+                        request.session.pop('checkout_gift_card_amount', None)
+
+            final_total = max(
+                Decimal('0.00'),
+                cart_total + shipping_charge - gift_card_amount
+            ).quantize(Decimal('0.01'))
+
+            return JsonResponse({
+                'success': True,
+                'message': 'Coupon removed successfully.',
+                'grand_total': str(final_total),
+                'gift_card_amount': str(gift_card_amount)
+            })
+
+        # APPLY GIFT CARD
+        elif action == 'apply_gift_card':
+            card_id = request.POST.get('gift_card_id')
+
+            try:
+                amount = Decimal(request.POST.get('gift_card_amount', '0'))
+            except (ValueError, TypeError, InvalidOperation):
+                amount = Decimal('0.00')
+
+            with transaction.atomic():
+
+                card = GiftCard.objects.select_for_update().filter(
+                    id=card_id,
+                    status='active',
+                    balance__gt=0,
+                    expiry_date__gte=today
+                ).first()
+
+                if not card:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Invalid or unavailable Gift Card.'
+                    }, status=400)
+
+                # Check Gift Card customer ownership
+                if card.customer_id is not None and card.customer_id != customer.id:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'This Gift Card belongs to another customer.'
+                    }, status=400)
+
+                if amount <= 0:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Enter a valid Gift Card amount.'
+                    }, status=400)
+
+                eligible_total = get_owner_eligible_total(
+                    cart_products, card.vendor_id
+                )
+
+                minimum = card.min_purchase_amount or Decimal('0.00')
+
+                if eligible_total < minimum:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Minimum purchase amount is not reached.'
+                    }, status=400)
+
+                if coupon and coupon.vendor_id == card.vendor_id:
+                    eligible_total = max(
+                        Decimal('0.00'), eligible_total - coupon_discount
+                    )
+
+                if amount > card.balance:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Entered amount exceeds Gift Card balance.'
+                    }, status=400)
+
+                if amount > eligible_total:
+                    return JsonResponse({
+                        'success': False,
+                        'message': 'Gift Card amount exceeds eligible order amount after coupon discount.'
+                    }, status=400)
+
+                # Assign Gift Card to first customer who successfully applies it
+                if card.customer_id is None:
+                    card.customer = customer
+                    card.save(update_fields=['customer'])
+
+                request.session['checkout_gift_card_id'] = card.id
+                request.session['checkout_gift_card_amount'] = str(amount)
+
+            final_total = max(
+                Decimal('0.00'),
+                cart_total + shipping_charge - coupon_discount - amount
+            ).quantize(Decimal('0.01'))
+
+            return JsonResponse({
+                'success': True,
+                'message': 'Gift Card applied successfully!',
+                'gift_card_amount': str(amount),
+                'grand_total': str(final_total)
+            })
+        # REMOVE GIFT CARD
+        elif action == 'remove_gift_card':
+            request.session.pop('checkout_gift_card_id', None)
+            request.session.pop('checkout_gift_card_amount', None)
+
+            final_total = max(
+                Decimal('0.00'),
+                cart_total + shipping_charge - coupon_discount
+            ).quantize(Decimal('0.01'))
+
+            return JsonResponse({
+                'success': True,
+                'message': 'Gift Card removed successfully.',
+                'grand_total': str(final_total)
+            })
+
+        return JsonResponse({
+            'success': False,
+            'message': 'Invalid checkout request.'
+        }, status=400)
+        # RESTORE APPLIED COUPON
+    applied_coupon = None
+    applied_coupon_discount = Decimal('0.00')
+    saved_coupon_code = request.session.get('checkout_coupon_code', '')
+
+    if saved_coupon_code:
+        applied_coupon, applied_coupon_discount, error = calculate_checkout_coupon(
+            customer, saved_coupon_code, cart_products, today
+        )
+        if error:
+            request.session.pop('checkout_coupon_code', None)
+            applied_coupon = None
+            applied_coupon_discount = Decimal('0.00')
+
+    # RESTORE APPLIED GIFT CARD
+    applied_gift_card = None
+    applied_gift_card_amount = Decimal('0.00')
+
+    saved_card_id = request.session.get('checkout_gift_card_id')
+    saved_card_amount = request.session.get('checkout_gift_card_amount')
+
+    if saved_card_id and saved_card_amount:
+        applied_gift_card = GiftCard.objects.filter(
+            id=saved_card_id,
+            customer=customer,
+            status='active',
+            balance__gt=0,
+            expiry_date__gte=today
+        ).first()
+
+        if applied_gift_card:
+            try:
+                applied_gift_card_amount = Decimal(str(saved_card_amount))
+            except (ValueError, TypeError):
+                applied_gift_card_amount = Decimal('0.00')
+
+            eligible_total = get_owner_eligible_total(
+                cart_products, applied_gift_card.vendor_id
+            )
+            minimum = applied_gift_card.min_purchase_amount or Decimal('0.00')
+
+            if applied_coupon and applied_coupon.vendor_id == applied_gift_card.vendor_id:
+                eligible_total = max(
+                    Decimal('0.00'), eligible_total - applied_coupon_discount
+                )
+
+            if (
+                eligible_total < minimum
+                or applied_gift_card_amount <= 0
+                or applied_gift_card_amount > applied_gift_card.balance
+                or applied_gift_card_amount > eligible_total
+            ):
+                applied_gift_card = None
+                applied_gift_card_amount = Decimal('0.00')
+                request.session.pop('checkout_gift_card_id', None)
+                request.session.pop('checkout_gift_card_amount', None)
+        else:
+            request.session.pop('checkout_gift_card_id', None)
+            request.session.pop('checkout_gift_card_amount', None)
+
+    # FINAL GRAND TOTAL
+    grand_total = max(
+        Decimal('0.00'),
+        cart_total + shipping_charge
+        - applied_coupon_discount
+        - applied_gift_card_amount
+    ).quantize(Decimal('0.01'))
 
     saved_addresses = CustomerAddress_db.objects.filter(
         customer=customer
     ).order_by('-is_default', '-created_at')
-
-    shipping_charge = Decimal('0.00')
-    grand_total = cart_total + shipping_charge
 
     context = {
         'cart_products': cart_products,
@@ -1002,11 +1404,79 @@ def checkout(request):
         'first_name': first_name,
         'last_name': last_name,
         'saved_addresses': saved_addresses,
+        'gift_cards': gift_cards,
+        'applied_coupon': applied_coupon,
+        'applied_coupon_discount': applied_coupon_discount,
+        'applied_gift_card': applied_gift_card,
+        'applied_gift_card_amount': applied_gift_card_amount,
     }
 
     return render(request, 'checkout.html', context)
 
+def validate_gift_card(customer, card_id, amount, products, coupon, coupon_target, coupon_discount, today):
+    if not card_id:
+        return None, Decimal('0.00'), None
 
+    try:
+        amount = Decimal(str(amount))
+    except (ValueError, TypeError, InvalidOperation):
+        raise ValueError('Invalid Gift Card amount.')
+
+    card = GiftCard.objects.select_for_update().filter(
+        id=card_id, status='active', expiry_date__gte=today
+    ).filter(Q(customer=customer) | Q(customer__isnull=True)).first()
+
+    if not card or amount <= 0 or amount > card.balance:
+        raise ValueError('Invalid Gift Card or insufficient balance.')
+
+    key = ('admin', None) if card.vendor_id is None else ('vendor', card.vendor_id)
+
+    eligible = [
+        i for i in products
+        if (i['product'].added_by_admin if card.vendor_id is None
+            else not i['product'].added_by_admin and i['product'].vendor_id == card.vendor_id)
+    ]
+
+    total = sum((i['final_subtotal'] for i in eligible), Decimal('0.00'))
+
+    if coupon and coupon_target == key:
+        total -= coupon_discount
+
+    if total <= 0 or amount > total:
+        raise ValueError('Gift Card is not applicable to this amount.')
+
+    if card.min_purchase_amount and sum(
+        (i['final_subtotal'] for i in eligible), Decimal('0.00')
+    ) < card.min_purchase_amount:
+        raise ValueError('Minimum purchase amount not reached.')
+
+    return card, amount.quantize(Decimal('0.01')), key
+
+
+def apply_gift_card_to_orders(groups, card, amount):
+    if card and amount > 0:
+        key = ('admin', None) if card.vendor_id is None else ('vendor', card.vendor_id)
+        if key not in groups:
+            raise ValueError('Gift Card is not applicable to this order.')
+        groups[key]['gift_card_amount'] = amount
+
+
+def redeem_gift_card(card, amount, checkout_id, today):
+    if card and amount > 0:
+        if amount > card.balance:
+            raise ValueError('Insufficient Gift Card balance.')
+
+        card.balance -= amount
+        if card.balance == 0:
+            card.status = 'redeemed'
+
+        card.save(update_fields=['balance', 'status', 'updated_at'])
+
+        GiftCardTransaction.objects.create(
+            gift_card=card, date=today, transaction_type='redeem',
+            amount=amount, balance_after=card.balance,
+            note=f'Used for checkout {checkout_id}'
+        )
 @customer_login_required
 def place_order(request):
 
@@ -1177,7 +1647,75 @@ def place_order(request):
                     'original_subtotal': original_subtotal,
                     'final_subtotal': final_subtotal,
                 })
+            # =================================
+            # VALIDATE COUPON
+            # =================================
+            coupon = None
+            coupon_discount = Decimal('0.00')
+            coupon_target_key = None
 
+            coupon_code = request.POST.get('coupon_code', '').strip().upper()
+
+            if coupon_code:
+                coupon = Coupon.objects.select_for_update().filter(
+                    code=coupon_code,
+                    is_active=True,
+                    start_date__lte=today,
+                    end_date__gte=today
+                ).first()
+
+                if not coupon:
+                    raise ValueError('Invalid or expired coupon code.')
+
+                if coupon.limit > 0 and coupon.used_count >= coupon.limit:
+                    raise ValueError('This coupon usage limit has been reached.')
+
+                if coupon.vendor_id is None:
+                    coupon_target_key = ('admin', None)
+                    eligible_items = [
+                        item for item in verified_products
+                        if item['product'].added_by_admin
+                    ]
+                else:
+                    coupon_target_key = ('vendor', coupon.vendor_id)
+                    eligible_items = [
+                        item for item in verified_products
+                        if not item['product'].added_by_admin
+                        and item['product'].vendor_id == coupon.vendor_id
+                    ]
+
+                eligible_total = sum(
+                    (item['final_subtotal'] for item in eligible_items),
+                    Decimal('0.00')
+                )
+
+                if eligible_total <= 0:
+                    raise ValueError(
+                        'This coupon is not applicable to your cart products.'
+                    )
+
+                coupon_value = Decimal(str(coupon.discount))
+
+                if coupon.coupon_type == 'percentage':
+                    coupon_discount = (
+                        eligible_total * coupon_value / Decimal('100')
+                    )
+                else:
+                    coupon_discount = coupon_value
+
+                coupon_discount = min(
+                    coupon_discount, eligible_total
+                ).quantize(Decimal('0.01'))
+            gift_card, gift_card_amount, gift_card_key = validate_gift_card(
+                customer,
+                request.session.get('checkout_gift_card_id'),
+                request.session.get('checkout_gift_card_amount', 0),
+                verified_products,
+                coupon,
+                coupon_target_key,
+                coupon_discount,
+                today
+            )
             # =================================
             # GROUP PRODUCTS BY ADMIN / VENDOR
             # =================================
@@ -1204,6 +1742,9 @@ def place_order(request):
                         'items': [],
                         'subtotal': Decimal('0.00'),
                         'discount_amount': Decimal('0.00'),
+                        'coupon_discount': Decimal('0.00'),
+                        'coupon': None,
+                        'gift_card_amount': Decimal('0.00'),
                     }
 
                 order_groups[group_key]['items'].append(item)
@@ -1215,7 +1756,18 @@ def place_order(request):
                 order_groups[group_key]['discount_amount'] += (
                     item['discount_amount']
                 )
+            # =================================
+            # ASSIGN COUPON TO ELIGIBLE ORDER
+            # =================================
+            if coupon:
+                target_group = order_groups.get(coupon_target_key)
 
+                if not target_group:
+                    raise ValueError('Coupon is not applicable to this order.')
+
+                target_group['coupon'] = coupon
+                target_group['coupon_discount'] = coupon_discount
+            apply_gift_card_to_orders(order_groups, gift_card, gift_card_amount)
             # =================================
             # COMMON CHECKOUT REFERENCE
             # =================================
@@ -1257,33 +1809,35 @@ def place_order(request):
 
                 original_total = group['subtotal']
                 group_discount = group['discount_amount']
+                group_coupon_discount = group['coupon_discount']
+                group_gift_card = group['gift_card_amount']
 
                 shipping_charge = Decimal('0.00')
 
                 final_total = (
-                    original_total - group_discount + shipping_charge
+                    original_total - group_discount
+                    - group_coupon_discount + shipping_charge
+                )
+
+                payable_total = max(
+                    Decimal('0.00'), final_total - group_gift_card
                 )
 
                 order = Order_db.objects.create(
                     checkout_group_id=checkout_group_id,
-
                     customer=customer,
-
                     order_type=group['order_type'],
                     vendor=group['vendor'],
-
                     subtotal=original_total,
                     discount_amount=group_discount,
                     shipping_charge=shipping_charge,
                     total_amount=final_total,
-
+                    gift_card_amount=group_gift_card,
                     payment_method='cod',
                     payment_status='unpaid',
                     is_paid=False,
-
                     order_status='pending',
                     shipping_status='not_shipped',
-
                     shipping_name=shipping_name,
                     shipping_email=email,
                     shipping_phone=phone,
@@ -1292,8 +1846,9 @@ def place_order(request):
                     shipping_city=city,
                     shipping_state=state,
                     shipping_pincode=pincode,
-
                     customer_note=order_notes,
+                    coupon=group['coupon'],
+                    coupon_discount=group_coupon_discount,
                 )
                 # =================================
                 # CREATE ORDER ITEMS
@@ -1342,6 +1897,8 @@ def place_order(request):
 
                 order.calculate_order_type()
                 order.calculate_commission()
+                order.total_amount = payable_total
+                order.save(update_fields=['total_amount'])
                 # =================================
                 # SEND ORDER NOTIFICATION
                 # =================================
@@ -1382,11 +1939,19 @@ def place_order(request):
                     'order_type': order.order_type,
                     'total_amount': str(order.total_amount),
                 })
+            redeem_gift_card(gift_card, gift_card_amount, checkout_group_id, today)
+            # INCREMENT COUPON USAGE ONCE
+            if coupon:
+                coupon.used_count += 1
+                coupon.save(update_fields=['used_count'])
             # =================================
             # CLEAR CART AFTER SUCCESS
             # =================================
 
             request.session['cart'] = {}
+            request.session.pop('checkout_gift_card_id', None)
+            request.session.pop('checkout_gift_card_amount', None)
+            request.session.pop('checkout_coupon_code', None)
             request.session.modified = True
 
             return JsonResponse({

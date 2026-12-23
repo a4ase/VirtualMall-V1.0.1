@@ -4,7 +4,7 @@
     <meta name="description" content="Ekomart-Grocery-Store(e-Commerce) HTML Template: A sleek, responsive, and user-friendly HTML template designed for online grocery stores.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="keywords" content="Grocery, Store, stores">
-    <title>Ekomart-Grocery-Store(e-Commerce) HTML Template</title>
+    <title>Bizla Mall</title>
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'landing/images/fav.png' %}">
     <!-- plugins css -->
     <link rel="stylesheet" href="{% static 'landing/css/plugins.css' %}">
@@ -17,27 +17,47 @@
     <!-- rts header area start -->
     <!-- rts header area start -->
     <div class="rts-header-one-area-one">
-        <div class="header-top-area">
-            <div class="container">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="bwtween-area-header-top">
-                            <div class="discount-area">
-                                <p class="disc">FREE delivery &amp; 40% Discount&nbsp;for next 3 orders! Place your 1st order in.</p>
-                                <div class="countdown">
-                                    <div class="countDown">10/05/2025 10:20:00</div>
-                                </div>
-                            </div>
-                            <div class="contact-number-area">
-                                <p>Need help? Call Us:
-                                    <a href="tel:+4733378901">+258 3268 21485</a>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<div class="header-top-area">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+<div class="bwtween-area-header-top">
+
+    {% if latest_offer %}
+    <div class="discount-area">
+        <p class="disc">
+            {{ latest_offer.name }} -
+            {% if latest_offer.discount_type == 'percentage' %}
+                {{ latest_offer.value|floatformat:0 }}% Discount
+            {% else %}
+                ₹{{ latest_offer.value|floatformat:0 }} Discount
+            {% endif %}
+        </p>
+
+        <div class="countdown">
+            <div class="countDown"
+                 id="offerCountdown"
+                 data-expiry="{{ latest_offer.valid_till|date:'Y-m-d' }}">
             </div>
         </div>
+    </div>
+    {% endif %}
+
+    {% if header_admin %}
+    <div class="contact-number-area">
+        <p>Need help? Call Us:
+            <a href="tel:{{ header_admin.phone }}">
+                {{ header_admin.phone }}
+            </a>
+        </p>
+    </div>
+    {% endif %}
+
+</div>
+            </div>
+        </div>
+    </div>
+</div>
         <div class="header-mid-one-wrapper">
             <div class="container">
                 <div class="row">
@@ -49,9 +69,9 @@
                                     <li><a href="{% url 'account' %}">My Account</a></li>
                                     <li><a href="{% url 'wishlist' %}">Wishlist</a></li>
                                 </ul>
-                                <p class="para">We deliver to your everyday from 7:00 to 22:00</p>
+                                <!-- <p class="para">We deliver to your everyday from 7:00 to 22:00</p> -->
                             </div>
-                            <div class="nav-sm-left">
+                            <!-- <div class="nav-sm-left">
                                 <ul class="nav-h_top language">
                                     <li class="category-hover-header language-hover">
                                         <a href="#">English</a>
@@ -97,7 +117,7 @@
                                     </li>
                                     <li><a href="trackorder.html">Track Order</a></li>
                                 </ul>
-                            </div>
+                            </div> -->
                         </div>
                     </div>
                 </div>
@@ -458,11 +478,23 @@
                             </div>
                             <!-- button-area -->
                             <div class="right-btn-area">
-                                <a href="#" class="btn-narrow">Trending Products</a>
-                                <button class="rts-btn btn-primary">
-                                    Get 30% Discount Now
-                                    <span>Sale</span>
-                                </button>
+<a href="{% url 'index' %}" class="btn-narrow"
+   onclick="sessionStorage.setItem('scrollToTrending', '1')">
+    Trending Products
+</a>
+{% if latest_offer %}
+    <a href="{% url 'discount_items' latest_offer.id 'product' %}"
+       class="rts-btn btn-primary">
+
+        {% if latest_offer.discount_type == 'percentage' %}
+            Get {{ latest_offer.value|floatformat:0 }}% Discount Now
+        {% else %}
+            Get ₹{{ latest_offer.value|floatformat:0 }} Discount Now
+        {% endif %}
+
+        <span>Sale</span>
+    </a>
+{% endif %}
                             </div>
                             <!-- button-area end -->
                         </div>
@@ -1032,7 +1064,7 @@
                 <div class="col-lg-12">
                     <div class="copyright-between-1">
                         <p class="disc">
-                            Copyright 2024 <a href="#">©Ekomart</a>. All rights reserved.
+                            Copyright 2024 <a href="#">©Bizla Mall</a>. All rights reserved.
                         </p>
                         <a href="#" class="playstore-app-area">
                             <span>Download App</span>
@@ -1282,13 +1314,39 @@
 
 </div>
 
-{% include 'product_quick_view_modal.html' %}
+{% include 'product_quick_view_modal.html' %}<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <!-- plugins js -->
     <script src="{% static 'landing/js/plugins.js' %}"></script>
 
     <!-- custom js -->
     <script src="{% static 'landing/js/main.js' %}"></script>
     <!-- header style two End -->
+<script>
+function updateOfferCountdown() {
+    const timer = document.getElementById('offerCountdown');
+    if (!timer) return;
+
+    const expiry = new Date(timer.dataset.expiry + 'T23:59:59').getTime();
+    const now = new Date().getTime();
+    const distance = expiry - now;
+
+    if (distance <= 0) {
+        timer.innerHTML = "Offer Expired";
+        return;
+    }
+
+    const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((distance / (1000 * 60 * 60)) % 24);
+    const minutes = Math.floor((distance / (1000 * 60)) % 60);
+    const seconds = Math.floor((distance / 1000) % 60);
+
+    timer.innerHTML =
+        `${days} Days : ${hours} Hours : ${minutes} Minutes : ${seconds} Seconds`;
+}
+
+updateOfferCountdown();
+setInterval(updateOfferCountdown, 1000);
+</script>
 {% block extra_js %}{% endblock %}
 
 </body></html>

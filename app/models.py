@@ -550,6 +550,7 @@ class GiftCardTransaction(models.Model):
         ('purchase', 'Purchase'),
         ('refund',   'Refund'),
         ('topup',    'Top Up'),
+        ('redeem',   'Redeem'),
     )
 
     gift_card        = models.ForeignKey(
@@ -640,19 +641,20 @@ class Coupon(models.Model):
         ('fixed', 'Fixed'),
         ('percentage', 'Percentage'),
     )
- 
+
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=50, unique=True)
     description = models.TextField(blank=True)
     coupon_type = models.CharField(max_length=20, choices=COUPON_TYPE)
     discount = models.FloatField()
-    limit = models.IntegerField(default=0)  # 0 = unlimited
+    limit = models.IntegerField(default=0)
+    used_count = models.PositiveIntegerField(default=0)
     start_date = models.DateField()
     end_date = models.DateField()
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    vendor = models.ForeignKey(Vendor_db, on_delete=models.CASCADE, related_name='vendor_coupons', null=True, blank=True)
- 
+    vendor = models.ForeignKey(Vendor_db, on_delete=models.CASCADE, related_name='vendor_coupons',null=True, blank=True)
+
     def __str__(self):
         return self.name
 

@@ -1116,7 +1116,7 @@
     </div>
     <!-- rts category feature area end -->
     <!-- rts top tranding product area -->
-    <div class="top-tranding-product rts-section-gap">
+    <div class="top-tranding-product rts-section-gap" id="trending-products">
         <div class="container">
 
             <div class="row">
@@ -1371,4 +1371,14 @@
     </div>
     {% endcomment %}
     <!-- rts top tranding product area end -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (sessionStorage.getItem('scrollToTrending') === '1') {
+        sessionStorage.removeItem('scrollToTrending');
+
+        document.getElementById('trending-products')
+            ?.scrollIntoView({ behavior: 'smooth' });
+    }
+});
+</script>
     {% endblock %}

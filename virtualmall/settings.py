@@ -78,6 +78,7 @@ TEMPLATES = [
                 'app.context_processors.admin_notifications',
                 'app.context_processors.vendor_latest_notifications',
                 'app.context_processors.admin_latest_notifications',
+                'app.context_processors.latest_discount_offer',
             ],
         },
     },

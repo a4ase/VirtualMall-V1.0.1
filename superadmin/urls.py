@@ -159,7 +159,7 @@ urlpatterns = [
 
     # --- Reviews ---
     path('reviews/', views.reviews_list, name='reviews_list'),
-    path('reviews/add/', views.add_review, name='add_review'),
+    # path('reviews/add/', views.add_review, name='add_review'),
     path('reviews/edit/<int:pk>/', views.edit_review, name='edit_review'),
     path('reviews/delete/<int:pk>/', views.delete_review, name='delete_review'),
     path('reviews/bulk-action/', views.bulk_review_action, name='bulk_review_action'),

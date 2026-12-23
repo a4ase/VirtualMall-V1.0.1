@@ -2201,83 +2201,93 @@ def customer_detail(request, id):
 
 @login_required(login_url='superadmin_login')
 def coupon_list(request):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
     if request.method == "POST":
-        name        = request.POST.get('name', '').strip()
-        code        = request.POST.get('code', '').strip().upper()
+        name = request.POST.get('name', '').strip()
+        code = request.POST.get('code', '').strip().upper()
         description = request.POST.get('description', '').strip()
         coupon_type = request.POST.get('type', '')
-        discount    = request.POST.get('discount', 0)
-        limit       = request.POST.get('limit', 0)
-        start_date  = request.POST.get('start_date', '')
-        end_date    = request.POST.get('end_date', '')
-        is_active   = request.POST.get('status') == 'on'
+        discount = request.POST.get('discount', 0)
+        limit = request.POST.get('limit', 0)
+        start_date = request.POST.get('start_date', '')
+        end_date = request.POST.get('end_date', '')
+        is_active = request.POST.get('status') == 'on'
+
         if not all([name, code, coupon_type, discount, start_date, end_date]):
             messages.error(request, "Please fill in all required fields.")
-            return redirect('coupon_list') 
-        if Coupon.objects.filter(code=code, vendor__isnull=True).exists():
-            messages.error(request, f'Admin coupon code "{code}" already exists.')
             return redirect('coupon_list')
+
+        if Coupon.objects.filter(code=code).exists():
+            messages.error(request, f'Coupon code "{code}" already exists.')
+            return redirect('coupon_list')
+
         Coupon.objects.create(
-            name=name,
-            code=code,
-            description=description,
-            coupon_type=coupon_type,
-            discount=float(discount),
+            name=name, code=code, description=description,
+            coupon_type=coupon_type, discount=float(discount),
             limit=int(limit) if limit else 0,
-            start_date=start_date,
-            end_date=end_date,
-            is_active=is_active,
-            vendor=None  
+            start_date=start_date, end_date=end_date,
+            is_active=is_active, vendor=None
         )
         messages.success(request, "Admin coupon added successfully!")
         return redirect('coupon_list')
-    coupons = Coupon.objects.all().order_by('-id')
-    return render(request, 'superadmin/coupons.html', {'coupons': coupons})
 
+    coupons = Coupon.objects.select_related('vendor').all().order_by('-id')
+    return render(request, 'superadmin/coupons.html', {'coupons': coupons})
 
 @login_required(login_url='superadmin_login')
 def edit_coupon(request, id):
-    coupon = get_object_or_404(Coupon, id=id)
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    coupon = get_object_or_404(Coupon, id=id, vendor__isnull=True)
+
     if request.method == "POST":
-        name        = request.POST.get('name', '').strip()
-        code        = request.POST.get('code', '').strip().upper()
+        name = request.POST.get('name', '').strip()
+        code = request.POST.get('code', '').strip().upper()
         description = request.POST.get('description', '').strip()
         coupon_type = request.POST.get('type', '')
-        discount    = request.POST.get('discount', 0)
-        limit       = request.POST.get('limit', 0)
-        start_date  = request.POST.get('start_date', '')
-        end_date    = request.POST.get('end_date', '')
-        is_active   = request.POST.get('status') == 'on'
-        if Coupon.objects.filter(code=code, vendor=coupon.vendor).exclude(id=id).exists():
+        discount = request.POST.get('discount', 0)
+        limit = request.POST.get('limit', 0)
+        start_date = request.POST.get('start_date', '')
+        end_date = request.POST.get('end_date', '')
+        is_active = request.POST.get('status') == 'on'
+
+        if Coupon.objects.filter(code=code).exclude(id=id).exists():
             messages.error(request, f'Coupon code "{code}" is already in use.')
             return redirect('coupon_list')
-        coupon.name        = name
-        coupon.code        = code
+
+        coupon.name = name
+        coupon.code = code
         coupon.description = description
         coupon.coupon_type = coupon_type
-        coupon.discount    = float(discount)
-        coupon.limit       = int(limit) if limit else 0
-        coupon.start_date  = start_date
-        coupon.end_date    = end_date
-        coupon.is_active   = is_active
+        coupon.discount = float(discount)
+        coupon.limit = int(limit) if limit else 0
+        coupon.start_date = start_date
+        coupon.end_date = end_date
+        coupon.is_active = is_active
         coupon.save()
-        messages.success(request, f"Coupon '{code}' updated successfully!")
-        return redirect('coupon_list')
-    return redirect('coupon_list')
 
+        messages.success(request, f"Coupon '{code}' updated successfully!")
+    return redirect('coupon_list')
 
 
 @login_required(login_url='superadmin_login')
 def delete_coupon(request, id):
-    coupon = get_object_or_404(Coupon, id=id)
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    coupon = get_object_or_404(Coupon, id=id, vendor__isnull=True)
+
     if request.method == "POST":
         code = coupon.code
         coupon.delete()
         messages.success(request, f"Coupon '{code}' deleted successfully!")
     else:
         messages.error(request, "Invalid delete request.")
-    return redirect('coupon_list')
 
+    return redirect('coupon_list')
 
 # -----------------gift cards---------------
 
@@ -4621,30 +4631,35 @@ def get_product_for_return(request):
     return JsonResponse({'products': data})
 
 # ------------------reviews----------------
-
 @login_required(login_url='superadmin_login')
 def reviews_list(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-    reviews = Review.objects.select_related('product', 'customer').all()
-    status_filter  = request.GET.get('status', '').strip()
-    rating_filter  = request.GET.get('rating', '').strip()
+
+    reviews = Review.objects.select_related('product', 'service', 'customer').all()
+    status_filter = request.GET.get('status', '').strip()
+    rating_filter = request.GET.get('rating', '').strip()
     product_filter = request.GET.get('product', '').strip()
-    sort_filter    = request.GET.get('sort', '').strip()
-    search         = request.GET.get('search', '').strip()
+    service_filter = request.GET.get('service', '').strip()
+    sort_filter = request.GET.get('sort', '').strip()
+    search = request.GET.get('search', '').strip()
+
     if status_filter in ['published', 'pending', 'rejected']:
         reviews = reviews.filter(status=status_filter)
     if rating_filter in ['1', '2', '3', '4', '5']:
         reviews = reviews.filter(rating=int(rating_filter))
     if product_filter:
         reviews = reviews.filter(product_id=product_filter)
+    if service_filter:
+        reviews = reviews.filter(service_id=service_filter)
     if search:
         reviews = reviews.filter(
-            Q(reviewer_name__icontains=search)  |
+            Q(reviewer_name__icontains=search) |
             Q(reviewer_email__icontains=search) |
-            Q(title__icontains=search)          |
-            Q(body__icontains=search)           |
-            Q(product__name__icontains=search)
+            Q(title__icontains=search) |
+            Q(body__icontains=search) |
+            Q(product__name__icontains=search) |
+            Q(service__name__icontains=search)
         )
     if sort_filter == 'asc':
         reviews = reviews.order_by('created_at')
@@ -4656,69 +4671,75 @@ def reviews_list(request):
         reviews = reviews.filter(created_at__gte=timezone.now() - timedelta(days=7))
     elif sort_filter == 'last_month':
         reviews = reviews.filter(created_at__gte=timezone.now() - timedelta(days=30))
+
     from django.db.models import Avg
-    base_qs         = Review.objects.all()
-    total_reviews   = base_qs.count()
+    base_qs = Review.objects.all()
+    total_reviews = base_qs.count()
     published_count = base_qs.filter(status='published').count()
-    pending_count   = base_qs.filter(status='pending').count()
-    avg_rating      = base_qs.aggregate(a=Avg('rating'))['a'] or 0
-    products  = Product.objects.filter(status='active').order_by('name')
+    pending_count = base_qs.filter(status='pending').count()
+    avg_rating = base_qs.aggregate(a=Avg('rating'))['a'] or 0
+
+    products = Product.objects.filter(status='active').order_by('name')
+    services = Service_db.objects.filter(status='active').order_by('name')
     customers = Customer_db.objects.filter(is_active=True).order_by('full_name')
+
     return render(request, 'superadmin/reviews.html', {
-        'reviews':          reviews,
-        'products':         products,
-        'customers':        customers,
-        'total_reviews':    total_reviews,
-        'published_count':  published_count,
-        'pending_count':    pending_count,
-        'avg_rating':       round(avg_rating, 1),
-        'selected_status':  status_filter,
-        'selected_rating':  rating_filter,
+        'reviews': reviews,
+        'products': products,
+        'services': services,
+        'customers': customers,
+        'total_reviews': total_reviews,
+        'published_count': published_count,
+        'pending_count': pending_count,
+        'avg_rating': round(avg_rating, 1),
+        'selected_status': status_filter,
+        'selected_rating': rating_filter,
         'selected_product': product_filter,
-        'sort':             sort_filter,
-        'search':           search,
+        'selected_service': service_filter,
+        'sort': sort_filter,
+        'search': search,
     })
  
  
 
-@login_required(login_url='superadmin_login')
-@require_POST
-def add_review(request):
-    if not (request.user.is_superuser or request.user.is_staff):
-        return redirect('superadmin_login')
-    product_id     = request.POST.get('product_id') or None
-    customer_id    = request.POST.get('customer_id') or None
-    reviewer_name  = request.POST.get('reviewer_name', '').strip()
-    reviewer_email = request.POST.get('reviewer_email', '').strip()
-    rating         = request.POST.get('rating', 5)
-    title          = request.POST.get('title', '').strip()
-    body           = request.POST.get('body', '').strip()
-    status         = request.POST.get('status', 'pending')
-    admin_reply    = request.POST.get('admin_reply', '').strip()
-    if not product_id:
-        messages.error(request, 'Product is required.')
-        return redirect('reviews_list')
-    product  = Product.objects.filter(id=product_id).first()
-    customer = Customer_db.objects.filter(id=customer_id).first() if customer_id else None
-    if not product:
-        messages.error(request, 'Selected product not found.')
-        return redirect('reviews_list')
-    try:
-        Review.objects.create(
-            product        = product,
-            customer       = customer,
-            reviewer_name  = reviewer_name or (customer.full_name  if customer else 'Anonymous'),
-            reviewer_email = reviewer_email or (customer.email     if customer else ''),
-            rating         = int(rating),
-            title          = title,
-            body           = body,
-            status         = status if status in ['published', 'pending', 'rejected'] else 'pending',
-            admin_reply    = admin_reply,
-        )
-        messages.success(request, 'Review added successfully.')
-    except Exception as e:
-        messages.error(request, f'Error adding review: {e}')
-    return redirect('reviews_list')
+# @login_required(login_url='superadmin_login')
+# @require_POST
+# def add_review(request):
+#     if not (request.user.is_superuser or request.user.is_staff):
+#         return redirect('superadmin_login')
+#     product_id     = request.POST.get('product_id') or None
+#     customer_id    = request.POST.get('customer_id') or None
+#     reviewer_name  = request.POST.get('reviewer_name', '').strip()
+#     reviewer_email = request.POST.get('reviewer_email', '').strip()
+#     rating         = request.POST.get('rating', 5)
+#     title          = request.POST.get('title', '').strip()
+#     body           = request.POST.get('body', '').strip()
+#     status         = request.POST.get('status', 'pending')
+#     admin_reply    = request.POST.get('admin_reply', '').strip()
+#     if not product_id:
+#         messages.error(request, 'Product is required.')
+#         return redirect('reviews_list')
+#     product  = Product.objects.filter(id=product_id).first()
+#     customer = Customer_db.objects.filter(id=customer_id).first() if customer_id else None
+#     if not product:
+#         messages.error(request, 'Selected product not found.')
+#         return redirect('reviews_list')
+#     try:
+#         Review.objects.create(
+#             product        = product,
+#             customer       = customer,
+#             reviewer_name  = reviewer_name or (customer.full_name  if customer else 'Anonymous'),
+#             reviewer_email = reviewer_email or (customer.email     if customer else ''),
+#             rating         = int(rating),
+#             title          = title,
+#             body           = body,
+#             status         = status if status in ['published', 'pending', 'rejected'] else 'pending',
+#             admin_reply    = admin_reply,
+#         )
+#         messages.success(request, 'Review added successfully.')
+#     except Exception as e:
+#         messages.error(request, f'Error adding review: {e}')
+#     return redirect('reviews_list')
  
  
 @login_required(login_url='superadmin_login')
@@ -4726,34 +4747,47 @@ def add_review(request):
 def edit_review(request, pk):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
+
     review = get_object_or_404(Review, pk=pk)
+    # Admin Reply only
+    if request.POST.get('action') == 'reply':
+        if review.admin_reply:
+            return JsonResponse({
+                'success': False,
+                'message': 'A reply has already been submitted.'
+            })
+
+        review.admin_reply = request.POST.get('admin_reply', '').strip()
+        review.save(update_fields=['admin_reply', 'updated_at'])
+        return JsonResponse({'success': True})
     try:
-        product_id     = request.POST.get('product_id') or None
-        customer_id    = request.POST.get('customer_id') or None
-        reviewer_name  = request.POST.get('reviewer_name', '').strip()
+        product_id = request.POST.get('product_id') or None
+        customer_id = request.POST.get('customer_id') or None
+        reviewer_name = request.POST.get('reviewer_name', '').strip()
         reviewer_email = request.POST.get('reviewer_email', '').strip()
-        rating         = request.POST.get('rating', review.rating)
-        title          = request.POST.get('title', '').strip()
-        body           = request.POST.get('body', '').strip()
-        status         = request.POST.get('status', review.status)
-        admin_reply    = request.POST.get('admin_reply', '').strip()
-        product  = Product.objects.filter(id=product_id).first() if product_id else review.product
+        rating = request.POST.get('rating', review.rating)
+        title = request.POST.get('title', '').strip()
+        body = request.POST.get('body', '').strip()
+        status = request.POST.get('status', review.status)
+
+        product = Product.objects.filter(id=product_id).first() if product_id else review.product
         customer = Customer_db.objects.filter(id=customer_id).first() if customer_id else review.customer
-        review.product        = product
-        review.customer       = customer
-        review.reviewer_name  = reviewer_name
+
+        review.product = product
+        review.customer = customer
+        review.reviewer_name = reviewer_name
         review.reviewer_email = reviewer_email
-        review.rating         = int(rating)
-        review.title          = title
-        review.body           = body
-        review.status         = status if status in ['published', 'pending', 'rejected'] else review.status
-        review.admin_reply    = admin_reply
+        review.rating = int(rating)
+        review.title = title
+        review.body = body
+        review.status = status if status in ['published', 'pending', 'rejected'] else review.status
+        review.admin_reply = request.POST.get('admin_reply', '').strip()
         review.save()
         messages.success(request, 'Review updated successfully.')
     except Exception as e:
         messages.error(request, f'Error updating review: {e}')
+
     return redirect('reviews_list')
- 
  
 
 @login_required(login_url='superadmin_login')
@@ -4776,44 +4810,46 @@ def bulk_review_action(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
     action = request.POST.get('bulk_action', '').strip()
-    ids    = request.POST.getlist('review_ids[]')
+    ids = request.POST.getlist('review_ids[]')
     if not ids:
         messages.error(request, 'No reviews selected.')
         return redirect('reviews_list')
     qs = Review.objects.filter(pk__in=ids)
     if action == 'publish':
-        qs.update(status='published')
-        messages.success(request, f'{qs.count()} review(s) published.')
+        count = qs.update(status='published')
+        messages.success(request, f'{count} review(s) published.')
     elif action == 'reject':
-        qs.update(status='rejected')
-        messages.success(request, f'{qs.count()} review(s) rejected.')
+        count = qs.update(status='rejected')
+        messages.success(request, f'{count} review(s) rejected.')
     elif action == 'delete':
-        count = qs.count()
-        qs.delete()
+        count, _ = qs.delete()
         messages.success(request, f'{count} review(s) deleted.')
     else:
         messages.error(request, 'Invalid action.')
- 
     return redirect('reviews_list')
- 
  
 @login_required(login_url='superadmin_login')
 def get_review_data(request, pk):
-    review = get_object_or_404(Review, pk=pk)
+    review = get_object_or_404(
+        Review.objects.select_related('product', 'service', 'customer'), pk=pk
+    )
     return JsonResponse({
-        'id':             review.pk,
-        'product_id':     review.product_id,
-        'product_name':   review.product.name,
-        'customer_id':    review.customer_id or '',
-        'customer_name':  review.customer.full_name if review.customer else '',
-        'reviewer_name':  review.reviewer_name,
+        'id': review.pk,
+        'product_id': review.product_id or '',
+        'product_name': review.product.name if review.product else '',
+        'service_id': review.service_id or '',
+        'service_name': review.service.name if review.service else '',
+        'review_type': 'Product' if review.product else 'Service',
+        'customer_id': review.customer_id or '',
+        'customer_name': review.customer.full_name if review.customer else '',
+        'reviewer_name': review.reviewer_name,
         'reviewer_email': review.reviewer_email,
-        'rating':         review.rating,
-        'title':          review.title,
-        'body':           review.body,
-        'status':         review.status,
-        'admin_reply':    review.admin_reply,
-        'created_at':     review.created_at.strftime('%d %b %Y, %I:%M %p'),
+        'rating': review.rating,
+        'title': review.title,
+        'body': review.body,
+        'status': review.status,
+        'admin_reply': review.admin_reply,
+        'created_at': review.created_at.strftime('%d %b %Y, %I:%M %p'),
     })
  
  
@@ -4821,9 +4857,10 @@ def get_review_data(request, pk):
 def review_detail(request, pk):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
-    review = get_object_or_404(Review, pk=pk)
+    review = get_object_or_404(
+        Review.objects.select_related('product', 'service', 'customer'), pk=pk
+    )
     return render(request, 'superadmin/review_detail.html', {'review': review})
-
 
 @login_required(login_url='superadmin_login')
 def ajax_subcategories(request):

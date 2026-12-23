@@ -201,10 +201,14 @@
               });
             });
           });
-
-          $(".coupon-click").on('click', function (){
-            $(this).parents('.coupon-input-area-1').find(".coupon-input-area").toggleClass('show');
-          });
+$(".coupon-click:not(.gift-card-click)").on('click', function () {
+    $(this).parents('.coupon-input-area-1')
+           .find(".coupon-input-area")
+           .toggleClass('show');
+});
+        //   $(".coupon-click").on('click', function (){
+        //     $(this).parents('.coupon-input-area-1').find(".coupon-input-area").toggleClass('show');
+        //   });
 
           $('.close-c1').on('click', function () {
             $('.close-c1'),$(this).parents( '.cart-item-1' ).addClass('deactive');

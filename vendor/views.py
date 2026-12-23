@@ -3809,6 +3809,7 @@ def vendor_coupon_list(request):
         code = request.POST.get('code', '').strip().upper()
         coupon_type = request.POST.get('type', '')
         discount = request.POST.get('discount', 0)
+        limit = request.POST.get('limit', 0)
         start_date = request.POST.get('start_date')
         end_date = request.POST.get('end_date')
         if not all([name, code, coupon_type, discount, start_date, end_date]):
@@ -3825,7 +3826,8 @@ def vendor_coupon_list(request):
             discount=float(discount),
             start_date=start_date,
             end_date=end_date,
-            is_active=True 
+            is_active=True,
+            limit=int(limit),
         )
         messages.success(request, "Coupon created successfully!")
         return redirect('vendor_coupon_list')
@@ -3843,6 +3845,7 @@ def vendor_edit_coupon(request, id):
         name = request.POST.get('name', '').strip()
         coupon_type = request.POST.get('type', '')
         discount = request.POST.get('discount', 0)
+        limit = request.POST.get('limit', 0)
         end_date = request.POST.get('end_date')
         if not all([name, coupon_type, discount, end_date]):
             messages.error(request, "All fields are required.")
@@ -3850,8 +3853,9 @@ def vendor_edit_coupon(request, id):
         coupon.name = name
         coupon.coupon_type = coupon_type
         coupon.discount = float(discount)
+        coupon.limit = int(limit)
         coupon.end_date = end_date
-        coupon.is_active = 'status' in request.POST 
+        coupon.is_active = 'status' in request.POST
         coupon.save()
         messages.success(request, "Coupon updated successfully!")
     return redirect('vendor_coupon_list')

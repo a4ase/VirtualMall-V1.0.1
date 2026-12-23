@@ -1,6 +1,6 @@
 from .models import *
-from django.db.models import Sum, Count, Prefetch
-
+from django.db.models import Sum, Count, Prefetch, Q
+from django.utils import timezone
 
 def header_categories(request):
 
@@ -149,4 +149,21 @@ def admin_latest_notifications(request):
     return {
         'admin_latest_notifications': notifications[:6],
         'admin_unread_count': notifications.count()
+    }
+def latest_discount_offer(request):
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
+    latest_offer = Discount.objects.filter(
+        is_active=True,
+        valid_from__lte=today,
+        valid_till__gte=today
+    ).filter(
+        Q(valid_days='') | Q(valid_days__icontains=today_name),
+        products__isnull=False
+    ).order_by('-created_at', '-id').distinct().first()
+
+    return {
+        'latest_offer': latest_offer,
+        'header_admin': AdminUser_db.objects.first()
     }

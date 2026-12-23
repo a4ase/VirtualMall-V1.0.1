@@ -39,33 +39,276 @@
                     </div>
                 </div>
 
-                <!-- Coupon section -->
-                <div class="coupon-input-area-1">
-                    <div class="coupon-area">
-                        <div class="coupon-ask cupon-wrapper-1">
-                            <button class="coupon-click">
-                                Have a coupon? Click here to enter your code
-                            </button>
-                        </div>
+<!-- Coupon Section -->
+<div class="coupon-input-area-1">
+    <div class="coupon-area">
 
-                        <div class="coupon-input-area cupon1">
-                            <div class="inner">
-                                <p class="mt--0 mb--20">
-                                    If you have a coupon code, please apply it below.
-                                </p>
+        <div class="coupon-ask cupon-wrapper-1">
+            <button type="button" class="coupon-click">
+                Have a coupon? Click here to enter your code
+            </button>
+        </div>
 
-                                <div class="form-area">
-                                    <input type="text" placeholder="Enter Coupon Code...">
+        <div class="coupon-input-area cupon1">
+            <div class="inner">
 
-                                    <button type="button" class="btn-primary rts-btn">
-                                        Apply Coupon
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <p class="mt--0 mb--20">
+                    If you have a coupon code, please apply it below.
+                    <span id="couponMessage"></span>
+                </p>
+
+                <div class="form-area">
+                    <input type="text"
+                           id="couponCodeInput"
+                           placeholder="Enter Coupon Code..."
+                           style="text-transform:uppercase;"
+                           value="{{ applied_coupon.code|default:'' }}"
+                           {% if applied_coupon %}disabled{% endif %}>
+
+                    <button type="button"
+                            class="btn-primary rts-btn"
+                            id="applyCouponBtn"
+                            {% if applied_coupon %}style="display:none;"{% endif %}>
+                        Apply Coupon
+                    </button>
                 </div>
 
+                <input type="hidden"
+                       name="coupon_code"
+                       id="appliedCouponCode"
+                       value="{{ applied_coupon.code|default:'' }}">
+
+                <!-- Coupon Details: Show only after applying -->
+                <div id="couponDetails"
+                     {% if not applied_coupon %}style="display:none;"{% endif %}>
+
+                    <!-- <div id="couponDiscountRow">
+                        Coupon Discount:
+                        <strong id="couponDiscountAmount">
+                            - ₹{{ applied_coupon_discount|floatformat:2 }}
+                        </strong>
+                    </div>
+
+                    <div id="appliedCouponRow">
+                        Applied Coupon:
+                        <strong id="appliedCouponName">
+                            {{ applied_coupon.code|default:'' }}
+                        </strong>
+                    </div> -->
+
+                    <!-- <div id="couponMessage" class="mt--10">
+                        <span class="text-success">
+                            Coupon applied successfully!
+                        </span>
+                    </div> -->
+
+<button type="button"
+        id="removeCouponBtn"
+        class="btn btn-link text-danger mt--2"
+        style="font-size:14px !important; font-weight:600; display:block; padding:5px 0 !important;">
+    Remove Coupon
+</button>
+
+                </div>
+
+                <!-- Error message -->
+                <div id="couponErrorMessage" class="mt--10"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- GIFT CARD SECTION -->
+<div class="gift-card-section mt--20 coupon-input-area-1">
+    <div class="coupon-area">
+
+        <!-- SAME COUPON STYLE -->
+        <div class="coupon-ask cupon-wrapper-1">
+            <button type="button" class="coupon-click gift-card-click">
+                Have a Gift Card? Click here to select and apply
+            </button>
+        </div>
+
+        <!-- GIFT CARD CONTENT -->
+        <div class="gift-card-content" style="display:none;">
+
+            <div class="inner">
+
+                <p class="mt--0 mb--20">
+                    Select an eligible Gift Card to use for this order.
+                </p>
+
+                {% if gift_cards %}
+
+                    {% for item in gift_cards %}
+
+                    <div class="gift-card-card border rounded-3 p-3 mb-3"
+                         data-card-id="{{ item.gift_card.id }}"
+                         style="
+                         cursor:pointer;
+                         transition:0.2s;
+                         border:2px solid {% if applied_gift_card.id == item.gift_card.id %}#1765ce{% else %}#dee2e6{% endif %};
+                         background:{% if applied_gift_card.id == item.gift_card.id %}#eef4ff{% else %}#fff{% endif %};">
+
+                        <div class="row align-items-center g-2">
+
+                            <!-- RADIO -->
+                            <div class="col-auto px-2 d-flex align-items-center justify-content-center">
+                                <input type="radio"
+                                       name="gift_card_id"
+                                       value="{{ item.gift_card.id }}"
+                                       class="gift-card-radio"
+                                       {% if applied_gift_card.id == item.gift_card.id %}checked{% endif %}
+                                       {% if applied_gift_card %}disabled{% endif %}>
+                            </div>
+
+                            <!-- GIFT CARD IMAGE -->
+                            <div class="col-md-2 col-4 mb-3 mb-md-0">
+
+                                <div class="text-white rounded-3 text-center p-3"
+                                     style="
+                                     background:#37186b;
+                                     min-height:110px;
+                                     display:flex;
+                                     flex-direction:column;
+                                     justify-content:center;
+                                     align-items:center;">
+
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                         width="55"
+                                         height="55"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="#ffffff"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+
+                                        <rect x="3" y="8" width="18" height="4" rx="1"/>
+                                        <path d="M5 12v9h14v-9"/>
+                                        <path d="M12 8v13"/>
+                                        <path d="M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5C10 7 12 8 12 8Z"/>
+                                        <path d="M12 8h4.5A2.5 2.5 0 1 0 14 5.5C14 7 12 8 12 8Z"/>
+
+                                    </svg>
+
+                                    <h5 class="text-white mb-0 mt-2">
+                                        GIFT CARD
+                                    </h5>
+
+                                </div>
+                            </div>
+
+                            <!-- GIFT CARD DETAILS -->
+                            <div class="col-md-4 col-8 mb-3 mb-md-0">
+
+                                <h3 class="mb-2">
+                                    {{ item.gift_card.code }}
+
+                                    <span class="badge rounded-pill"
+                                          style="background:#eee8fa;color:#37186b;font-size:13px;">
+                                        Gift Voucher
+                                    </span>
+                                </h3>
+
+                                <p class="mb-2">
+                                    <i class="bi bi-check-circle-fill text-success"></i>
+                                    Available Balance:
+                                    <strong class="text-success">
+                                        ₹{{ item.gift_card.balance|floatformat:2 }}
+                                    </strong>
+                                </p>
+
+                                <p class="mb-2">
+                                    <i class="bi bi-cart-fill"></i>
+                                    Minimum Purchase:
+                                    <strong>
+                                        ₹{{ item.gift_card.min_purchase_amount|default:"0"|floatformat:2 }}
+                                    </strong>
+                                </p>
+
+                                <p class="mb-2">
+                                    <i class="bi bi-shop"></i>
+                                    Eligible Purchase:
+                                    <strong>
+                                        ₹{{ item.eligible_total|floatformat:2 }}
+                                    </strong>
+                                </p>
+
+                                <span class="gift-card-selected text-success"
+                                      {% if applied_gift_card.id != item.gift_card.id %}style="display:none;"{% endif %}>
+                                    Selected
+                                </span>
+
+                            </div>
+
+                            <!-- AMOUNT AND APPLY -->
+                            <div class="col-md-5 col-12">
+
+                                <div class="single-input mb-3">
+
+                                    <label for="gift_card_amount_{{ item.gift_card.id }}">
+                                        How much to use? (Max: ₹{{ item.gift_card.balance|floatformat:2 }})
+                                    </label>
+
+                                    <input id="gift_card_amount_{{ item.gift_card.id }}"
+                                           name="gift_card_amount"
+                                           type="text"
+                                           inputmode="decimal"
+                                           class="form-control gift-card-amount"
+                                           data-card-id="{{ item.gift_card.id }}"
+                                           max="{{ item.gift_card.balance }}"
+                                           placeholder="Enter amount"
+                                           value="{% if applied_gift_card.id == item.gift_card.id %}{{ applied_gift_card_amount }}{% endif %}"
+                                           {% if applied_gift_card %}disabled{% endif %}
+                                           style="display:block;width:100%;height:45px;border:1px solid #ced4da !important;border-radius:5px;padding:10px 12px;background:#fff;">
+
+                                </div>
+
+                                <button type="button"
+                                        class="btn-primary rts-btn apply-gift-card-btn w-100"
+                                        data-card-id="{{ item.gift_card.id }}"
+                                        {% if applied_gift_card %}style="display:none;"{% endif %}>
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Apply Gift Card
+                                </button>
+
+                                <div class="gift-card-message mt-2">
+                                    {% if applied_gift_card.id == item.gift_card.id %}
+                                        <span class="text-success">
+                                            Gift Card applied successfully!
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                    {% endfor %}
+
+<button type="button"
+        id="removeGiftCardBtn"
+        class="btn btn-link btn-lg text-danger p-0 mt-2"
+        {% if not applied_gift_card %}style="display:none;"{% endif %}>
+    Remove Gift Card
+</button>
+
+                {% else %}
+
+                    <p class="text-muted">
+                        No eligible Gift Cards available for this order.
+                    </p>
+
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
 
 
 <!-- Billing Details -->
@@ -224,193 +467,264 @@
 
                 <h3 class="title-checkout">Your Order</h3>
 
-                <div class="right-card-sidebar-checkout">
+<div class="right-card-sidebar-checkout">
 
-                    <div class="top-wrapper">
-                        <div class="product">Products</div>
-                        <div class="price">Price</div>
-                    </div>
+    <div class="top-wrapper">
+        <div class="product">Products</div>
+        <div class="price">Price</div>
+    </div>
 
-                    <!-- DYNAMIC CART PRODUCTS -->
-                    {% for item in cart_products %}
-                    <div class="single-shop-list">
+    <!-- DYNAMIC CART PRODUCTS -->
+    {% for item in cart_products %}
+    <div class="single-shop-list">
 
-                        <div class="left-area">
+        <div class="left-area">
+            <a href="{% url 'product_detail' item.product.slug %}"
+               class="thumbnail">
 
-                            <a href="{% url 'product_detail' item.product.slug %}"
-                            class="thumbnail">
+                {% if item.product.cover_image %}
+                    <img src="{{ item.product.cover_image.url }}"
+                         alt="{{ item.product.name }}">
+                {% endif %}
 
-                                {% if item.product.cover_image %}
-                                    <img src="{{ item.product.cover_image.url }}"
-                                        alt="{{ item.product.name }}">
-                                {% endif %}
+            </a>
 
-                            </a>
+            <a href="{% url 'product_detail' item.product.slug %}"
+               class="title">
 
-                            <a href="{% url 'product_detail' item.product.slug %}"
-                            class="title">
+                {{ item.product.name }}
+                <small>(Qty: {{ item.quantity }})</small>
 
-                                {{ item.product.name }}
-
-                                <small>
-                                    (Qty: {{ item.quantity }})
-                                </small>
-
-                            </a>
-
-                        </div>
-
-<div class="price text-end">
-
-    {% if item.discount_applied %}
-        <del class="text-muted">
-            ₹{{ item.original_subtotal|floatformat:2 }}
-        </del>
-
-        <div>
-            ₹{{ item.subtotal|floatformat:2 }}
+            </a>
         </div>
 
-        <small class="text-success">
-            You Save ₹{{ item.discount_amount|floatformat:2 }}
-        </small>
-    {% else %}
-        ₹{{ item.subtotal|floatformat:2 }}
+        <div class="price text-end">
+
+            {% if item.discount_applied %}
+
+                <del class="text-muted">
+                    ₹{{ item.original_subtotal|floatformat:2 }}
+                </del>
+
+                <div>
+                    ₹{{ item.subtotal|floatformat:2 }}
+                </div>
+
+                <small class="text-success">
+                    You Save ₹{{ item.discount_amount|floatformat:2 }}
+                </small>
+
+            {% else %}
+
+                ₹{{ item.subtotal|floatformat:2 }}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% empty %}
+
+    <div class="single-shop-list">
+        <div class="left-area">
+            <span>Your cart is empty.</span>
+        </div>
+    </div>
+
+    {% endfor %}
+
+
+    <!-- ORIGINAL SUBTOTAL -->
+    <div class="single-shop-list">
+
+        <div class="left-area">
+            <span>Subtotal</span>
+        </div>
+
+        <span class="price" id="checkoutSubtotal">
+            ₹{{ original_cart_total|floatformat:2 }}
+        </span>
+
+    </div>
+
+
+    <!-- PRODUCT DISCOUNT -->
+    {% if total_discount > 0 %}
+
+    <div class="single-shop-list">
+
+        <div class="left-area">
+            <span>Discount</span>
+        </div>
+
+        <span class="price text-success">
+            - ₹{{ total_discount|floatformat:2 }}
+        </span>
+
+    </div>
+
     {% endif %}
 
-</div>
 
-                    </div>
-                    {% empty %}
+    <!-- COUPON DISCOUNT -->
+    <div class="single-shop-list"
+         id="summaryCouponDiscountRow"
+         {% if not applied_coupon %}style="display:none;"{% endif %}>
 
-                    <div class="single-shop-list">
-                        <div class="left-area">
-                            <span>Your cart is empty.</span>
-                        </div>
-                    </div>
+        <div class="left-area">
+            <span>Coupon Discount</span>
+        </div>
 
-                    {% endfor %}
+        <span class="price text-success"
+              id="summaryCouponDiscountAmount">
+            - ₹{{ applied_coupon_discount|floatformat:2 }}
+        </span>
 
-                    <!-- SUBTOTAL -->
-<!-- ORIGINAL SUBTOTAL -->
-<div class="single-shop-list">
-    <div class="left-area">
-        <span>Subtotal</span>
     </div>
 
-    <span class="price">
-        ₹{{ original_cart_total|floatformat:2 }}
-    </span>
-</div>
 
-<!-- DISCOUNT -->
-{% if total_discount > 0 %}
-<div class="single-shop-list">
-    <div class="left-area">
-        <span>Discount</span>
+    <!-- APPLIED COUPON -->
+    <div class="single-shop-list"
+         id="summaryAppliedCouponRow"
+         {% if not applied_coupon %}style="display:none;"{% endif %}>
+
+        <div class="left-area">
+            <span>Applied Coupon</span>
+        </div>
+
+        <span class="price" id="summaryAppliedCouponName">
+            {{ applied_coupon.code|default:'' }}
+        </span>
+
     </div>
 
-    <span class="price text-success">
-        - ₹{{ total_discount|floatformat:2 }}
-    </span>
-</div>
-{% endif %}
 
-                    <!-- SHIPPING -->
-                    <div class="single-shop-list">
-                        <div class="left-area">
-                            <span>Shipping</span>
-                        </div>
+    <!-- GIFT CARD -->
+    <div class="single-shop-list"
+         id="summaryGiftCardRow"
+         {% if not applied_gift_card %}style="display:none;"{% endif %}>
 
-                        <span class="price">
-                            {% if shipping_charge == 0 %}
-                                Free
-                            {% else %}
-                                ₹{{ shipping_charge|floatformat:2 }}
-                            {% endif %}
-                        </span>
-                    </div>
+        <div class="left-area">
+            <span>Gift Card ({{ applied_gift_card.code|default:'' }})</span>
+        </div>
 
-                    <!-- TOTAL -->
-                    <div class="single-shop-list">
-                        <div class="left-area">
-                            <span style="font-weight: 600; color: #2C3C28;">
-                                Total Price:
-                            </span>
-                        </div>
+        <span class="price text-success" id="summaryGiftCardAmount">
+            - ₹{{ applied_gift_card_amount|floatformat:2 }}
+        </span>
 
-                        <span class="price" style="color: #629D23;">
-                            ₹{{ grand_total|floatformat:2 }}
-                        </span>
-                    </div>
-
-                    <!-- PAYMENT METHODS -->
-                    <div class="cottom-cart-right-area">
-
-                        <ul>
-                            <li>
-                                <input type="radio" id="f-options" name="payment_method" value="bank_transfer">
-                                <label for="f-options">Direct Bank Transfer</label>
-                                <div class="check"></div>
-                            </li>
-                        </ul>
-
-                        <p class="disc mb--25">
-                            Make your payment directly into our bank account.
-                            Please use your Order ID as the payment reference.
-                            Your order will not be shipped until the funds have
-                            cleared in our account.
-                        </p>
-
-                        <ul>
-                            <li>
-                                <input type="radio" id="f-option" name="payment_method" value="check">
-                                <label for="f-option">Check Payments</label>
-                                <div class="check"></div>
-                            </li>
-
-                            <li>
-                                <input type="radio" id="s-option" name="payment_method" value="cod">
-                                <label for="s-option">Cash On Delivery</label>
-
-                                <div class="check">
-                                    <div class="inside"></div>
-                                </div>
-                            </li>
-
-                            <li>
-                                <input type="radio" id="t-option" name="payment_method" value="paypal">
-                                <label for="t-option">Paypal</label>
-
-                                <div class="check">
-                                    <div class="inside"></div>
-                                </div>
-                            </li>
-                        </ul>
-
-                        <p class="mb--20">
-                            Your personal data will be used to process your order,
-                            support your experience throughout this website, and
-                            for other purposes described in our privacy policy.
-                        </p>
-
-                        <div class="single-category mb--30">
-                            <input id="cat14" type="checkbox" name="terms" required>
-                            <label for="cat14">
-                                I have read and agree terms and conditions *
-                            </label>
-                        </div>
-    <div id="checkoutErrorMessage"
-         class="alert alert-danger"
-         style="display:none;">
     </div>
-                        <button type="submit" class="rts-btn btn-primary" id="placeOrderBtn">
-                            Place Order
-                        </button>
 
-                    </div>
 
+    <!-- SHIPPING -->
+    <div class="single-shop-list">
+
+        <div class="left-area">
+            <span>Shipping</span>
+        </div>
+
+        <span class="price" id="checkoutShipping">
+            {% if shipping_charge == 0 %}
+                Free
+            {% else %}
+                ₹{{ shipping_charge|floatformat:2 }}
+            {% endif %}
+        </span>
+
+    </div>
+
+
+    <!-- TOTAL -->
+    <div class="single-shop-list">
+
+        <div class="left-area">
+            <span style="font-weight:600; color:#2C3C28;">
+                Total Price:
+            </span>
+        </div>
+
+        <span class="price"
+              style="color:#629D23;"
+              id="checkoutGrandTotal">
+            ₹{{ grand_total|floatformat:2 }}
+        </span>
+
+    </div>
+
+
+    <!-- PAYMENT METHODS -->
+    <div class="cottom-cart-right-area">
+
+        <ul>
+            <li>
+                <input type="radio" id="f-options"
+                       name="payment_method" value="bank_transfer">
+                <label for="f-options">Direct Bank Transfer</label>
+                <div class="check"></div>
+            </li>
+        </ul>
+
+        <p class="disc mb--25">
+            Make your payment directly into our bank account.
+            Please use your Order ID as the payment reference.
+            Your order will not be shipped until the funds have
+            cleared in our account.
+        </p>
+
+        <ul>
+            <li>
+                <input type="radio" id="f-option"
+                       name="payment_method" value="check">
+                <label for="f-option">Check Payments</label>
+                <div class="check"></div>
+            </li>
+
+            <li>
+                <input type="radio" id="s-option"
+                       name="payment_method" value="cod">
+                <label for="s-option">Cash On Delivery</label>
+                <div class="check">
+                    <div class="inside"></div>
                 </div>
+            </li>
+
+            <li>
+                <input type="radio" id="t-option"
+                       name="payment_method" value="paypal">
+                <label for="t-option">Paypal</label>
+                <div class="check">
+                    <div class="inside"></div>
+                </div>
+            </li>
+        </ul>
+
+        <p class="mb--20">
+            Your personal data will be used to process your order,
+            support your experience throughout this website, and
+            for other purposes described in our privacy policy.
+        </p>
+
+        <div class="single-category mb--30">
+            <input id="cat14" type="checkbox" name="terms" required>
+            <label for="cat14">
+                I have read and agree terms and conditions *
+            </label>
+        </div>
+
+        <div id="checkoutErrorMessage"
+             class="alert alert-danger"
+             style="display:none;">
+        </div>
+
+        <button type="submit"
+                class="rts-btn btn-primary"
+                id="placeOrderBtn">
+            Place Order
+        </button>
+
+    </div>
+
+</div>
             </div>
 
         </div>
@@ -616,12 +930,387 @@
 
 </div>
 
+{% endblock %}
 
 {% block extra_js %}
 
+
+
 <script>
+
+// GIFT CARD OPEN / CLOSE
+$(document).on('click', '.gift-card-click', function () {
+    $(this).closest('.gift-card-section')
+           .find('.gift-card-content')
+           .stop(true, true)
+           .slideToggle(300);
+});
+
 $(document).ready(function () {
 
+    // APPLY COUPON
+    $('#applyCouponBtn').on('click', function () {
+
+        let code = $('#couponCodeInput').val().trim().toUpperCase();
+
+        if (!code) {
+            $('#couponMessage').text('Please enter a coupon code.')
+                .removeClass('text-success')
+                .addClass('text-danger');
+            return;
+        }
+
+        let btn = $(this);
+        btn.prop('disabled', true).text('Applying...');
+
+        $.ajax({
+            url: window.location.href,
+            type: 'POST',
+            data: {
+                action: 'apply_coupon',
+                coupon_code: code,
+                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+            },
+
+            success: function (response) {
+
+                if (response.success) {
+
+                    $('#appliedCouponCode').val(response.coupon_code);
+
+                    $('#couponCodeInput')
+                        .val(response.coupon_code)
+                        .prop('disabled', true);
+
+                    // COUPON SECTION DETAILS
+                    $('#couponDiscountAmount').text(
+                        '- ₹' + parseFloat(response.coupon_discount).toFixed(2)
+                    );
+
+                    $('#appliedCouponName').text(response.coupon_code);
+
+                    $('#couponDetails').show();
+
+                    $('#couponDiscountRow, #appliedCouponRow').show();
+
+                    $('#couponMessage')
+                        .text(response.message)
+                        .removeClass('text-danger')
+                        .addClass('text-success');
+
+                    $('#removeCouponBtn').show();
+                    btn.hide();
+
+                    // CHECKOUT SUMMARY DETAILS
+                    $('#summaryCouponDiscountAmount').text(
+                        '- ₹' + parseFloat(response.coupon_discount).toFixed(2)
+                    );
+
+                    $('#summaryAppliedCouponName').text(response.coupon_code);
+
+                    $('#summaryCouponDiscountRow').show();
+                    $('#summaryAppliedCouponRow').show();
+
+                    // GIFT CARD SUMMARY AMOUNT
+                    if (parseFloat(response.gift_card_amount || 0) > 0) {
+                        $('#summaryGiftCardAmount').text(
+                            '- ₹' + parseFloat(response.gift_card_amount).toFixed(2)
+                        );
+                        $('#summaryGiftCardRow').show();
+                    }
+
+                    $('#checkoutGrandTotal').text(
+                        '₹' + parseFloat(response.grand_total).toFixed(2)
+                    );
+
+                }
+
+            },
+
+            error: function (xhr) {
+                let message = xhr.responseJSON?.message || 'Unable to apply coupon.';
+
+                $('#couponMessage').text(message)
+                    .removeClass('text-success')
+                    .addClass('text-danger');
+            },
+
+            complete: function () {
+                btn.prop('disabled', false).text('Apply Coupon');
+            }
+        });
+    });
+
+
+    // REMOVE COUPON
+    $(document).on('click', '#removeCouponBtn', function () {
+
+        let btn = $(this);
+        btn.prop('disabled', true);
+
+        $.ajax({
+            url: window.location.href,
+            type: 'POST',
+            data: {
+                action: 'remove_coupon',
+                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+            },
+
+            success: function (response) {
+
+                if (response.success) {
+
+                    $('#appliedCouponCode').val('');
+
+                    $('#couponCodeInput')
+                        .val('')
+                        .prop('disabled', false);
+
+                    // HIDE COUPON SECTION DETAILS
+                    $('#couponDetails').hide();
+
+                    $('#couponDiscountRow, #appliedCouponRow').hide();
+
+                    $('#couponDiscountAmount').text('- ₹0.00');
+                    $('#appliedCouponName').text('');
+
+$('#couponMessage')
+    .text('Coupon removed successfully!')
+    .removeClass('text-danger')
+    .addClass('text-success');
+
+                    $('#removeCouponBtn').hide();
+                    $('#applyCouponBtn').show();
+
+                    // HIDE CHECKOUT SUMMARY COUPON DETAILS
+                    $('#summaryCouponDiscountRow').hide();
+                    $('#summaryAppliedCouponRow').hide();
+
+                    $('#summaryCouponDiscountAmount').text('- ₹0.00');
+                    $('#summaryAppliedCouponName').text('');
+
+// UPDATE GIFT CARD SUMMARY
+if (parseFloat(response.gift_card_amount || 0) > 0) {
+    $('#summaryGiftCardAmount').text(
+        '- ₹' + parseFloat(response.gift_card_amount).toFixed(2)
+    );
+    $('#summaryGiftCardRow').show();
+} else {
+    $('#summaryGiftCardRow').show();
+}
+
+                    $('#checkoutGrandTotal').text(
+                        '₹' + parseFloat(response.grand_total).toFixed(2)
+                    );
+                }
+
+            },
+
+            error: function (xhr) {
+                $('#couponMessage')
+                    .text(xhr.responseJSON?.message || 'Unable to remove coupon.')
+                    .removeClass('text-success')
+                    .addClass('text-danger');
+            },
+
+            complete: function () {
+                btn.prop('disabled', false);
+            }
+        });
+    });
+
+
+    // SELECT GIFT CARD
+    $(document).on('click', '.gift-card-card', function (e) {
+
+        if ($(e.target).closest('button, input, label').length) return;
+
+        if ($('.gift-card-radio:disabled:checked').length) return;
+
+        let card = $(this);
+
+        $('.gift-card-radio').prop('checked', false);
+
+        $('.gift-card-card').css({
+            'border': '2px solid #dee2e6',
+            'background': '#fff'
+        });
+
+        $('.gift-card-selected').hide();
+
+        card.find('.gift-card-radio').prop('checked', true);
+
+        card.css({
+            'border': '2px solid #1765ce',
+            'background': '#eef4ff'
+        });
+
+        card.find('.gift-card-selected').show();
+    });
+
+
+    // APPLY GIFT CARD
+    $(document).on('click', '.apply-gift-card-btn', function () {
+
+        let btn = $(this);
+        let cardId = btn.data('card-id');
+
+        let amountInput = $('.gift-card-amount[data-card-id="' + cardId + '"]');
+        let amount = amountInput.val();
+
+        let radio = $('.gift-card-radio[value="' + cardId + '"]');
+
+        let message = btn.closest('.gift-card-card').find('.gift-card-message');
+
+        if (!radio.is(':checked')) {
+            message.text('Please select this Gift Card.')
+                .removeClass('text-success')
+                .addClass('text-danger');
+            return;
+        }
+
+        if (!amount || parseFloat(amount) <= 0) {
+            message.text('Please enter a valid amount.')
+                .removeClass('text-success')
+                .addClass('text-danger');
+            return;
+        }
+
+        if (parseFloat(amount) > parseFloat(amountInput.attr('max'))) {
+            message.text('Amount cannot exceed available balance.')
+                .removeClass('text-success')
+                .addClass('text-danger');
+            return;
+        }
+
+        btn.prop('disabled', true).text('Applying...');
+
+        $.ajax({
+            url: window.location.href,
+            type: 'POST',
+            data: {
+                action: 'apply_gift_card',
+                gift_card_id: cardId,
+                gift_card_amount: amount,
+                coupon_code: $('#appliedCouponCode').val(),
+                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+            },
+
+            success: function (response) {
+
+                if (response.success) {
+
+                    $('#checkoutGrandTotal').text(
+                        '₹' + parseFloat(response.grand_total).toFixed(2)
+                    );
+
+                    // GIFT CARD SUMMARY
+                    $('#summaryGiftCardAmount').text(
+                        '- ₹' + parseFloat(response.gift_card_amount).toFixed(2)
+                    );
+
+                    $('#summaryGiftCardRow').show();
+
+                    // DISABLE OTHER GIFT CARD OPTIONS
+                    $('.gift-card-radio').prop('disabled', true);
+                    $('.gift-card-amount').prop('disabled', true);
+                    $('.apply-gift-card-btn').hide();
+
+                    radio.prop('checked', true);
+
+                    $('.gift-card-message').text('');
+
+                    message.text(response.message || 'Gift Card applied successfully!')
+                        .removeClass('text-danger')
+                        .addClass('text-success');
+
+                    $('#removeGiftCardBtn').show();
+                }
+
+            },
+
+            error: function (xhr) {
+
+                let errorMessage = xhr.responseJSON?.message || 'Unable to apply Gift Card.';
+
+                message.text(errorMessage)
+                    .removeClass('text-success')
+                    .addClass('text-danger');
+            },
+
+            complete: function () {
+                btn.prop('disabled', false).text('Apply Gift Card');
+            }
+        });
+    });
+
+
+    // REMOVE GIFT CARD
+    $('#removeGiftCardBtn').on('click', function () {
+
+        let btn = $(this);
+        btn.prop('disabled', true);
+
+        $.ajax({
+            url: window.location.href,
+            type: 'POST',
+            data: {
+                action: 'remove_gift_card',
+                coupon_code: $('#appliedCouponCode').val(),
+                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+            },
+
+            success: function (response) {
+
+                if (response.success) {
+
+                    $('#checkoutGrandTotal').text(
+                        '₹' + parseFloat(response.grand_total).toFixed(2)
+                    );
+
+                    // HIDE GIFT CARD SUMMARY
+                    $('#summaryGiftCardRow').hide();
+                    $('#summaryGiftCardAmount').text('- ₹0.00');
+
+                    // RESET GIFT CARD INPUTS
+                    $('.gift-card-amount').val('').prop('disabled', false);
+
+                    $('.gift-card-radio')
+                        .prop('disabled', false)
+                        .prop('checked', false);
+
+                    $('.gift-card-card').css({
+                        'border': '2px solid #dee2e6',
+                        'background': '#fff'
+                    });
+
+                    $('.gift-card-selected').hide();
+
+                    $('.gift-card-message').text('')
+                        .removeClass('text-danger text-success');
+
+                    $('.apply-gift-card-btn')
+                        .prop('disabled', false)
+                        .text('Apply Gift Card')
+                        .show();
+
+                    $('#removeGiftCardBtn').hide();
+                }
+
+            },
+
+            error: function (xhr) {
+                alert(xhr.responseJSON?.message || 'Unable to remove Gift Card.');
+            },
+
+            complete: function () {
+                btn.prop('disabled', false);
+            }
+        });
+    });
+
+
+    // PLACE ORDER
     $('#checkoutForm').on('submit', function (e) {
 
         e.preventDefault();
@@ -633,7 +1322,6 @@ $(document).ready(function () {
         button.text('Processing...');
 
         $.ajax({
-
             url: $(form).attr('action'),
             type: 'POST',
             data: $(form).serialize(),
@@ -676,14 +1364,12 @@ $(document).ready(function () {
                     alert('Something went wrong. Please try again.');
                 }
             }
-
         });
-
     });
 
 });
 </script>
 
-{% endblock %}
+
 
 {% endblock %}

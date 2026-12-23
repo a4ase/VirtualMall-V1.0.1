@@ -52,6 +52,7 @@
                                 </th>
                                 <th>Coupon Name & Type</th>
                                 <th>Discount</th>
+                                <th>Limit</th>
                                 <th>Code</th>
                                 <th>Start Date</th>
                                 <th>End Date</th>
@@ -82,6 +83,13 @@
                                         ₹{{ coupon.discount|floatformat:2 }}
                                     {% else %}
                                         {{ coupon.discount|floatformat:0 }}%
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if coupon.limit == 0 %}
+                                        Unlimited
+                                    {% else %}
+                                        {{ coupon.limit }}
                                     {% endif %}
                                 </td>
                                 <td><span class="badge bg-light text-dark">{{ coupon.code }}</span></td>
@@ -126,7 +134,7 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="8" class="text-center py-4">No coupons found.</td>
+                                <td colspan="9" class="text-center py-4">No coupons found.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -166,6 +174,11 @@
                         <div class="col-6">
                             <label class="form-label">Discount</label>
                             <input type="number" name="discount" class="form-control" step="0.01" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Coupon Limit</label>
+                            <input type="number" name="limit" class="form-control" min="0" value="0" required>
+                            <small class="text-muted">0 = Unlimited</small>
                         </div>
                         <div class="col-6">
                             <label class="form-label">Start Date</label>
@@ -207,6 +220,11 @@
                                 <option value="fixed">Fixed</option>
                                 <option value="percentage">Percentage</option>
                             </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Coupon Limit</label>
+                            <input type="number" name="limit" id="edit-limit" class="form-control" min="0" required>
+                            <small class="text-muted">0 = Unlimited</small>
                         </div>
                         <div class="col-6">
                             <label class="form-label">Discount</label>
@@ -277,6 +295,7 @@
         document.getElementById('edit-name').value = btn.dataset.name;
         document.getElementById('edit-type').value = btn.dataset.type;
         document.getElementById('edit-discount').value = btn.dataset.discount;
+        document.getElementById('edit-limit').value = btn.dataset.limit;
         document.getElementById('edit-end').value = btn.dataset.end;
         document.getElementById('edit-status').checked = (btn.dataset.active === 'True');
     });
