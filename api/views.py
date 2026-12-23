@@ -1,12 +1,12 @@
 from django.shortcuts import render,get_object_or_404
-from django.db.models import Q
+from django.db.models import Q, Sum, Avg, Count
 from django.utils import timezone
 from django.db import transaction
-from django.db.models import Sum
 # from django.core.exceptions import ValidationError
 
 import uuid
 from decimal import Decimal
+import random
 
 from app.models import *
 from app.views import *
@@ -15,7 +15,6 @@ from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.generics import *
 from rest_framework.response import Response
-from rest_framework import status
 from rest_framework.filters import SearchFilter
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
@@ -571,7 +570,6 @@ class ServicePackageByServiceView(ListAPIView):
 
         return ServicePackage.objects.filter(service=service)
 
-
 # Points of a Particular Package
 
 class ServicePackagePointByPackageView(ListAPIView):
@@ -596,23 +594,20 @@ class ServicePackagePointByPackageView(ListAPIView):
 # CUSTOMER SERVICE BOOKING APIs
 # ==========================================
 
-
 # 1. CREATE SERVICE BOOKING API
 
 class ServiceBookingCreateView(CreateAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = ServiceBookingCreateSerializer
 
     def create(self, request, *args, **kwargs):
 
-        # 1. Validate booking request data
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        # 2. Create service booking
         booking = serializer.save()
 
-        # 3. Prepare booking response
         response_data = {
             "success": True,
             "message": "Your service booking has been submitted successfully.",
@@ -626,7 +621,6 @@ class ServiceBookingCreateView(CreateAPIView):
             "payment_status": booking.payment_status,
         }
 
-        # 4. Return successful response
         return Response(
             response_data,
             status=status.HTTP_201_CREATED
@@ -637,14 +631,13 @@ class ServiceBookingCreateView(CreateAPIView):
 
 class ServiceBookingListView(ListAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = ServiceBookingSerializer
 
     def get_queryset(self):
 
-        # 1. Get customer ID from URL
-        customer_id = self.kwargs['customer_id']
+        customer_id = self.request.user_id
 
-        # 2. Return bookings belonging to that customer
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         ).order_by('-created_at')
@@ -654,6 +647,7 @@ class ServiceBookingListView(ListAPIView):
 
 class ServiceBookingRetrieveView(RetrieveAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = ServiceBookingSerializer
 
     lookup_field = 'booking_id'
@@ -661,10 +655,8 @@ class ServiceBookingRetrieveView(RetrieveAPIView):
 
     def get_queryset(self):
 
-        # 1. Get customer ID from URL
-        customer_id = self.kwargs['customer_id']
+        customer_id = self.request.user_id
 
-        # 2. Return only the customer's bookings
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         )
@@ -674,6 +666,7 @@ class ServiceBookingRetrieveView(RetrieveAPIView):
 
 class ServiceBookingCancelView(GenericAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = ServiceBookingCancelSerializer
 
     lookup_field = 'booking_id'
@@ -681,20 +674,16 @@ class ServiceBookingCancelView(GenericAPIView):
 
     def get_queryset(self):
 
-        # 1. Get customer ID from URL
-        customer_id = self.kwargs['customer_id']
+        customer_id = self.request.user_id
 
-        # 2. Return bookings belonging to that customer
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         )
 
     def post(self, request, *args, **kwargs):
 
-        # 1. Get the booking
         booking = self.get_object()
 
-        # 2. Check whether booking can be cancelled
         if booking.booking_status in [
             'completed',
             'cancelled',
@@ -710,11 +699,9 @@ class ServiceBookingCancelView(GenericAPIView):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # 3. Validate cancellation request
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        # 4. Update cancellation details
         booking.cancellation_note = serializer.validated_data.get(
             'cancellation_note', ''
         )
@@ -723,10 +710,8 @@ class ServiceBookingCancelView(GenericAPIView):
         booking.booking_status = 'cancel_requested'
         booking.cancellation_requested_at = timezone.now()
 
-        # 5. Save cancellation request
         booking.save()
 
-        # 6. Return cancellation response
         return Response({
             "success": True,
             "message": "Cancellation request submitted successfully.",
@@ -740,27 +725,24 @@ class ServiceBookingCancelView(GenericAPIView):
 
 class ServiceBookingProgressListView(ListAPIView):
 
+    permission_classes = [TokenBasedAuthentication]
     serializer_class = ServiceBookingProgressSerializer
 
     def get_queryset(self):
 
-        # 1. Get customer and booking IDs from URL
-        customer_id = self.kwargs['customer_id']
+        customer_id = self.request.user_id
         booking_id = self.kwargs['booking_id']
 
-        # 2. Verify that the booking belongs to the customer
         get_object_or_404(
             ServiceBooking_db,
             booking_id=booking_id,
             customer_id=customer_id
         )
 
-        # 3. Return progress updates for the booking
         return ServiceBookingProgress_db.objects.filter(
             booking__booking_id=booking_id,
             booking__customer_id=customer_id
         ).order_by('-created_at')
-    
 
 # ==========================================
 # CUSTOMER ORDER CREATE API
@@ -1574,4 +1556,736 @@ class ServiceReviewListView(ListAPIView):
             status='published'
         )
 
+# ==========================================
+# WEEKLY BEST-SELLING CATEGORIES API
+# ==========================================
 
+def attach_latest_offers(items, item_type, today, today_name, discounts=None, banners=None):
+    items = list(items)
+    if not items:
+        return items
+
+    relation = 'products' if item_type == 'product' else 'services'
+
+    if discounts is None:
+        discounts = Discount.objects.filter(
+            is_active=True, valid_from__lte=today, valid_till__gte=today
+        ).prefetch_related(relation)
+
+    if banners is None:
+        banners = Banner_db.objects.filter(
+            status='approved',
+            start_date__lte=today,
+            end_date__gte=today
+        ).prefetch_related(relation)
+
+    offers_map = {}
+
+    for discount in discounts:
+        days = discount.get_valid_days_list()
+        if days and today_name.lower() not in [d.lower() for d in days]:
+            continue
+
+        for item in getattr(discount, relation).all():
+            vendor_id = (item.vendor_id if not item.added_by_admin else None) if item_type == 'product' else item.vendor_id
+            if discount.vendor_id == vendor_id:
+                offers_map.setdefault(item.id, []).append((discount.created_at, discount.id, 'discount', discount))
+
+    for banner in banners:
+        for item in getattr(banner, relation).all():
+            offers_map.setdefault(item.id, []).append((banner.created_at, banner.id, 'banner', banner))
+
+    for item in items:
+        item.offer_source = item.offer_id = item.offer_name = item.offer_badge = ''
+        item.offer_discount_amount = Decimal('0.00')
+        item.offer_final_price = item.price
+
+        offers = offers_map.get(item.id, [])
+        if not offers:
+            continue
+
+        banner_offers = [o for o in offers if o[2] == 'banner']
+        if banner_offers:
+            _, _, source, offer = max(banner_offers, key=lambda x: (x[0], x[1]))
+        else:
+            _, _, source, offer = max(offers, key=lambda x: (x[0], x[1]))
+
+        if source == 'banner':
+            value, offer_type, offer_name = offer.offer_amount, offer.offer_type, offer.title
+            discount_amount = item.price * value / Decimal('100') if offer_type == 'percentage' else value
+        else:
+            result = offer.calculate_discount(item.price)
+            discount_amount, offer_type, value, offer_name = result['discount_amount'], offer.discount_type, offer.value, offer.name
+
+        item.offer_source, item.offer_id, item.offer_name = source, offer.id, offer_name
+        item.offer_discount_amount = min(discount_amount, item.price)
+        item.offer_final_price = item.price - item.offer_discount_amount
+        item.offer_badge = f'{value:.0f}%' if offer_type == 'percentage' else f'₹{value:.0f}'
+    return items
+
+
+class WeeklyBestSellingCategoriesView(APIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related('products', 'services')
+        )
+        random.shuffle(valid_discounts)
+
+        offer_banners = list(
+            Banner_db.objects.filter(
+                status='approved',
+                start_date__lte=today,
+                end_date__gte=today
+            ).prefetch_related('products', 'services')
+        )
+
+        valid_order_statuses = [
+            'pending', 'confirmed', 'processing',
+            'shipped', 'delivered'
+        ]
+        valid_payment_statuses = [
+            'unpaid', 'paid', 'partial'
+        ]
+
+        popular_categories = Category_db.objects.filter(
+            is_active=True
+        ).annotate(
+            total_orders=Sum(
+                'products__order_items__quantity',
+                filter=Q(
+                    products__order_items__order__order_status__in=valid_order_statuses,
+                    products__order_items__order__payment_status__in=valid_payment_statuses
+                )
+            )
+        ).filter(
+            total_orders__gt=0
+        ).order_by(
+            '-total_orders', 'name'
+        )[:4]
+
+        for category in popular_categories:
+
+            weekly_products = Product.objects.filter(
+                category=category,
+                status='active',
+                stock__gt=0
+            ).annotate(
+                total_sold=Sum(
+                    'order_items__quantity',
+                    filter=Q(
+                        order_items__order__order_status__in=valid_order_statuses,
+                        order_items__order__payment_status__in=valid_payment_statuses
+                    )
+                )
+            ).filter(
+                total_sold__gt=0
+            ).select_related(
+                'category',
+                'subcategory',
+                'unit',
+                'vendor'
+            ).order_by(
+                '-total_sold'
+            )[:6]
+
+            category.weekly_products = attach_latest_offers(
+                weekly_products,
+                'product',
+                today,
+                today_name,
+                valid_discounts,
+                offer_banners
+            )
+
+        serializer = WeeklyBestSellingCategorySerializer(
+            popular_categories,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+# ==========================================
+# TRENDING PRODUCTS API
+# ==========================================
+
+class TrendingProductsView(APIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related('products', 'services')
+        )
+        random.shuffle(valid_discounts)
+
+        offer_banners = list(
+            Banner_db.objects.filter(
+                status='approved',
+                start_date__lte=today,
+                end_date__gte=today
+            ).prefetch_related('products', 'services')
+        )
+
+        trending_products = Product.objects.filter(
+            status='active',
+            stock__gt=0
+        ).annotate(
+            total_sold=Sum(
+                'order_items__quantity',
+                filter=Q(
+                    order_items__order__order_status__in=[
+                        'confirmed',
+                        'processing',
+                        'shipped',
+                        'delivered'
+                    ],
+                    order_items__order__payment_status__in=[
+                        'paid',
+                        'partial'
+                    ]
+                )
+            )
+        ).filter(
+            total_sold__gt=0
+        ).select_related(
+            'category',
+            'subcategory',
+            'unit',
+            'vendor'
+        ).order_by(
+            '-total_sold'
+        )[:8]
+
+        trending_products = attach_latest_offers(
+            trending_products,
+            'product',
+            today,
+            today_name,
+            valid_discounts,
+            offer_banners
+        )
+
+        serializer = HomeProductSerializer(
+            trending_products,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+# ==========================================
+# TOP BANNERS API
+# ==========================================
+
+class TopBannersView(ListAPIView):
+
+    # Customer authentication
+    permission_classes = [TokenBasedAuthentication]
+
+    # Reuse existing BannerSerializer
+    serializer_class = BannerSerializer
+
+    def get_queryset(self):
+
+        # Get current local date
+        today = timezone.localdate()
+
+        # Fetch approved banners that are currently valid
+        # Only banners with order_id 1 or 2 and linked services
+        top_banners = Banner_db.objects.filter(
+            status='approved',
+            payment_status__in=['paid', 'not_required'],
+            order_id__in=[1, 2],
+            start_date__lte=today,
+            end_date__gte=today,
+            services__isnull=False
+        ).distinct().order_by('order_id')[:2]
+
+        return top_banners
+
+# ==========================================
+# HOME PRIORITY BANNERS API
+# ==========================================
+
+class HomePriorityBannersView(APIView):
+
+    # Allow access only through token-based authentication.
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get today's date for banner validity checking.
+        today = timezone.localdate()
+
+        # Store the selected priority banners.
+        home_priority_banners = []
+
+        # Fetch priority banners for positions 1, 2 and 3.
+        for position in [1, 2, 3]:
+
+            banner = Banner_db.objects.filter(
+                status='approved',  # Only approved banners.
+                banner_type='priority',  # Only priority banners.
+                order_id=position,  # Match the current position.
+                start_date__lte=today,  # Banner should have started.
+                end_date__gte=today  # Banner should not have expired.
+            ).order_by(
+                'approved_at', 'created_at', 'id'
+            ).first()  
+
+            # Add the banner only if a matching banner exists.
+            if banner:
+                home_priority_banners.append(banner)
+
+        # Convert the selected banners into JSON response.
+        serializer = BannerSerializer(
+            home_priority_banners,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# HOME NORMAL BANNERS API
+# ==========================================
+
+class HomeNormalBannersView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    # Use the existing banner serializer.
+    serializer_class = BannerSerializer
+
+    def get_queryset(self):
+
+        # Get today's date.
+        today = timezone.localdate()
+
+        # Fetch only approved and currently valid normal banners.
+        home_normal_banners = Banner_db.objects.filter(
+            status='approved',
+            banner_type='normal',
+            start_date__lte=today,
+            end_date__gte=today
+        ).order_by('-created_at')
+
+        return home_normal_banners
+
+# ==========================================
+# HOME BANNERS COMBINATION API
+# ==========================================
+
+class HomeBannersView(APIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get today's date for banner validity checking.
+        today = timezone.localdate()
+
+        # Fetch priority banners for positions 1, 2 and 3.
+        home_priority_banners = []
+
+        for position in [1, 2, 3]:
+
+            banner = Banner_db.objects.filter(
+                status='approved',
+                banner_type='priority',
+                order_id=position,
+                start_date__lte=today,
+                end_date__gte=today
+            ).order_by(
+                'approved_at', 'created_at', 'id'
+            ).first()
+
+            # Add the banner if a matching banner exists.
+            if banner:
+                home_priority_banners.append(banner)
+
+        # Fetch all valid normal banners.
+        home_normal_banners = Banner_db.objects.filter(
+            status='approved',
+            banner_type='normal',
+            start_date__lte=today,
+            end_date__gte=today
+        ).order_by('-created_at')
+
+        # Combine priority banners first, followed by normal banners.
+        home_banners = home_priority_banners + list(home_normal_banners)
+
+        # Serialize the combined banner list.
+        serializer = BannerSerializer(
+            home_banners,
+            many=True
+        )
+
+        # Return the combined banner response.
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+# ==========================================
+# ACTIVE COLLECTIONS API
+# ==========================================
+
+class ActiveCollectionsView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    serializer_class = CollectionHomeSerializer
+
+    def get_queryset(self):
+
+        # Get today's date for expiry validation.
+        today = timezone.localdate()
+
+        # Fetch only active collections created by admin.
+        collections = Collection_db.objects.filter(
+            created_by='admin',
+            vendor__isnull=True,
+            status='show'
+        ).filter(
+            # Include collections without expiry or with valid expiry.
+            Q(expiry_date__isnull=True) |
+            Q(expiry_date__gte=today)
+        ).order_by('order_id')
+
+        return collections
+
+# ==========================================
+# ACTIVE DISCOUNTS / OFFERS API
+# ==========================================
+
+class ActiveDiscountsView(APIView):
+
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get today's date and weekday.
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        # Fetch active discounts within the valid date range.
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related(
+                'products',
+                'services'
+            )
+        )
+
+        # Shuffle discounts as in the original index() function.
+        random.shuffle(valid_discounts)
+
+        # ------------------------------------------
+        # VALIDATE APPLICABLE WEEKDAYS
+        # ------------------------------------------
+
+        applicable_discounts = []
+
+        for discount in valid_discounts:
+
+            # Include discounts available on all days.
+            # Otherwise, check whether today is an applicable day.
+            days = discount.get_valid_days_list()
+
+            if days and today_name.lower() not in [
+                day.lower() for day in days
+            ]:
+                continue
+
+            applicable_discounts.append(discount)
+
+        # ------------------------------------------
+        # FETCH PRODUCT DISCOUNTS
+        # ------------------------------------------
+
+        product_discounts = [
+            discount
+            for discount in applicable_discounts
+            if discount.products.all()
+        ][:3]
+
+        # ------------------------------------------
+        # FETCH SERVICE DISCOUNTS
+        # ------------------------------------------
+
+        service_discounts = [
+            discount
+            for discount in applicable_discounts
+            if discount.services.all()
+        ]
+
+        # ------------------------------------------
+        # COMBINE PRODUCT AND SERVICE DISCOUNTS
+        # MAXIMUM 4 DISCOUNTS
+        # ------------------------------------------
+
+        discounts = (
+            product_discounts +
+            service_discounts[:4 - len(product_discounts)]
+        )
+
+        # ------------------------------------------
+        # FILL REMAINING SLOTS WITH PRODUCT DISCOUNTS
+        # ------------------------------------------
+
+        if len(discounts) < 4:
+
+            extra_products = [
+                discount
+                for discount in applicable_discounts
+                if discount not in discounts
+                and discount.products.all()
+            ]
+
+            discounts += extra_products[:4 - len(discounts)]
+
+        # ------------------------------------------
+        # SERIALIZE AND RETURN DISCOUNTS
+        # ------------------------------------------
+
+        serializer = DiscountHomeSerializer(
+            discounts,
+            many=True
+        )
+
+        return Response(
+            serializer.data,
+            status=status.HTTP_200_OK
+        )
+
+
+# ==========================================
+# HOME CATEGORIES API
+# ==========================================
+
+class HomeCategoriesView(APIView):
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get active product categories with images
+        product_categories = list(
+            Category_db.objects.filter(
+                is_active=True
+            ).exclude(
+                Q(image__isnull=True) | Q(image='')
+            ).order_by('?')[:10]
+        )
+
+        # Get active service categories with icons
+        service_categories = list(
+            ServiceCategory_db.objects.filter(
+                is_active=True
+            ).exclude(
+                Q(icon__isnull=True) | Q(icon='')
+            ).order_by('?')[:10]
+        )
+
+        # Add category type to identify product and service categories
+        for category in product_categories:
+            category.category_type = 'product'
+
+        for category in service_categories:
+            category.category_type = 'service'
+
+        # Combine product and service categories
+        home_categories = product_categories + service_categories
+
+        # Shuffle combined categories
+        random.shuffle(home_categories)
+
+        # Serialize combined category data
+        product_data = CategorySerializer(
+            product_categories, many=True
+        ).data
+
+        service_data = ServiceCategorySerializer(
+            service_categories, many=True
+        ).data
+
+        # Add category type to serialized data
+        for item in product_data:
+            item['category_type'] = 'product'
+
+        for item in service_data:
+            item['category_type'] = 'service'
+
+        # Combine and shuffle serialized data
+        response_data = product_data + service_data
+        random.shuffle(response_data)
+
+        return Response({
+            'success': True,
+            'message': 'Home categories fetched successfully.',
+            'data': response_data
+        }, status=status.HTTP_200_OK)
+
+
+# ==========================================
+# LATEST PRODUCTS API
+# ==========================================
+
+class LatestProductsView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+    serializer_class = HomeProductSerializer
+
+    def get_queryset(self):
+
+        # Get today's date and weekday
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        # Fetch valid discounts
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related(
+                'products',
+                'services'
+            )
+        )
+
+        random.shuffle(valid_discounts)
+
+        # Fetch valid offer banners
+        offer_banners = list(
+            Banner_db.objects.filter(
+                status='approved',
+                start_date__lte=today,
+                end_date__gte=today
+            ).prefetch_related(
+                'products',
+                'services'
+            )
+        )
+
+        # Get active products with available stock
+        products = Product.objects.filter(
+            status='active',
+            stock__gt=0
+        ).select_related(
+            'category',
+            'subcategory',
+            'unit',
+            'vendor'
+        ).order_by('?')[:15]
+
+        # Convert queryset into list
+        products = list(products)
+
+        # Attach latest offers to products
+        products = attach_latest_offers(
+            products,
+            'product',
+            today,
+            today_name,
+            valid_discounts,
+            offer_banners
+        )
+
+        return products
+
+# ==========================================
+# HOME SERVICES API
+# ==========================================
+
+class HomeServicesView(ListAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+    serializer_class = ServiceSerializer
+
+    def get_queryset(self):
+
+        # Get today's date and weekday
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        # Fetch valid discounts
+        valid_discounts = list(
+            Discount.objects.filter(
+                is_active=True,
+                valid_from__lte=today,
+                valid_till__gte=today
+            ).prefetch_related(
+                'products',
+                'services'
+            )
+        )
+
+        random.shuffle(valid_discounts)
+
+        # Fetch valid offer banners
+        offer_banners = list(
+            Banner_db.objects.filter(
+                status='approved',
+                start_date__lte=today,
+                end_date__gte=today
+            ).prefetch_related(
+                'products',
+                'services'
+            )
+        )
+
+        # Get active services
+        services = Service_db.objects.filter(
+            status='active'
+        ).select_related(
+            'service_category',
+            'vendor'
+        ).prefetch_related(
+            'standalone_discounts'
+        ).order_by('?')[:6]
+
+        # Convert queryset into list
+        services = list(services)
+
+        # Attach latest offers to services
+        services = attach_latest_offers(
+            services,
+            'service',
+            today,
+            today_name,
+            valid_discounts,
+            offer_banners
+        )
+
+        return services

@@ -159,13 +159,18 @@ class CustomerAddressSerializer(serializers.ModelSerializer):
 # CATEGORY BASED SERIALIZERS
 # ==========================================
 
-
     # products ,category,subcategory,variants
 
 class CategorySerializer(serializers.ModelSerializer):
+    weekly_products = serializers.SerializerMethodField()
+
     class Meta:
         model = Category_db
         fields = "__all__"
+
+    def get_weekly_products(self, obj):
+        products = getattr(obj, 'weekly_products', [])
+        return ProductSerializer(products, many=True).data
 
 
 class SubCategorySerializer(serializers.ModelSerializer):
@@ -177,8 +182,6 @@ class SubCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = SubCategory_db
         fields = "__all__"
-
-
 
 # ==========================================
 # PRODUCT SERIALIZER
@@ -199,6 +202,30 @@ class ProductSerializer(serializers.ModelSerializer):
 
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+
+    offer_source = serializers.CharField(read_only=True, default='')
+    offer_id = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        default=''
+    )
+
+    offer_name = serializers.CharField(read_only=True, default='')
+    offer_badge = serializers.CharField(read_only=True, default='')
+
+    offer_discount_amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+        default=Decimal('0.00')
+    )
+
+    offer_final_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+        default=None
+    )
 
     def get_best_discount(self, obj):
 
@@ -312,6 +339,27 @@ class BannerSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 # ==========================================
+# DISCOUNT HOME SERIALIZER
+# ==========================================
+
+class DiscountHomeSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Discount
+        fields = "__all__"
+
+# ==========================================
+# COLLECTION HOME SERIALIZER
+# ==========================================
+
+class CollectionHomeSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Collection_db
+        fields = "__all__"
+
+
+# ==========================================
 # SERVICE SERIALIZERS
 # ==========================================
 
@@ -319,6 +367,25 @@ class ServiceSerializer(serializers.ModelSerializer):
 
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+
+    offer_source = serializers.CharField(read_only=True, default='')
+    offer_id = serializers.IntegerField(read_only=True, allow_null=True, default=None)
+    offer_name = serializers.CharField(read_only=True, default='')
+    offer_badge = serializers.CharField(read_only=True, default='')
+
+    offer_discount_amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+        default=Decimal('0.00')
+    )
+
+    offer_final_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+        default=None
+    )
 
     def get_average_rating(self, obj):
         result = Review.objects.filter(
@@ -337,7 +404,6 @@ class ServiceSerializer(serializers.ModelSerializer):
     class Meta:
         model = Service_db
         fields = "__all__"
-
 
 class ServiceCategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -387,8 +453,6 @@ class ServicePackagePointSerializer(serializers.ModelSerializer):
 # ==========================================
 # SERVICE BOOKING CREATE SERIALIZER
 # ==========================================
-
-
 
 class ServiceBookingCreateSerializer(serializers.ModelSerializer):
 
@@ -990,3 +1054,46 @@ class ReviewSerializer(serializers.ModelSerializer):
             'created_at',
         ]
 
+class HomeProductSerializer(ProductSerializer):
+
+    """
+    Homepage APIs only.
+    Uses offer values already attached by attach_latest_offers().
+    Existing ProductSerializer remains unchanged.
+    """
+
+    def get_discount_amount(self, obj):
+        return getattr(
+            obj,
+            'offer_discount_amount',
+            Decimal('0.00')
+        )
+
+    def get_final_price(self, obj):
+        return getattr(
+            obj,
+            'offer_final_price',
+            obj.price
+        )
+
+    def get_discount_applied(self, obj):
+        return self.get_discount_amount(obj) > 0
+
+# Weekly Best-Selling Product Category Serializer
+
+class WeeklyBestSellingCategorySerializer(serializers.ModelSerializer):
+
+    products = HomeProductSerializer(
+        source='weekly_products',
+        many=True,
+        read_only=True
+    )
+
+    class Meta:
+        model = Category_db
+        fields = [
+            'id',
+            'name',
+            'image',
+            'products'
+        ]

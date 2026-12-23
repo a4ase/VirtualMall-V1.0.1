@@ -176,6 +176,46 @@ urlpatterns = [
     path('services/<int:pk>/reviews/',ServiceReviewListView.as_view(),name='service-reviews'),
 
 
+    # ==========================================
+    # HOME PAGE 
+    # ==========================================
+
+    # Weekly Best Selling Categories API URL
+    path('weekly-best-selling-categories/', WeeklyBestSellingCategoriesView.as_view(), name='weekly-best-selling-categories'),
+
+    # Trending Products API URL
+    path('trending-products/', TrendingProductsView.as_view(), name='trending-products'),
+
+    # Top Banners API
+    path('top-banners/',TopBannersView.as_view(),name='top-banners'),
+
+    # Home Priority Banners API URL.
+    path('home-priority-banners/',HomePriorityBannersView.as_view(),name='home-priority-banners'),
+
+    # Home Normal Banners API URL
+    path('home-normal-banners/',HomeNormalBannersView.as_view(),name='home-normal-banners'),
+
+    # Home Banners Combination API URL
+    path('home-banners/',HomeBannersView.as_view(),name='home-banners'),
+
+    # Active Collections API URL
+    path('active-collections/',ActiveCollectionsView.as_view(),name='active-collections'),
+
+    # Active Discounts / Offers API URL
+    path('active-discounts/',ActiveDiscountsView.as_view(),name='active-discounts'),
+
+    # Home Categories API
+    path('home-categories/',HomeCategoriesView.as_view(),name='home-categories'),
+
+    # Latest Products API
+    path('latest-products/',LatestProductsView.as_view(),name='latest-products'),
+
+    # Home Services API
+    path('home-services/',HomeServicesView.as_view(),name='home-services'),
+
+    
+
+
 ]
 
 
