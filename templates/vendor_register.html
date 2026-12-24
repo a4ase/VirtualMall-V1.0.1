@@ -1,0 +1,269 @@
+
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Vendor Registration | Bizla Mall{% endblock %}{% block content %}
+
+
+<section class="rts-section-gap">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-md-12">
+
+                <div class="title-area-between mb-4">
+                    <div class="title-left">
+                        <h2 class="title">Vendor Registration</h2>
+                        <p>Register your business to start selling on our platform.</p>
+                    </div>
+                </div>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+<!-- Business Information -->
+<div class="border rounded p-4 mb-4 bg-white shadow-sm">
+    <h4 class="mb-4 pb-3 border-bottom">Business Information</h4>
+
+    <div class="row g-3">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Legal Business Name</label>
+            <input type="text" name="legal_business_name" class="form-control">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Business / Shop Name *</label>
+            <input type="text" name="business_name" class="form-control" required>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Business Category *</label>
+            <select name="business_category" class="form-select" required>
+                <option value="">Select Category</option>
+                {% for category in business_categories %}
+                    <option value="{{ category.id }}">{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Vendor Type *</label>
+            <select name="vendor_type" class="form-select" required>
+                <option value="">Select Vendor Type</option>
+                {% for value, label in VENDOR_TYPES %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Business Tagline</label>
+            <input type="text" name="business_tagline" class="form-control">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Business Logo</label>
+            <input type="file" name="business_logo" class="form-control" accept="image/*">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Business Address</label>
+            <input type="text" name="business_address" class="form-control">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">City</label>
+            <input type="text" name="business_city" class="form-control">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">State</label>
+            <select name="business_state" class="form-select">
+                <option value="">Select State</option>
+                {% for value, label in INDIA_STATES %}
+                    <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Pincode</label>
+            <input type="text" name="business_pincode" class="form-control">
+        </div>
+    </div>
+</div>
+
+    <!-- Contact & Personal Details -->
+    <div class="border rounded p-4 mb-4 bg-white shadow-sm">
+        <h4 class="mb-4 pb-3 border-bottom">Contact & Personal Details</h4>
+
+        <div class="row g-3">
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Contact Person *</label>
+                <input type="text" name="contact_person" class="form-control" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Email Address *</label>
+                <input type="email" name="login_email" class="form-control" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Phone Number *</label>
+                <input type="tel" name="phone" class="form-control" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">WhatsApp Number</label>
+                <input type="tel" name="whatsapp_number" class="form-control">
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Support Email</label>
+                <input type="email" name="support_email" class="form-control">
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Personal Address</label>
+                <input type="text" name="personal_address" class="form-control">
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">City</label>
+                <input type="text" name="personal_city" class="form-control">
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">State</label>
+                <select name="personal_state" class="form-select">
+                    <option value="">Select State</option>
+                    {% for value, label in INDIA_STATES %}
+                        <option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-4 mb-3">
+                <label class="form-label">Pincode</label>
+                <input type="text" name="personal_pincode" class="form-control">
+            </div>
+        </div>
+    </div>
+
+<!-- Finance & Banking -->
+<div class="border rounded p-4 mb-4 bg-white shadow-sm">
+
+    <h4 class="mb-4 pb-3 border-bottom">Finance & Banking</h4>
+
+    <!-- Tax Information -->
+    <h5 class="mb-3">Tax Information</h5>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">GSTIN</label>
+            <input type="text" name="gstin" class="form-control" maxlength="20">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">PAN Number</label>
+            <input type="text" name="pan_number" class="form-control" maxlength="15">
+        </div>
+    </div>
+
+    <!-- Bank Details -->
+    <h5 class="mb-3">Bank Details (for payouts)</h5>
+
+    <div class="row g-3">
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Account Holder Name</label>
+            <input type="text" name="bank_holder" class="form-control" maxlength="200">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Account Number</label>
+            <input type="text" name="bank_account" class="form-control" maxlength="30">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">IFSC Code</label>
+            <input type="text" name="ifsc" class="form-control" maxlength="15">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Bank Name</label>
+            <input type="text" name="bank_name" class="form-control" maxlength="200">
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Branch Name</label>
+            <input type="text" name="bank_branch" class="form-control" maxlength="200">
+        </div>
+    </div>
+
+</div>
+
+    <!-- Submit Buttons -->
+    <div class="d-flex flex-wrap gap-3 mt-4">
+        <button type="submit" class="rts-btn btn-primary radious-sm">
+            Submit Registration
+        </button>
+
+        <a href="{% url 'vendor_login' %}" class="rts-btn btn-primary radious-sm">
+            Back to Login
+        </a>
+    </div>
+
+</form>
+{% if messages %}
+    {% for message in messages %}
+        {% if message.tags == 'success' %}
+<div class="modal fade" id="registrationSuccessModal"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Registration Successful!</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body text-center p-4">
+                <i class="fa-regular fa-circle-check fa-4x text-success mb-3"></i>
+                <h4 class="mb-2">Your Registration Submitted Successfully!</h4>
+                <p class="text-muted mb-0">
+                    Your account will be activated after admin approval.
+                </p>
+            </div>
+
+            <div class="modal-footer justify-content-center">
+                <a href="{% url 'index' %}"
+                   class="rts-btn btn-primary radious-sm with-icon">
+                    <div class="btn-text">Continue</div>
+                </a>
+            </div>
+
+        </div>
+    </div>
+</div>
+        {% endif %}
+    {% endfor %}
+{% endif %}
+
+            </div>
+        </div>
+    </div>
+</section>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modal = document.getElementById('registrationSuccessModal');
+    if (modal) new bootstrap.Modal(modal).show();
+});
+</script>
+{% endblock %}

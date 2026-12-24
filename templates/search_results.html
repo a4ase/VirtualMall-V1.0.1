@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-
+{% block title %}Search Results for "{{ request.GET.q }}" | Bizla Mall{% endblock %}
 {% block content %}
 
     <!-- rts navigation bar area start -->
@@ -9,7 +9,7 @@
             <div class="row">
                 <div class="col-lg-12">
                     <div class="navigator-breadcrumb-wrapper">
-                        <a href="{% url 'global_search' %}">Home</a>
+                        <a href="{% url 'index' %}">Home</a>
                         <i class="fa-regular fa-chevron-right"></i>
                         <a class="current" href="{% url 'shop' %}">Search Results</a>
                     </div>

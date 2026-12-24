@@ -4579,3 +4579,4 @@ def collection_items(request, collection_id):
         'items': items,
         'item_type': 'product',
     })
+

@@ -6,6 +6,7 @@ urlpatterns = [
     path('', views.superadmin_login, name='superadmin_login'),
     path('logout/', views.superadmin_logout, name='superadmin_logout'),
     path('home/', views.superadmin_home, name='home'),
+    path('profile/', views.admin_profile, name='admin_profile'),
 
     # --- User & Entity Management ---
     path('admin/', views.admin_list, name='admin_list'),
@@ -18,6 +19,8 @@ urlpatterns = [
     path('edit-vendor/<int:id>/', views.edit_vendor, name='edit_vendor'),
     path('delete-vendor/<int:id>/', views.delete_vendor, name='delete_vendor'),
     path('vendor/<int:id>/change-plan/', views.change_vendor_plan, name='change_vendor_plan'),
+    path('vendor-requests/', views.vendor_requests, name='vendor_requests'),
+    path('approve-vendor/<int:vendor_id>/', views.approve_vendor, name='approve_vendor'),
 
     path('customers/', views.customers_list, name='customers_list'),
     path('customers/<int:id>/', views.customer_detail, name='customer_detail'),

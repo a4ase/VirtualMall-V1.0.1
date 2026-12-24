@@ -4,9 +4,11 @@
     <meta name="description" content="Ekomart-Grocery-Store(e-Commerce) HTML Template: A sleek, responsive, and user-friendly HTML template designed for online grocery stores.">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="keywords" content="Grocery, Store, stores">
-    <title>Bizla Mall</title>
+    <title>{% block title %}Bizla Mall{% endblock %}</title>
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'landing/images/fav.png' %}">
     <!-- plugins css -->
+         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
     <link rel="stylesheet" href="{% static 'landing/css/plugins.css' %}">
 	<link rel="stylesheet" href="{% static 'landing/css/style.css' %}">
 </head>
@@ -236,15 +238,19 @@
                                 </div>
                             </div>
                             <div class="accont-wishlist-cart-area-header">
+<a href="" class="btn-border-only account">
+    <i class="fa-light fa-briefcase"></i>
+    <span>Business Register</span>
+</a>
                                 <a href="{% url 'account' %}" class="btn-border-only account">
                                     <i class="fa-light fa-user"></i>
                                     <span>Account</span>
                                 </a>
-<a href="{% url 'wishlist' %}" class="btn-border-only wishlist">
-    <i class="fa-regular fa-heart"></i>
-    <span class="text">Wishlist</span>
-    <span class="number">{{ wishlist_count|default:0 }}</span>
-</a>
+                                <a href="{% url 'wishlist' %}" class="btn-border-only wishlist">
+                                    <i class="fa-regular fa-heart"></i>
+                                    <span class="text">Wishlist</span>
+                                    <span class="number">{{ wishlist_count|default:0 }}</span>
+                                </a>
 
                                 <div class="btn-border-only cart category-hover-header">
                                         <a href="{% url 'cart' %}" class="cart-header-link">
@@ -438,7 +444,9 @@
                                             <a href="{% url 'services' %}">Service</a>
                                         </li>
                                         <li class="parent"><a href="about.html">About</a></li>
-
+<li class="parent">
+    <a href="{% url 'vendor_register' %}">Vendor Registration</a>
+</li>
                                         <li class="parent has-dropdown">
                                             <a class="nav-link" href="#">Vendors</a>
                                             <ul class="submenu">
@@ -603,84 +611,61 @@
                                     <div class="btn-border-only cart category-hover-header">
                                         <i class="fa-sharp fa-regular fa-cart-shopping"></i>
                                         <span class="text">My Cart</span>
-                                        <div class="category-sub-menu card-number-show">
-                                            <h5 class="shopping-cart-number">Shopping Cart (03)</h5>
-                                            <div class="cart-item-1 border-top">
-                                                <div class="img-name">
-                                                    <div class="thumbanil">
-                                                        <img src="{% static 'landing/images/cart-1.png' %}" alt="">
-                                                    </div>
-                                                    <div class="details">
-                                                        <a href="shop-details.html">
-                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
-                                                        </a>
-                                                        <div class="number">
-                                                            1 <i class="fa-regular fa-x"></i>
-                                                            <span>$36.00</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="close-c1">
-                                                    <i class="fa-regular fa-x"></i>
-                                                </div>
-                                            </div>
-                                            <div class="cart-item-1">
-                                                <div class="img-name">
-                                                    <div class="thumbanil">
-                                                        <img src="{% static 'landing/images/05.png' %}" alt="">
-                                                    </div>
-                                                    <div class="details">
-                                                        <a href="shop-details.html">
-                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
-                                                        </a>
-                                                        <div class="number">
-                                                            1 <i class="fa-regular fa-x"></i>
-                                                            <span>$36.00</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="close-c1">
-                                                    <i class="fa-regular fa-x"></i>
-                                                </div>
-                                            </div>
-                                            <div class="cart-item-1">
-                                                <div class="img-name">
-                                                    <div class="thumbanil">
-                                                        <img src="{% static 'landing/images/04.png' %}" alt="">
-                                                    </div>
-                                                    <div class="details">
-                                                        <a href="shop-details.html">
-                                                            <h5 class="title">Foster Farms Breast Nuggets Shaped Chicken</h5>
-                                                        </a>
-                                                        <div class="number">
-                                                            1 <i class="fa-regular fa-x"></i>
-                                                            <span>$36.00</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div class="close-c1">
-                                                    <i class="fa-regular fa-x"></i>
-                                                </div>
-                                            </div>
-                                            <div class="sub-total-cart-balance">
-                                                <div class="bottom-content-deals mt--10">
-                                                    <div class="top">
-                                                        <span>Sub Total:</span>
-                                                        <span class="number-c">$108.00</span>
-                                                    </div>
-                                                    <div class="single-progress-area-incard">
-                                                        <div class="progress">
-                                                            <div class="progress-bar wow fadeInLeft" role="progressbar" style="width: 80%" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100"></div>
-                                                        </div>
-                                                    </div>
-                                                    <p>Spend More <span>$125.00</span> to reach <span>Free Shipping</span></p>
-                                                </div>
-                                                <div class="button-wrapper d-flex align-items-center justify-content-between">
-                                                    <a href="{% url 'cart' %}" class="rts-btn btn-primary ">View Cart</a>
-                                                    <a href="checkout.html" class="rts-btn btn-primary border-only">CheckOut</a>
-                                                </div>
-                                            </div>
-                                        </div>
+<div class="category-sub-menu card-number-show">
+
+    <h5 class="shopping-cart-number">
+        Shopping Cart ({{ cart_count|default:0 }})
+    </h5>
+
+    {% for item in header_cart_items %}
+    <div class="cart-item-1 border-top">
+        <div class="img-name">
+            <div class="thumbanil">
+                {% if item.product.cover_image %}
+                    <img src="{{ item.product.cover_image.url }}" alt="{{ item.product.name }}">
+                {% endif %}
+            </div>
+
+            <div class="details">
+                <a href="{% url 'product_detail' item.product.slug %}">
+                    <h5 class="title">{{ item.product.name }}</h5>
+                </a>
+                <div class="number">
+                    {{ item.quantity }} <i class="fa-regular fa-x"></i>
+                    <span>₹{{ item.subtotal|floatformat:2 }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="close-c1 cart-remove-btn"
+             data-item-type="product"
+             data-item-id="{{ item.product.id }}">
+            <i class="fa-regular fa-x"></i>
+        </div>
+    </div>
+    {% empty %}
+    <div class="cart-item-1 border-top">
+        <div class="details">
+            <h5 class="title">Your cart is empty.</h5>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="sub-total-cart-balance">
+        <div class="bottom-content-deals mt--10">
+            <div class="top">
+                <span>Sub Total:</span>
+                <span class="number-c">₹{{ header_cart_total|default:0|floatformat:2 }}</span>
+            </div>
+        </div>
+
+        <div class="button-wrapper d-flex align-items-center justify-content-between">
+            <a href="{% url 'cart' %}" class="rts-btn btn-primary">View Cart</a>
+            <a href="{% url 'checkout' %}" class="rts-btn btn-primary border-only">CheckOut</a>
+        </div>
+    </div>
+
+</div>
                                         <a href="{% url 'cart' %}" class="over_link"></a>
                                     </div>
                                 </div>
@@ -737,8 +722,8 @@
                     <div class="mobile-menu-main">
                         <nav class="nav-main mainmenu-nav mt--30">
                             <ul class="mainmenu metismenu" id="mobile-menu-active">
-                                <li class="has-droupdown">
-                                    <a href="#" class="main">Home</a>
+                                <!-- <li class="has-droupdown">
+                                    <a href="" class="main">Home</a>
                                     <ul class="submenu mm-collapse">
                                         <li><a class="mobile-menu-link" href="index.html">Home One</a></li>
                                         <li><a class="mobile-menu-link" href="index-two.html">Home Two</a></li>
@@ -746,11 +731,24 @@
                                         <li><a class="mobile-menu-link" href="index-four.html">Home Four</a></li>
                                         <li><a class="mobile-menu-link" href="index-five.html"> Home Five</a></li>
                                     </ul>
+                                </li> -->
+                                <li>
+                                    <a href="{% url 'index' %}" class="main">Home</a>
                                 </li>
                                 <li>
-                                    <a href="about.html" class="main">About</a>
+                                    <a href="" class="main">About</a>
                                 </li>
-                                <li class="has-droupdown">
+                                <li>
+                                    <a href="{% url 'shop' %}" class="main">Shop</a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'services' %}" class="main">Services</a>
+                                </li>
+                                <li>
+                                    <a href="{% url 'vendor_register' %}" class="main">Vendor Registration</a>
+                                </li>
+                              
+                                <!-- <li class="has-droupdown">
                                     <a href="#" class="main">Pages</a>
                                     <ul class="submenu mm-collapse">
                                         <li><a class="mobile-menu-link" href="about.html">About</a></li>
@@ -812,9 +810,9 @@
                                         <li><a class="mobile-menu-link" href="blog-list-left-sidebar.html">Blog Left Sidebar</a></li>
                                         <li><a class="mobile-menu-link" href="blog-list-right-sidebar.html">Blog List Right Sidebar</a></li>
                                     </ul>
-                                </li>
+                                </li> -->
                                 <li>
-                                    <a href="contact.html" class="main">Contact Us</a>
+                                    <a href="" class="main">Contact Us</a>
                                 </li>
                             </ul>
                         </nav>
@@ -822,96 +820,61 @@
                     </div>
                     <!-- mobile menu area end -->
                 </div>
-                <div class="tab-pane fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabindex="0">
-                    <div class="category-btn category-hover-header menu-category">
-                        <ul class="category-sub-menu" id="category-active-menu">
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/01.svg' %}" alt="icons">
-                                    <span>Breakfast &amp; Dairy</span>
-                                    <i class="fa-regular fa-plus"></i>
-                                </a>
-                                <ul class="submenu mm-collapse">
-                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
-                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
-                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/02.svg' %}" alt="icons">
-                                    <span>Meats &amp; Seafood</span>
-                                    <i class="fa-regular fa-plus"></i>
-                                </a>
-                                <ul class="submenu mm-collapse">
-                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
-                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
-                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/03.svg' %}" alt="icons">
-                                    <span>Breads &amp; Bakery</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/04.svg' %}" alt="icons">
-                                    <span>Chips &amp; Snacks</span>
-                                    <i class="fa-regular fa-plus"></i>
-                                </a>
-                                <ul class="submenu mm-collapse">
-                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
-                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
-                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/05.svg' %}" alt="icons">
-                                    <span>Medical Healthcare</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/06.svg' %}" alt="icons">
-                                    <span>Breads &amp; Bakery</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/07.svg' %}" alt="icons">
-                                    <span>Biscuits &amp; Snacks</span>
-                                    <i class="fa-regular fa-plus"></i>
-                                </a>
-                                <ul class="submenu mm-collapse">
-                                    <li><a class="mobile-menu-link" href="#">Breakfast</a></li>
-                                    <li><a class="mobile-menu-link" href="#">Dinner</a></li>
-                                    <li><a class="mobile-menu-link" href="#"> Pumking</a></li>
-                                </ul>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/08.svg' %}" alt="icons">
-                                    <span>Frozen Foods</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/09.svg' %}" alt="icons">
-                                    <span>Grocery &amp; Staples</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="#" class="menu-item">
-                                    <img src="{% static 'landing/images/10.svg' %}" alt="icons">
-                                    <span>Other Items</span>
-                                </a>
-                            </li>
+<div class="tab-pane fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabindex="0">
+    <div class="category-btn category-hover-header menu-category">
+        <ul class="category-sub-menu" id="category-active-menu">
+
+            <!-- PRODUCT CATEGORIES -->
+            {% for category in header_categories %}
+            <li>
+                {% with subcategories=category.subcategories.all %}
+                    {% if subcategories %}
+                        <a href="javascript:void(0);" class="menu-item">
+                            <span>{{ category.name }}</span>
+                            <i class="fa-regular fa-plus"></i>
+                        </a>
+
+                        <ul class="submenu mm-collapse">
+                            {% for subcategory in subcategories %}
+                                {% if subcategory.is_active %}
+                                <li>
+                                    <a class="mobile-menu-link"
+                                       href="{% url 'shop' %}?subcategory={{ subcategory.id }}&source=header">
+                                        {{ subcategory.name }}
+                                    </a>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
                         </ul>
-                    </div>
-                </div>
+                    {% else %}
+                        <a href="{% url 'shop' %}?category={{ category.id }}" class="menu-item">
+                            <span>{{ category.name }}</span>
+                        </a>
+                    {% endif %}
+                {% endwith %}
+            </li>
+            {% endfor %}
+
+            <!-- SERVICE CATEGORIES -->
+            {% for category in header_service_categories %}
+            <li>
+                <a class="menu-item" href="{% url 'services' %}?category={{ category.id }}">
+                    <span>{{ category.name }}</span>
+                </a>
+            </li>
+            {% endfor %}
+
+            <!-- VIEW ALL -->
+            <li>
+                <a href="{% url 'categories' %}" class="menu-item">
+                    <span>View All Categories</span>
+                    <i class="fa-regular fa-arrow-right"></i>
+                </a>
+            </li>
+
+        </ul>
+    </div>
+</div>
             </div>
 
         </div>
@@ -1163,22 +1126,29 @@
     </div>
 </div> -->
     <!--================= Preloader End Here =================-->
-
-
-
-
-
-    <div class="search-input-area">
-        <div class="container">
-            <div class="search-input-inner">
-                <div class="input-div">
-                    <input id="searchInput1" class="search-input" type="text" placeholder="Search by keyword or #">
-                    <button><i class="far fa-search"></i></button>
-                </div>
-            </div>
+<div class="search-input-area">
+    <div class="container">
+        <div class="search-input-inner">
+            <form action="{% url 'global_search' %}" method="GET" class="input-div">
+                <input
+                    id="searchInput1"
+                    class="search-input"
+                    type="text"
+                    name="q"
+                    placeholder="Search for products, categories, brands or services"
+                    value="{{ request.GET.q|default:'' }}"
+                    required
+                >
+                <button type="submit">
+                    <i class="far fa-search"></i>
+                </button>
+            </form>
         </div>
-        <div id="close" class="search-close-icon"><i class="far fa-times"></i></div>
     </div>
+    <div id="close" class="search-close-icon">
+        <i class="far fa-times"></i>
+    </div>
+</div>
     <div id="anywhere-home" class="anywere"></div>
     <!-- progress area start -->
     <div class="progress-wrap">

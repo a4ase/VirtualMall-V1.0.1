@@ -29,6 +29,7 @@ from openpyxl.utils import get_column_letter
 from django.contrib.auth.models import User
 from app.notification_utils import create_notification
 from django.urls import reverse
+from uuid import uuid4
  
 def get_vendor(request):
     try:
@@ -74,6 +75,68 @@ def vendor_login(request):
         except Vendor_db.DoesNotExist:
             messages.error(request, "Invalid username or password.")
     return render(request, 'vendor/vendor_login.html')
+
+# ----- Vnedor ergister---------------------------
+def vendor_register(request):
+    context = {
+        'business_categories': BusinessCategory.objects.filter(is_active=True).order_by('name'),
+        'INDIA_STATES': INDIA_STATES,
+        'VENDOR_TYPES': VENDOR_TYPES
+    }
+
+    if request.method == "POST":
+        keys = [
+            'legal_business_name', 'business_name', 'business_category', 'vendor_type',
+            'business_tagline', 'contact_person', 'login_email', 'phone',
+            'whatsapp_number', 'support_email', 'gstin', 'pan_number',
+            'bank_holder', 'bank_account', 'ifsc', 'bank_name', 'bank_branch',
+            'business_address', 'business_city', 'business_state', 'business_pincode',
+            'personal_address', 'personal_city', 'personal_state', 'personal_pincode'
+        ]
+        data = {k: request.POST.get(k, '').strip() for k in keys}
+        email = data['login_email'].lower()
+        category = BusinessCategory.objects.filter(id=data['business_category'], is_active=True).first()
+
+        error = (
+            "Please fill all required fields." if not all(data[k] for k in
+            ['business_name', 'contact_person', 'login_email', 'phone', 'business_category', 'vendor_type'])
+            else "Please select a valid vendor type." if data['vendor_type'] not in [v[0] for v in VENDOR_TYPES]
+            else "This email is already registered." if Vendor_db.objects.filter(email__iexact=email).exists()
+            else "Please select a valid business category." if not category else None
+        )
+
+        if error:
+            messages.error(request, error)
+            return render(request, 'vendor_register.html', context)
+
+        Vendor_db.objects.create(
+            legal_name=data['legal_business_name'], name=data['business_name'],
+            shop_name=data['business_name'], business_category=category,
+            tagline=data['business_tagline'], logo=request.FILES.get('business_logo'),
+            contact_person=data['contact_person'], email=email, phone=data['phone'],
+            whatsapp=data['whatsapp_number'], support_email=data['support_email'],
+            gstin=data['gstin'], pan=data['pan_number'],
+            bank_holder=data['bank_holder'], bank_account=data['bank_account'],
+            ifsc=data['ifsc'], bank_name=data['bank_name'], bank_branch=data['bank_branch'],
+            address=data['business_address'], city=data['business_city'],
+            state=data['business_state'], pincode=data['business_pincode'],
+            vendor_address=data['personal_address'], vendor_city=data['personal_city'],
+            vendor_state=data['personal_state'], vendor_pincode=data['personal_pincode'],
+            plan=None, max_products=10, username=f'pending_{uuid4().hex}',
+            password='', vendor_type=data['vendor_type'],
+            preferred_currency='INR', is_active=False
+        )
+
+        create_notification(
+            list(User.objects.filter(is_staff=True, is_active=True)),
+            title='New Vendor Registration Request',
+            message=f"{data['business_name']} has submitted a new vendor registration request. Please review and approve the registration.",
+            category='vendor', target_url='vendor_requests', recipient_field='recipient'
+        )
+        messages.success(request, "Registration submitted successfully. Your account will be activated after admin approval.")
+        return redirect('vendor_register')
+
+    return render(request, 'vendor_register.html', context)
 
 # -------------------------DASHBOARD------------------------------
 

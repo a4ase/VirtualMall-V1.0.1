@@ -2,8 +2,14 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{{ discount.name }} - Discount{% endblock %}
-
+{% block title %}
+    {% if is_banner_details %}
+        {{ banner.title }} - Offer
+    {% else %}
+        {{ discount.name }} - Discount
+    {% endif %}
+    | Bizla Mall
+{% endblock %}
 {% block content %}
 
 <!-- BREADCRUMB -->
@@ -21,7 +27,13 @@
 
                     <i class="fa-regular fa-chevron-right"></i>
 
-                    <span class="current">{{ discount.name }}</span>
+                    <span class="current">
+                    {% if is_banner_details %}
+                        {{ banner.title }}
+                    {% else %}
+                        {{ discount.name }}
+                    {% endif %}
+                </span>
 
                 </div>
             </div>

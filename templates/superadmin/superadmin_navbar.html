@@ -403,8 +403,9 @@
                                     <p>Admin</p>
                                 </div>
                             </div>
-                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-user-circle me-2"></i>My Profile</a>
-                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
+<a class="dropdown-item" href="{% url 'admin_profile' %}">
+    <i class="ti ti-user-circle me-2"></i>My Profile
+</a>                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
                             <a class="dropdown-item" href="{% url 'settings' %}"><i class="ti ti-settings-2 me-2"></i>Settings</a>
                             <hr class="my-2">
                             <a 
@@ -423,8 +424,10 @@
                         <i class="fa fa-ellipsis-v"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-right">
-                        <a class="dropdown-item" href="javascript:void(0);">My Profile</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Settings</a>
+<a class="dropdown-item" href="{% url 'admin_profile' %}">
+    <i class="ti ti-user-circle me-2"></i>My Profile
+</a>                       
+<a class="dropdown-item" href="{% url 'settings' %}">Settings</a>
                         <a class="dropdown-item" 
                         href="#"
                         data-bs-toggle="modal"
@@ -897,6 +900,13 @@
                         <li class="submenu-open">
                             <h6 class="submenu-hdr">Peoples</h6>
                             <ul>
+<li>
+    <a href="{% url 'vendor_requests' %}"
+       class="{% if request.resolver_match.url_name == 'vendor_requests' or request.resolver_match.url_name == 'vendor_request_detail' %}active{% endif %}">
+        <i data-feather="user-check"></i>
+        <span>Vendor Requests</span>
+    </a>
+</li>
                                 <li>
                                     <a href="{% url 'vendor_list' %}" 
                                     class="{% if request.resolver_match.url_name == 'vendor_list' or request.resolver_match.url_name == 'edit_vendor' %}active{% endif %}">
@@ -1029,6 +1039,12 @@
                                         </a>
                                     </li>
                                 {% endif %} -->
+<li>
+    <a href="{% url 'admin_profile' %}">
+        <i class="ti ti-user-circle fs-16 me-2"></i>
+        <span>My Profile</span>
+    </a>
+</li>
                                 <li>
                                     <a href="#"
                                     data-bs-toggle="modal"

@@ -74,8 +74,7 @@ urlpatterns = [
 
     path('login/', app_views.login, name='login'),
     path('register/', app_views.register, name='register'),
-    path('customer-logout/',app_views.customer_logout,name='customer_logout'),
-    
+    path('customer-logout/',app_views.customer_logout,name='customer_logout'),    
    
 ]
 

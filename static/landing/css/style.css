@@ -9535,13 +9535,26 @@ input {
   padding: 0 15px;
 }
 
-input[type=text],
+input[type=text]:not(.product-quantity),
 input[type=password],
 input[type=email],
 input[type=number],
 input[type=tel],
-textarea {
+input[type=file],
+textarea,
+select {
   font-size: var(--font-size-b2);
+font-weight: 400;
+height: auto;
+line-height: 28px;
+background: #fff;
+-webkit-box-shadow: none;
+box-shadow: none;
+padding: 10px 15px;
+outline: none;
+border: 1px solid #b1b2c9;
+border-radius: 5px;
+  /* font-size: var(--font-size-b2);
   font-weight: 400;
   height: auto;
   line-height: 28px;
@@ -9551,7 +9564,7 @@ textarea {
   padding: 0 15px;
   outline: none;
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius); */
   /* -- Placeholder -- */
 }
 
@@ -9560,7 +9573,9 @@ input[type=password]::placeholder,
 input[type=email]::placeholder,
 input[type=number]::placeholder,
 input[type=tel]::placeholder,
-textarea::placeholder {
+input[type=file]::placeholder,
+textarea::placeholder,
+select::placeholder {
   color: var(--body-color);
   /* Firefox */
   opacity: 1;
@@ -9571,6 +9586,7 @@ input[type=password]:-ms-input-placeholder,
 input[type=email]:-ms-input-placeholder,
 input[type=number]:-ms-input-placeholder,
 input[type=tel]:-ms-input-placeholder,
+input[type=file]:-ms-input-placeholder,
 textarea:-ms-input-placeholder {
   /* Internet Explorer 10-11 */
   color: var(--body-color);
@@ -9581,6 +9597,7 @@ input[type=password]::-ms-input-placeholder,
 input[type=email]::-ms-input-placeholder,
 input[type=number]::-ms-input-placeholder,
 input[type=tel]::-ms-input-placeholder,
+input[type=file]::-ms-input-placeholder,
 textarea::-ms-input-placeholder {
   /* Microsoft Edge */
   color: var(--body-color);
@@ -9589,6 +9606,9 @@ textarea::-ms-input-placeholder {
 input[type=text].p-holder__active,
 .input-active input[type=text],
 input[type=text].input-active,
+input[type=file].p-holder__active,
+.input-active input[type=file],
+input[type=file].input-active,
 input[type=password].p-holder__active,
 .input-active input[type=password],
 input[type=password].input-active,
@@ -9610,6 +9630,9 @@ textarea.input-active {
 input[type=text].p-holder__active::placeholder,
 .input-active input[type=text]::placeholder,
 input[type=text].input-active::placeholder,
+input[type=file].p-holder__active::placeholder,
+.input-active input[type=file]::placeholder,
+input[type=file].input-active::placeholder,
 input[type=password].p-holder__active::placeholder,
 .input-active input[type=password]::placeholder,
 input[type=password].input-active::placeholder,
@@ -9632,6 +9655,9 @@ textarea.input-active::placeholder {
 input[type=text].p-holder__active:-ms-input-placeholder,
 .input-active input[type=text]:-ms-input-placeholder,
 input[type=text].input-active:-ms-input-placeholder,
+input[type=file].p-holder__active:-ms-input-placeholder,
+.input-active input[type=file]:-ms-input-placeholder,
+input[type=file].input-active:-ms-input-placeholder,
 input[type=password].p-holder__active:-ms-input-placeholder,
 .input-active input[type=password]:-ms-input-placeholder,
 input[type=password].input-active:-ms-input-placeholder,
@@ -9653,6 +9679,9 @@ textarea.input-active:-ms-input-placeholder {
 input[type=text].p-holder__active::-ms-input-placeholder,
 .input-active input[type=text]::-ms-input-placeholder,
 input[type=text].input-active::-ms-input-placeholder,
+input[type=file].p-holder__active::-ms-input-placeholder,
+.input-active input[type=file]::-ms-input-placeholder,
+input[type=file].input-active::-ms-input-placeholder,
 input[type=password].p-holder__active::-ms-input-placeholder,
 .input-active input[type=password]::-ms-input-placeholder,
 input[type=password].input-active::-ms-input-placeholder,
@@ -9856,6 +9885,7 @@ input[type=radio]~label::after {
   background: #fff;
   border-radius: 50%;
 }
+
 
 .form-group {
   margin-bottom: 20px;
@@ -22945,7 +22975,7 @@ body.modal-open {
   }
 }
 
-.nice-select {
+/* .nice-select {
   -webkit-tap-highlight-color: transparent;
   background-color: #fff;
   border-radius: 5px;
@@ -22973,8 +23003,31 @@ body.modal-open {
   user-select: none;
   white-space: nowrap;
   width: auto;
+} */
+.nice-select {
+    -webkit-tap-highlight-color: transparent;
+    background: #fff;
+    border: 1px solid #b1b2c9;
+    border-radius: 5px;
+    box-sizing: border-box;
+    color: var(--color-body);
+    cursor: pointer;
+    display: block;
+    float: none;
+    font-family: inherit;
+    font-size: var(--font-size-b2);
+    font-weight: 400;
+    height: auto;
+    line-height: 28px;
+    outline: none;
+    padding: 10px 35px 10px 15px;
+    position: relative;
+    text-align: left;
+    transition: all 0.4s ease-out;
+    user-select: none;
+    white-space: nowrap;
+    width: 100%;
 }
-
 .nice-select:hover {
   border-color: #dbdbdb;
 }

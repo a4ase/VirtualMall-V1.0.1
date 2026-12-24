@@ -76,6 +76,58 @@ def superadmin_logout(request):
     logout(request)
     return redirect('superadmin_login')
 
+#---- profile --------
+@login_required(login_url='superadmin_login')
+def admin_profile(request):
+    user = request.user
+
+    if not user.is_superuser:
+        messages.error(request, "Access denied.")
+        return redirect('superadmin_login')
+
+    admin, created = AdminUser_db.objects.get_or_create(
+        username=user.username,
+        defaults={
+            'name': user.first_name or user.username,
+            'email': user.email,
+            'phone': '',
+            'password': user.password,
+        }
+    )
+
+    if request.method == "POST":
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        username = request.POST.get('username', '').strip()
+
+        if not all([name, email, phone, username]):
+            messages.error(request, "All fields are required.")
+        elif AdminUser_db.objects.filter(email__iexact=email).exclude(id=admin.id).exists():
+            messages.error(request, "Email already exists.")
+        elif AdminUser_db.objects.filter(username=username).exclude(id=admin.id).exists():
+            messages.error(request, "Username already exists.")
+        elif User.objects.filter(username=username).exclude(id=user.id).exists():
+            messages.error(request, "Username already exists.")
+        else:
+            admin.name = name
+            admin.email = email
+            admin.phone = phone
+            admin.username = username
+            admin.save()
+
+            user.username = username
+            user.first_name = name
+            user.email = email
+            user.save()
+
+            messages.success(request, "Profile updated successfully.")
+            return redirect('admin_profile')
+
+    return render(request, 'superadmin/profile.html', {
+        'admin': admin,
+        'superadmin': user,
+    })
 # ----------------home page---------------------
 
 # @login_required(login_url='superadmin_login')
@@ -1054,7 +1106,7 @@ def vendor_list(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('superadmin_login')
  
-    vendors             = Vendor_db.objects.select_related('business_category', 'plan').order_by('-id')
+    vendors             = Vendor_db.objects.filter(is_active=True).select_related('business_category', 'plan').order_by('-id')
     plans               = Plan_db.objects.filter(status='active')
     business_categories = BusinessCategory.objects.filter(is_active=True).order_by('name')
  
@@ -1163,7 +1215,48 @@ def delete_vendor(request, id):
     messages.success(request, "Vendor deleted successfully!")
     return redirect('vendor_list')
 
+@login_required(login_url='superadmin_login')
+def vendor_requests(request):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
 
+    vendors = Vendor_db.objects.filter(is_active=False).select_related('business_category').order_by('-created_at')
+    return render(request, 'superadmin/vendor_requests.html', {'vendors': vendors})
+
+@login_required(login_url='superadmin_login')
+def approve_vendor(request, vendor_id):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    vendor = get_object_or_404(Vendor_db, id=vendor_id, is_active=False)
+
+    if request.method == "POST":
+        plan = Plan_db.objects.filter(id=request.POST.get('plan'), status='active').first() if request.POST.get('plan') else None
+        scope = request.POST.get('shipping_scope')
+
+        try:
+            limit = plan.product_limit if plan else int(request.POST.get('max_products', 10))
+            if limit < 1 or scope not in ['local', 'state', 'national', 'international'] or request.POST.get('tos_agreed') != 'on':
+                raise ValueError
+        except (ValueError, TypeError):
+            messages.error(request, "Please check Plan, Product Limit, Shipping Scope and Terms confirmation.")
+            return redirect('vendor_detail', id=vendor.id)
+
+        username, password = generate_vendor_credentials()
+        vendor.username, vendor.password = username, password
+        vendor.plan, vendor.max_products = plan, limit
+        vendor.shipping_scope, vendor.tos_agreed, vendor.is_active = scope, True, True
+        vendor.save()
+
+        if plan:
+            PlanHistory_db.objects.create(
+                vendor=vendor, plan=plan, plan_name=plan.name,
+                plan_price=plan.price, status='active', changed_by=request.user
+            )
+
+        messages.success(request, f"Vendor activated! Username: {username} | Password: {password}")
+
+    return redirect('vendor_detail', id=vendor.id)
 # ------------------plans---------------------
 
 @login_required(login_url='superadmin_login')
