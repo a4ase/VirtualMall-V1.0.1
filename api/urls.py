@@ -3,6 +3,10 @@ from .views import *
 
 urlpatterns = [
 
+    # ==================== CUSTOMER MANAGEMENT APIs ====================
+
+    # ===========Customer Registration & Authentication =================
+
     # Customer Registration API
     path('customer-register/', CustomerRegisterView.as_view(), name='customer_register'),
 
@@ -12,6 +16,8 @@ urlpatterns = [
     # Customer List API
     path('customer-list/', CustomerListView.as_view()),
 
+    # ================== Customer Profile Management ===================
+
     # Customer Profile List
     path('customer-profiles/', CustomerProfileListView.as_view(), name='customer-profile-list'),
     
@@ -20,6 +26,9 @@ urlpatterns = [
     
     # Customer Profile Update API
     path('customer-profile/update/<int:pk>/', CustomerProfileUpdateView.as_view(), name='customer-profile-update'),
+
+
+    # ================== Customer Address Management =====================
 
     # Customer Address List API
     path('customer-addresses/', CustomerAddressListView.as_view(), name='customer-address-list'),
@@ -37,8 +46,8 @@ urlpatterns = [
     path('customer-address-delete/<int:pk>/', CustomerAddressDeleteView.as_view(), name='customer-address-delete'),
 
 
+    # ==================== CATEGORY & SUBCATEGORY APIs ====================
     
-
     # Category List API
     path('categories/',CategoryListView.as_view(),name='category_list'),
 
@@ -52,8 +61,7 @@ urlpatterns = [
     path('subcategory/<int:pk>/',SubCategoryRetrieveView.as_view(),name='subcategory-detail'),
 
 
-
-
+    # ==================== PRODUCT APIs ====================
 
     # Product List API (Category, Subcategory filtering & Search)
     path('products/',ProductListView.as_view(), name='product_list'),
@@ -71,7 +79,7 @@ urlpatterns = [
     path('products/<int:product_id>/images/', ProductImageListView.as_view(), name='product-images'),
 
 
-
+    # ==================== BANNER APIs ====================
 
     #banner list
     path('banners/', BannerListView.as_view(), name='banner_list'),
@@ -80,8 +88,7 @@ urlpatterns = [
     path('banners/<int:id>/', BannerRetrieveView.as_view(), name='banner_detail'),
 
 
-
-
+    # ==================== SERVICE APIs ====================
 
     # Service List, Search and Filter API
     path('services/', ServiceListView.as_view(), name='service-list'),
@@ -114,6 +121,7 @@ urlpatterns = [
     path('service-packages/<int:package_id>/points/', ServicePackagePointByPackageView.as_view(), name='service-package-points'),
 
 
+    # ==================== SERVICE BOOKING APIs ====================
 
     # 1. Create Booking
     path('service-booking/create/', ServiceBookingCreateView.as_view()),
@@ -130,44 +138,50 @@ urlpatterns = [
     # 5. Booking Progress
     path('service-booking/<str:booking_id>/progress/', ServiceBookingProgressListView.as_view()),
 
-    # ==========================================
-    # CUSTOMER ORDER URLS
-    # ==========================================
 
-    # CUSTOMER ORDER CREATE
-    path('orders/create/',CustomerOrderCreateView.as_view(),name='customer_order_create'),
+    # ==================== CUSTOMER ORDER APIs ====================
 
-    # CUSTOMER ORDER LIST
-    path('orders/',CustomerOrderListView.as_view(),name='customer_order_list'),
+    # Customer Order Create API
+    path('orders/create/', CustomerOrderCreateView.as_view(), name='customer_order_create'),
 
-    # CUSTOMER ORDER DETAIL
-    path('orders/<int:order_id>/',CustomerOrderDetailView.as_view(),name='customer_order_detail'),
+    # Customer Order List API
+    path('orders/', CustomerOrderListView.as_view(), name='customer_order_list'),
 
-    # CUSTOMER ORDER CANCEL
-    path('orders/<int:order_id>/cancel/',CustomerCancelOrderView.as_view(),name='customer_order_cancel'),
+    # Customer Order Detail API
+    path('orders/<int:order_id>/', CustomerOrderDetailView.as_view(), name='customer_order_detail'),
 
-    # CUSTOMER ORDER TRACKING
-    path('orders/tracking/',CustomerOrderTrackingView.as_view(),name='customer_order_tracking'),
+    # Customer Order Cancel API
+    path('orders/<int:order_id>/cancel/', CustomerCancelOrderView.as_view(), name='customer_order_cancel'),
+
+    # Customer Order Tracking API
+    path('orders/tracking/', CustomerOrderTrackingView.as_view(), name='customer_order_tracking'),
 
 
-    # ==========================================
-    # WISHLIST 
-    # ==========================================
+    # ==================== WISHLIST APIs ====================
 
     path('wishlist/', WishlistListView.as_view(), name='wishlist'),
 
     path('wishlist/toggle/', WishlistToggleView.as_view(), name='wishlist_toggle'),
 
 
-    # DUMMY CART API URLS
+    # ==================== DUMMY CART APIs ====================
 
+    # Dummy Cart List API
     path('cart/dummy/', DummyCartListView.as_view(), name='dummy_cart_list'),
 
+    # Dummy Cart Add API
     path('cart/dummy/add/', DummyCartAddView.as_view(), name='dummy_cart_add'),
 
+    # Dummy Cart Update API
     path('cart/dummy/update/<int:pk>/', DummyCartUpdateView.as_view(), name='dummy_cart_update'),
 
+    # Dummy Cart Remove API
     path('cart/dummy/remove/<int:pk>/', DummyCartRemoveView.as_view(), name='dummy_cart_remove'),
+
+    # ==================== PRODUCT & SERVICE REVIEW APIs ====================
+
+    # Create Product or Service Review
+    path('reviews/create/',ReviewCreateView.as_view(),name='review-create'),
 
     # Product-specific reviews
     path('products/<int:pk>/reviews/',ProductReviewListView.as_view(),name='product-reviews'),
@@ -213,7 +227,23 @@ urlpatterns = [
     # Home Services API
     path('home-services/',HomeServicesView.as_view(),name='home-services'),
 
-    
+
+     # ==================== GIFT CARD APIs ====================
+
+    # API to retrieve all gift cards assigned to the logged-in customer
+    path('my-gift-cards/', MyGiftCardsView.as_view(), name='my-gift-cards'),
+
+    # API to retrieve details of a specific gift card belonging to the logged-in customer
+    path('my-gift-cards/<int:pk>/', GiftCardDetailView.as_view(), name='gift-card-detail'),
+
+    # API to retrieve gift cards available for the customer's current cart
+    path('available-gift-cards/', AvailableGiftCardsView.as_view(), name='available_gift_cards'),
+
+    # API to apply a gift card to the customer's current cart
+    path('apply-gift-card/', ApplyGiftCardView.as_view(), name='apply-gift-card'),
+
+    # API to remove an applied gift card from the customer's current cart
+    path('remove-gift-card/', RemoveGiftCardView.as_view(), name='remove-gift-card'),
 
 
 ]

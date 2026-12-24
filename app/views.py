@@ -3670,3 +3670,72 @@ def get_product_discount(product):
     return discount
 
 
+
+
+
+
+def calculate_checkout_coupon(customer, coupon_code, cart_products, today):
+    coupon = Coupon.objects.filter(
+        code=coupon_code, is_active=True,
+        start_date__lte=today, end_date__gte=today
+    ).first()
+    if not coupon:
+        return None, None, 'Invalid or expired coupon code.'
+    if Order_db.objects.filter(customer=customer, coupon=coupon).exists():
+        return None, None, 'You have already used this coupon.'
+    if coupon.limit > 0 and coupon.used_count >= coupon.limit:
+        return None, None, 'This coupon usage limit has been reached.'
+    eligible_total = Decimal('0.00')
+    for item in cart_products:
+        product = item['product']
+        eligible = (
+            product.added_by_admin if coupon.vendor_id is None
+            else not product.added_by_admin and product.vendor_id == coupon.vendor_id
+        )
+        if eligible:
+            eligible_total += item['subtotal']
+    if eligible_total <= 0:
+        return None, None, 'This coupon is not applicable to your cart products.'
+    coupon_value = Decimal(str(coupon.discount))
+    discount = (
+        eligible_total * coupon_value / Decimal('100')
+        if coupon.coupon_type == 'percentage' else coupon_value
+    )
+    return coupon, min(discount, eligible_total).quantize(Decimal('0.01')), None
+
+def get_owner_eligible_total(cart_products, vendor_id):
+    total = Decimal('0.00')
+    for item in cart_products:
+        product = item['product']
+        if (
+            product.added_by_admin if vendor_id is None
+            else not product.added_by_admin and product.vendor_id == vendor_id
+        ):
+            total += item['subtotal']
+    return total
+
+
+def apply_gift_card_to_orders(groups, card, amount):
+    if card and amount > 0:
+        key = ('admin', None) if card.vendor_id is None else ('vendor', card.vendor_id)
+        if key not in groups:
+            raise ValueError('Gift Card is not applicable to this order.')
+        groups[key]['gift_card_amount'] = amount
+
+
+def redeem_gift_card(card, amount, checkout_id, today):
+    if card and amount > 0:
+        if amount > card.balance:
+            raise ValueError('Insufficient Gift Card balance.')
+
+        card.balance -= amount
+        if card.balance == 0:
+            card.status = 'redeemed'
+
+        card.save(update_fields=['balance', 'status', 'updated_at'])
+
+        GiftCardTransaction.objects.create(
+            gift_card=card, date=today, transaction_type='redeem',
+            amount=amount, balance_after=card.balance,
+            note=f'Used for checkout {checkout_id}'
+        )

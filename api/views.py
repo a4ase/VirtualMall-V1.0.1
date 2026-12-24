@@ -6,6 +6,8 @@ from django.db import transaction
 
 import uuid
 from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+
 import random
 
 from app.models import *
@@ -29,7 +31,6 @@ from api.permissions import TokenBasedAuthentication
 # ==========================================
 # CUSTOMER APIs
 # ==========================================
-
 
 # Customer Registration API
 
@@ -57,12 +58,18 @@ class CustomerLoginView(CreateAPIView):
 
     def create(self, request, *args, **kwargs):
 
+        # Validate customer login credentials
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        # Get the authenticated customer
         customer = serializer.validated_data['customer']
 
+        # Generate the existing authentication token
         tokenis = generate_token(customer.id)
+
+        # Store customer ID in Django session
+        request.session['customer_id'] = customer.id
 
         return Response({
             "success": True,
@@ -70,8 +77,6 @@ class CustomerLoginView(CreateAPIView):
             "token": tokenis,
             "customer_id": customer.id
         }, status=status.HTTP_200_OK)
-
-
 
 # Customer List API
 
@@ -122,7 +127,6 @@ class CustomerProfileUpdateView(UpdateAPIView):
             id=self.request.user_id,
             is_active=True
         )
-
 
 # Customer Address List API
 
@@ -417,7 +421,6 @@ class BannerRetrieveView(RetrieveAPIView):
             )
         )
 
-
 # ==========================================
 # SERVICE APIs
 # ==========================================
@@ -426,6 +429,7 @@ class BannerRetrieveView(RetrieveAPIView):
 # Service Mode Filter and Search API
 
 class ServiceListView(ListAPIView):
+
     permission_classes = [TokenBasedAuthentication]
 
     serializer_class = ServiceSerializer
@@ -461,7 +465,6 @@ class ServiceListView(ListAPIView):
 
         return queryset
 
-
 # Service Retrieve API
 
 class ServiceRetrieveView(RetrieveAPIView):
@@ -469,7 +472,6 @@ class ServiceRetrieveView(RetrieveAPIView):
 
     queryset = Service_db.objects.filter(status='active')
     serializer_class = ServiceSerializer
-
 
 # Service Category List API
 
@@ -479,7 +481,6 @@ class ServiceCategoryListView(ListAPIView):
     queryset = ServiceCategory_db.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
 
-
 # Service Category Retrieve API
 
 class ServiceCategoryRetrieveView(RetrieveAPIView):
@@ -487,7 +488,6 @@ class ServiceCategoryRetrieveView(RetrieveAPIView):
 
     queryset = ServiceCategory_db.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
-
 
 # Service Images List API
 
@@ -506,7 +506,6 @@ class ServiceImageListView(ListAPIView):
         )
 
         return ServiceImage.objects.filter(service=service)
-
 
 # Service Locations List API
 
@@ -589,7 +588,6 @@ class ServicePackagePointByPackageView(ListAPIView):
 
         return ServicePackagePoint.objects.filter(package=package)
 
-
 # ==========================================
 # CUSTOMER SERVICE BOOKING APIs
 # ==========================================
@@ -626,7 +624,6 @@ class ServiceBookingCreateView(CreateAPIView):
             status=status.HTTP_201_CREATED
         )
 
-
 # 2. CUSTOMER SERVICE BOOKING LIST API
 
 class ServiceBookingListView(ListAPIView):
@@ -641,7 +638,6 @@ class ServiceBookingListView(ListAPIView):
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         ).order_by('-created_at')
-
 
 # 3. CUSTOMER SERVICE BOOKING DETAIL API
 
@@ -660,7 +656,6 @@ class ServiceBookingRetrieveView(RetrieveAPIView):
         return ServiceBooking_db.objects.filter(
             customer_id=customer_id
         )
-
 
 # 4. CUSTOMER SERVICE BOOKING CANCELLATION API
 
@@ -720,7 +715,6 @@ class ServiceBookingCancelView(GenericAPIView):
             "cancellation_status": booking.cancellation_status
         }, status=status.HTTP_200_OK)
 
-
 # 5. CUSTOMER SERVICE BOOKING PROGRESS API
 
 class ServiceBookingProgressListView(ListAPIView):
@@ -747,6 +741,7 @@ class ServiceBookingProgressListView(ListAPIView):
 # ==========================================
 # CUSTOMER ORDER CREATE API
 # ==========================================
+
 
 class CustomerOrderCreateView(APIView):
 
@@ -908,6 +903,7 @@ class CustomerOrderCreateView(APIView):
                             'items': [],
                             'subtotal': Decimal('0.00'),
                             'discount_amount': Decimal('0.00'),
+                            'gift_card_amount': Decimal('0.00'),
                         }
 
                     order_groups[group_key]['items'].append(item)
@@ -924,7 +920,114 @@ class CustomerOrderCreateView(APIView):
 
                 checkout_group_id = f"CHK-{uuid.uuid4().hex.upper()}"
 
-                # 8. SAVE CUSTOMER ADDRESS
+                # 8. GET AND VALIDATE APPLIED GIFT CARD FROM SESSION
+
+                gift_card = None
+                gift_card_amount = Decimal('0.00')
+
+                session_gift_card_id = request.session.get(
+                    'checkout_gift_card_id'
+                )
+
+                session_gift_card_amount = request.session.get(
+                    'checkout_gift_card_amount'
+                )
+
+                if session_gift_card_id and session_gift_card_amount:
+
+                    # Lock the Gift Card row to prevent concurrent redemption.
+                    gift_card = GiftCard.objects.select_for_update().filter(
+                        id=session_gift_card_id
+                    ).first()
+
+                    if not gift_card:
+                        raise ValueError('Gift Card not found.')
+
+                    today = timezone.now().date()
+
+                    # Verify that the card belongs to this customer
+                    # or is a globally available Gift Card.
+                    if gift_card.customer_id not in (None, customer.id):
+                        raise ValueError(
+                            'This Gift Card does not belong to you.'
+                        )
+
+                    # Verify Gift Card status and expiry.
+                    if gift_card.status != 'active':
+                        raise ValueError('This Gift Card is not active.')
+
+                    if gift_card.expiry_date < today:
+                        raise ValueError('This Gift Card has expired.')
+
+                    if gift_card.balance <= 0:
+                        raise ValueError(
+                            'This Gift Card has no remaining balance.'
+                        )
+
+                    # Read the amount previously applied at checkout.
+                    gift_card_amount = Decimal(
+                        str(session_gift_card_amount)
+                    )
+
+                    if gift_card_amount <= 0:
+                        raise ValueError(
+                            'Invalid Gift Card amount.'
+                        )
+
+                    if gift_card_amount > gift_card.balance:
+                        raise ValueError(
+                            'Insufficient Gift Card balance.'
+                        )
+
+                    # Check whether the corresponding admin/vendor
+                    # order group exists and apply the Gift Card there.
+                    eligible_group_key = (
+                        ('admin', None)
+                        if gift_card.vendor_id is None
+                        else ('vendor', gift_card.vendor_id)
+                    )
+
+                    if eligible_group_key not in order_groups:
+                        raise ValueError(
+                            'Gift Card is not applicable to these products.'
+                        )
+
+                    eligible_group = order_groups[eligible_group_key]
+
+                    eligible_subtotal = (
+                        eligible_group['subtotal']
+                    )
+
+                    # Check the minimum purchase requirement.
+                    if (
+                        gift_card.min_purchase_amount is not None
+                        and eligible_subtotal < gift_card.min_purchase_amount
+                    ):
+                        raise ValueError(
+                            'Minimum purchase amount for this Gift Card '
+                            'has not been reached.'
+                        )
+
+                    # Do not allow the Gift Card amount to exceed
+                    # the remaining payable amount of its order group.
+                    eligible_payable = (
+                        eligible_group['subtotal']
+                        - eligible_group['discount_amount']
+                    )
+
+                    if gift_card_amount > eligible_payable:
+                        raise ValueError(
+                            'Gift Card amount exceeds the eligible order amount.'
+                        )
+
+                    # Apply the Gift Card only to its matching order group.
+                    apply_gift_card_to_orders(
+                        order_groups,
+                        gift_card,
+                        gift_card_amount
+                    )
+
+                # 9. SAVE CUSTOMER ADDRESS
 
                 has_saved_address = CustomerAddress_db.objects.filter(
                     customer=customer
@@ -945,7 +1048,7 @@ class CustomerOrderCreateView(APIView):
                     }
                 )
 
-                # 9. CREATE SEPARATE ORDERS
+                # 10. CREATE SEPARATE ORDERS
 
                 created_orders = []
 
@@ -953,11 +1056,16 @@ class CustomerOrderCreateView(APIView):
 
                     original_total = group['subtotal']
                     group_discount = group['discount_amount']
+                    group_gift_card_amount = group['gift_card_amount']
+
                     shipping_charge = Decimal('0.00')
 
+                    # Subtract the Gift Card amount only from
+                    # the eligible admin/vendor order group.
                     final_total = (
                         original_total
                         - group_discount
+                        - group_gift_card_amount
                         + shipping_charge
                     )
 
@@ -968,6 +1076,15 @@ class CustomerOrderCreateView(APIView):
                         vendor=group['vendor'],
                         subtotal=original_total,
                         discount_amount=group_discount,
+
+                        # Save Gift Card details in the Order.
+                        gift_card=(
+                            gift_card
+                            if group_gift_card_amount > 0
+                            else None
+                        ),
+                        gift_card_amount=group_gift_card_amount,
+
                         shipping_charge=shipping_charge,
                         total_amount=final_total,
                         payment_method='cod',
@@ -986,7 +1103,7 @@ class CustomerOrderCreateView(APIView):
                         customer_note=order_notes,
                     )
 
-                    # 10. CREATE ORDER ITEMS AND UPDATE STOCK
+                    # 11. CREATE ORDER ITEMS AND UPDATE STOCK
 
                     for item in group['items']:
 
@@ -1017,7 +1134,7 @@ class CustomerOrderCreateView(APIView):
                         product.stock -= quantity
                         product.save(update_fields=['stock'])
 
-                    # 11. CALCULATE ORDER TYPE AND COMMISSION
+                    # 12. CALCULATE ORDER TYPE AND COMMISSION
 
                     order.calculate_order_type()
                     order.calculate_commission()
@@ -1027,21 +1144,53 @@ class CustomerOrderCreateView(APIView):
                         'order_number': order.order_number,
                         'order_type': order.order_type,
                         'total_amount': str(order.total_amount),
+                        'gift_card_amount': str(
+                            order.gift_card_amount
+                        ),
                     })
+
+                # 13. REDEEM GIFT CARD AFTER ALL ORDERS ARE CREATED
+
+                # This runs inside transaction.atomic().
+                # If anything fails, order creation, stock changes,
+                # Gift Card balance deduction and transaction record
+                # will all roll back together.
+                if gift_card and gift_card_amount > 0:
+                    redeem_gift_card(
+                        gift_card,
+                        gift_card_amount,
+                        checkout_group_id,
+                        today
+                    )
+
+            # 14. CLEAR GIFT CARD SESSION ONLY AFTER SUCCESSFUL ORDER
+
+            if gift_card:
+                request.session.pop(
+                    'checkout_gift_card_id',
+                    None
+                )
+
+                request.session.pop(
+                    'checkout_gift_card_amount',
+                    None
+                )
+
+                request.session.modified = True
 
             return Response({
                 'success': True,
                 'message': 'Order placed successfully.',
                 'checkout_group_id': checkout_group_id,
+                'gift_card_amount': str(gift_card_amount),
                 'orders': created_orders,
             }, status=201)
 
-        except (ValueError, TypeError) as e:
+        except (ValueError, TypeError, InvalidOperation) as e:
             return Response({
                 'success': False,
                 'message': str(e),
             }, status=400)
-
 
 # ==========================================
 # CUSTOMER ORDER LIST API
@@ -1062,7 +1211,6 @@ class CustomerOrderListView(ListAPIView):
             'items'
         ).order_by('-created_at')
 
-
 # ==========================================
 # CUSTOMER ORDER DETAIL API
 # ==========================================
@@ -1081,7 +1229,6 @@ class CustomerOrderDetailView(RetrieveAPIView):
         return Order_db.objects.filter(
             customer_id=self.request.user_id
         ).prefetch_related('items')
-
 
 # ==========================================
 # CUSTOMER ORDER CANCEL API
@@ -1291,9 +1438,6 @@ class CustomerOrderTrackingView(APIView):
             ]
         }, status=200)
 
-
-
-
 # ==========================================
 # WISHLIST API
 # ==========================================
@@ -1419,7 +1563,6 @@ class DummyCartListView(ListAPIView):
             "cart_count": 3
         }, status=status.HTTP_200_OK)
 
-
 # DUMMY CART ADD API
 
 class DummyCartAddView(CreateAPIView):
@@ -1512,10 +1655,67 @@ class DummyCartRemoveView(DestroyAPIView):
             "message": "Product removed from cart successfully."
         }, status=status.HTTP_200_OK)
     
-
 # ==========================================
 # PRODUCT AND SERVICE REVIEWS APIs
 # ==========================================
+
+# API to create Product or Service reviews
+class ReviewCreateView(CreateAPIView):
+
+    permission_classes = [TokenBasedAuthentication]
+    serializer_class = ReviewSerializer
+
+    def perform_create(self, serializer):
+
+        # Get customer using authenticated token
+        customer = Customer_db.objects.filter(
+            id=self.request.user_id
+        ).first()
+
+        if not customer:
+            raise ValidationError("Customer not found.")
+
+        # Get product or service from validated data
+        product = serializer.validated_data.get('product')
+        service = serializer.validated_data.get('service')
+
+        # Product Review Validation
+        if product:
+
+            # Check whether the customer ordered this product
+            # and whether the order is delivered
+            has_purchased = OrderItem_db.objects.filter(
+                order__customer=customer,
+                product=product,
+                order__order_status='delivered'
+            ).exists()
+
+            if not has_purchased:
+                raise ValidationError(
+                    "You can review this product only after your order is delivered."
+                )
+
+        # Service Review Validation
+        elif service:
+
+            # Check whether the customer booked this service
+            # and whether the booking is completed
+            has_booked = ServiceBooking_db.objects.filter(
+                customer=customer,
+                service=service,
+                booking_status='completed'
+            ).exists()
+
+            if not has_booked:
+                raise ValidationError(
+                    "You can review this service only after completing the booking."
+                )
+
+        # Save review with authenticated customer
+        serializer.save(
+            customer=customer,
+            status='pending'
+        )
 
 # API to retrieve all published reviews for a specific product
 
@@ -1871,8 +2071,7 @@ class HomePriorityBannersView(APIView):
             serializer.data,
             status=status.HTTP_200_OK
         )
-
-
+    
 # ==========================================
 # HOME NORMAL BANNERS API
 # ==========================================
@@ -2088,8 +2287,7 @@ class ActiveDiscountsView(APIView):
             serializer.data,
             status=status.HTTP_200_OK
         )
-
-
+    
 # ==========================================
 # HOME CATEGORIES API
 # ==========================================
@@ -2155,7 +2353,6 @@ class HomeCategoriesView(APIView):
             'message': 'Home categories fetched successfully.',
             'data': response_data
         }, status=status.HTTP_200_OK)
-
 
 # ==========================================
 # LATEST PRODUCTS API
@@ -2289,3 +2486,616 @@ class HomeServicesView(ListAPIView):
         )
 
         return services
+
+# ==========================================
+# CUSTOMER GIFT CARD LIST API
+# ==========================================
+
+class MyGiftCardsView(APIView):
+
+    # Validate the customer Bearer token
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get authenticated customer ID from the verified token
+        customer_id = request.user_id
+
+        # Check whether the customer exists and is active
+        customer = Customer_db.objects.filter(
+            id=customer_id,
+            is_active=True
+        ).first()
+
+        # Return an error if the customer is not found or inactive
+        if not customer:
+            return Response({
+                "success": False,
+                "message": "Customer not found or inactive."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # Fetch only the gift cards assigned to this customer
+        gift_cards = GiftCard.objects.filter(
+            customer=customer
+        ).order_by('-created_at')
+
+        # Convert gift card objects into JSON
+        serializer = GiftCardSerializer(gift_cards, many=True)
+
+        # Return the customer's gift card list
+        return Response({
+            "success": True,
+            "message": "Gift cards retrieved successfully.",
+            "data": serializer.data
+        }, status=status.HTTP_200_OK)
+
+# ==========================================
+# CUSTOMER GIFT CARD DETAIL API
+# ==========================================
+
+class GiftCardDetailView(APIView):
+
+    # Validate the customer's Bearer token
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request, pk):
+
+        # Get authenticated customer ID from the verified token
+        customer_id = request.user_id
+
+        # Check whether the customer exists and is active
+        customer = Customer_db.objects.filter(
+            id=customer_id,
+            is_active=True
+        ).first()
+
+        # Return an error if the customer is not found or inactive
+        if not customer:
+            return Response({
+                "success": False,
+                "message": "Customer not found or inactive."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # Fetch the requested gift card only if it belongs to this customer
+        gift_card = GiftCard.objects.filter(id=pk,customer=customer).first()
+
+        # Return an error if the gift card does not exist or is not assigned to this customer
+        if not gift_card:
+            return Response({
+                "success": False,
+                "message": "Gift Card not found."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # Convert the gift card object into JSON
+        serializer = GiftCardSerializer(gift_card)
+
+        # Return the gift card details
+        return Response({
+            "success": True,
+            "message": "Gift Card details retrieved successfully.",
+            "data": serializer.data
+        }, status=status.HTTP_200_OK)
+
+
+
+# ==========================================
+# CUSTOMER AVAILABLE GIFT CARDS API
+# ==========================================
+
+def get_available_gift_cards(customer, cart_products):
+    today = timezone.localdate()
+
+    gift_cards = GiftCard.objects.filter(
+        Q(customer=customer) | Q(customer__isnull=True),
+        status='active',
+        balance__gt=0,
+        expiry_date__gte=today
+    ).select_related('vendor')
+
+    available_cards = []
+
+    for card in gift_cards:
+        eligible_total = Decimal('0.00')
+
+        for item in cart_products:
+            product = item['product']
+
+            if card.vendor_id is None:
+                eligible = product.added_by_admin
+            else:
+                eligible = (
+                    not product.added_by_admin
+                    and product.vendor_id == card.vendor_id
+                )
+
+            if eligible:
+                eligible_total += item['subtotal']
+
+        minimum = card.min_purchase_amount or Decimal('0.00')
+
+        if eligible_total >= minimum and eligible_total > 0:
+            available_cards.append({
+                'gift_card': card,
+                'eligible_total': eligible_total
+            })
+
+    return available_cards
+class AvailableGiftCardsView(APIView):
+
+    # Validate customer Bearer token
+    permission_classes = [TokenBasedAuthentication]
+
+    def get(self, request):
+
+        # Get authenticated customer ID
+        customer_id = request.user_id
+        print("TOKEN CUSTOMER ID:", customer_id)
+        print("SESSION CUSTOMER ID:", request.session.get('customer_id'))
+        print("SESSION KEY:", request.session.session_key)
+
+        # Check whether customer exists and is active
+        customer = Customer_db.objects.filter(
+            id=customer_id,
+            is_active=True
+        ).first()
+
+        if not customer:
+            return Response({
+                "success": False,
+                "message": "Customer not found or inactive."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # Verify customer session
+        if str(request.session.get('customer_id')) != str(customer_id):
+            return Response({
+                "success": False,
+                "message": "Customer session not found. Please login again."
+            }, status=status.HTTP_401_UNAUTHORIZED)
+
+        # Get cart data from session
+        cart_data = request.session.get('cart', {})
+        product_cart = cart_data.get('products', {})
+        product_offers = cart_data.get('product_offers', {})
+
+        print("CART DATA:", request.session.get('cart', {}))
+
+        # Check whether cart contains products
+        if not product_cart:
+            return Response({
+                "success": True,
+                "message": "No products found in cart.",
+                "data": []
+            }, status=status.HTTP_200_OK)
+
+        # Initialize cart products
+        cart_products = []
+
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        # Calculate product prices and discounts
+        for product_id, quantity in product_cart.items():
+            try:
+                product = Product.objects.get(
+                    id=product_id,
+                    status='active'
+                )
+
+                quantity = int(quantity)
+
+                if quantity < 1:
+                    continue
+
+                offer_info = product_offers.get(str(product.id), {})
+                source = offer_info.get('source', '')
+                offer_id = offer_info.get('id')
+
+                offer = None
+                unit_discount = Decimal('0.00')
+
+                # Check banner offer
+                if source == 'banner':
+                    offer = Banner_db.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        status='approved',
+                        start_date__lte=today,
+                        end_date__gte=today
+                    ).first()
+
+                    if offer:
+                        unit_discount = (
+                            product.price * offer.offer_amount / Decimal('100')
+                            if offer.offer_type == 'percentage'
+                            else offer.offer_amount
+                        )
+
+                        unit_discount = min(unit_discount, product.price)
+
+                # Check selected discount offer
+                elif source == 'discount':
+                    offer = Discount.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        is_active=True,
+                        valid_from__lte=today,
+                        valid_till__gte=today,
+                        vendor=product.vendor if not product.added_by_admin else None
+                    ).filter(
+                        Q(valid_days='') |
+                        Q(valid_days__icontains=today_name)
+                    ).first()
+
+                # Get default product discount
+                else:
+                    offer = get_product_discount(product)
+
+                if offer and source != 'banner':
+                    unit_discount = offer.calculate_discount(
+                        product.price
+                    )['discount_amount']
+
+                # Calculate product subtotal
+                original = product.price * quantity
+                discount_amount = unit_discount * quantity
+                subtotal = original - discount_amount
+
+                # Store product details in checkout-compatible format
+                cart_products.append({
+                    'product': product,
+                    'quantity': quantity,
+                    'original_subtotal': original,
+                    'discount_amount': discount_amount,
+                    'subtotal': subtotal,
+                    'discount': offer,
+                    'offer': offer,
+                    'offer_source': source,
+                    'offer_name': (
+                        offer.title if source == 'banner' and offer
+                        else offer.name if offer else ''
+                    ),
+                    'discount_applied': bool(offer),
+                    'unit_discount': unit_discount,
+                    'final_unit_price': product.price - unit_discount,
+                })
+
+            except (Product.DoesNotExist, ValueError, TypeError):
+                continue
+
+        # Check whether valid cart products are available
+        if not cart_products:
+            return Response({
+                "success": True,
+                "message": "No valid products found in cart.",
+                "data": []
+            }, status=status.HTTP_200_OK)
+
+        # Get gift cards eligible for the customer's cart
+        available_cards = get_available_gift_cards(
+            customer,
+            cart_products
+        )
+
+        # Serialize gift card details with eligible cart amount
+        data = []
+
+        for item in available_cards:
+            card_data = dict(GiftCardSerializer(
+                item['gift_card']
+            ).data)
+
+            card_data['eligible_total'] = str(
+                item['eligible_total']
+            )
+
+            data.append(card_data)
+
+        # Return available gift cards
+        return Response({
+            "success": True,
+            "message": "Available gift cards retrieved successfully.",
+            "data": data
+        }, status=status.HTTP_200_OK)
+
+
+
+class ApplyGiftCardView(APIView):
+    permission_classes = [TokenBasedAuthentication]
+
+    def post(self, request):
+        # 1. Validate customer and session
+        customer = Customer_db.objects.filter(
+            id=request.user_id,
+            is_active=True
+        ).first()
+
+        if not customer:
+            return Response({
+                "success": False,
+                "message": "Customer not found or inactive."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        if request.session.get('customer_id') != customer.id:
+            return Response({
+                "success": False,
+                "message": "Customer session mismatch. Please login again."
+            }, status=status.HTTP_401_UNAUTHORIZED)
+
+        # 2. Get cart and product offers from session
+        cart_data = request.session.get('cart', {})
+        product_cart = cart_data.get('products', {})
+        product_offers = cart_data.get('product_offers', {})
+
+        if not product_cart:
+            return Response({
+                "success": False,
+                "message": "Your cart is empty."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+
+        cart_products = []
+        cart_total = Decimal('0.00')
+        original_cart_total = Decimal('0.00')
+        total_discount = Decimal('0.00')
+
+        # 3. Calculate cart prices using the same checkout offer logic
+        for product_id, quantity in product_cart.items():
+            try:
+                product = Product.objects.get(
+                    id=product_id,
+                    status='active'
+                )
+                quantity = int(quantity)
+
+                if quantity < 1:
+                    continue
+
+                offer_info = product_offers.get(str(product.id), {})
+                source = offer_info.get('source', '')
+                offer_id = offer_info.get('id')
+                offer = None
+                unit_discount = Decimal('0.00')
+
+                if source == 'banner':
+                    offer = Banner_db.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        status='approved',
+                        start_date__lte=today,
+                        end_date__gte=today
+                    ).first()
+
+                    if offer:
+                        unit_discount = (
+                            product.price * offer.offer_amount / Decimal('100')
+                            if offer.offer_type == 'percentage'
+                            else offer.offer_amount
+                        )
+                        unit_discount = min(unit_discount, product.price)
+
+                elif source == 'discount':
+                    offer = Discount.objects.filter(
+                        id=offer_id,
+                        products=product,
+                        is_active=True,
+                        valid_from__lte=today,
+                        valid_till__gte=today,
+                        vendor=product.vendor if not product.added_by_admin else None
+                    ).filter(
+                        Q(valid_days='') |
+                        Q(valid_days__icontains=today_name)
+                    ).first()
+
+                else:
+                    offer = get_product_discount(product)
+
+                if offer and source != 'banner':
+                    unit_discount = offer.calculate_discount(
+                        product.price
+                    )['discount_amount']
+
+                original = product.price * quantity
+                discount_amount = unit_discount * quantity
+                subtotal = original - discount_amount
+
+                original_cart_total += original
+                total_discount += discount_amount
+                cart_total += subtotal
+
+                # Keep the same cart item details used by checkout
+                cart_products.append({
+                    'product': product,
+                    'quantity': quantity,
+                    'original_subtotal': original,
+                    'discount_amount': discount_amount,
+                    'subtotal': subtotal,
+                    'discount': offer,
+                    'offer': offer,
+                    'offer_source': source,
+                    'offer_name': (
+                        offer.title if source == 'banner' and offer
+                        else offer.name if offer else ''
+                    ),
+                    'discount_applied': bool(offer),
+                    'unit_discount': unit_discount,
+                    'final_unit_price': product.price - unit_discount,
+                })
+
+            except (Product.DoesNotExist, ValueError, TypeError):
+                continue
+
+        if not cart_products:
+            return Response({
+                "success": False,
+                "message": "No valid products found in your cart."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # 4. Get Gift Card details and validate amount
+        card_id = request.data.get('gift_card_id')
+
+        try:
+            # Get the Gift Card amount sent from Postman
+            amount = Decimal(
+                str(request.data.get('amount', '0'))
+            )
+        except (ValueError, TypeError, InvalidOperation):
+            return Response({
+                "success": False,
+                "message": "Enter a valid Gift Card amount."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        if not card_id:
+            return Response({
+                "success": False,
+                "message": "Please provide a Gift Card ID."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+
+            card = GiftCard.objects.select_for_update().filter(
+                id=card_id,
+                status='active',
+                balance__gt=0,
+                expiry_date__gte=today
+            ).first()
+
+            if not card:
+                return Response({
+                    "success": False,
+                    "message": "Invalid or unavailable Gift Card."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # 5. Check Gift Card ownership
+            if card.customer_id is not None and card.customer_id != customer.id:
+                return Response({
+                    "success": False,
+                    "message": "This Gift Card belongs to another customer."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if amount <= 0:
+                return Response({
+                    "success": False,
+                    "message": "Enter a valid Gift Card amount."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # 6. Calculate eligible amount for admin/vendor products
+            eligible_total = get_owner_eligible_total(
+                cart_products, card.vendor_id
+            )
+
+            minimum = card.min_purchase_amount or Decimal('0.00')
+
+            if eligible_total < minimum:
+                return Response({
+                    "success": False,
+                    "message": "Minimum purchase amount is not reached."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # 7. Restore and validate the previously applied coupon
+            coupon_discount = Decimal('0.00')
+            coupon = None
+            coupon_code = request.session.get('checkout_coupon_code', '')
+
+            if coupon_code:
+                coupon, coupon_discount, error = calculate_checkout_coupon(
+                    customer, coupon_code, cart_products, today
+                )
+
+                if error:
+                    return Response({
+                        "success": False,
+                        "message": error
+                    }, status=status.HTTP_400_BAD_REQUEST)
+
+            # Apply coupon discount only when coupon and Gift Card
+            # belong to the same admin/vendor owner
+            if coupon and coupon.vendor_id == card.vendor_id:
+                eligible_total = max(
+                    Decimal('0.00'),
+                    eligible_total - coupon_discount
+                )
+
+            # 8. Validate Gift Card balance and eligible order amount
+            if amount > card.balance:
+                return Response({
+                    "success": False,
+                    "message": "Entered amount exceeds Gift Card balance."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            if amount > eligible_total:
+                return Response({
+                    "success": False,
+                    "message": "Gift Card amount exceeds eligible order amount after coupon discount."
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # 9. Assign global Gift Card to the first customer applying it
+            if card.customer_id is None:
+                card.customer = customer
+                card.save(update_fields=['customer'])
+
+            # Store Gift Card details in session
+            request.session['checkout_gift_card_id'] = card.id
+            request.session['checkout_gift_card_amount'] = str(amount)
+
+        # 10. Calculate final checkout total
+        shipping_charge = Decimal('0.00')
+
+        final_total = max(
+            Decimal('0.00'),
+            cart_total + shipping_charge - coupon_discount - amount
+        ).quantize(Decimal('0.01'))
+
+        return Response({
+            "success": True,
+            "message": "Gift Card applied successfully!",
+            "gift_card_id": card.id,
+            "gift_card_code": card.code,
+            "gift_card_amount": str(amount),
+            "coupon_discount": str(coupon_discount),
+            "grand_total": str(final_total)
+        }, status=status.HTTP_200_OK)
+
+class RemoveGiftCardView(APIView):
+    permission_classes = [TokenBasedAuthentication]
+
+    def post(self, request):
+        # 1. Validate the logged-in customer
+        customer = Customer_db.objects.filter(
+            id=request.user_id,
+            is_active=True
+        ).first()
+
+        if not customer:
+            return Response({
+                "success": False,
+                "message": "Customer not found or inactive."
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        # 2. Verify that the session belongs to the logged-in customer
+        if request.session.get('customer_id') != customer.id:
+            return Response({
+                "success": False,
+                "message": "Customer session mismatch. Please login again."
+            }, status=status.HTTP_401_UNAUTHORIZED)
+
+        # 3. Check whether a Gift Card is currently applied
+        gift_card_id = request.session.get('checkout_gift_card_id')
+
+        if not gift_card_id:
+            return Response({
+                "success": False,
+                "message": "No Gift Card is currently applied."
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # 4. Remove Gift Card details from checkout session
+        request.session.pop('checkout_gift_card_id', None)
+        request.session.pop('checkout_gift_card_amount', None)
+
+        request.session.modified = True
+
+        return Response({
+            "success": True,
+            "message": "Gift Card removed successfully."
+        }, status=status.HTTP_200_OK)

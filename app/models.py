@@ -530,7 +530,7 @@ class GiftCard(models.Model):
         verbose_name = "Gift Card"
         verbose_name_plural = "Gift Cards"
 
-    def __str__(self):
+    def _str_(self):
         return self.code
 
     def save(self, *args, **kwargs):
@@ -551,6 +551,7 @@ class GiftCardTransaction(models.Model):
         ('purchase', 'Purchase'),
         ('refund',   'Refund'),
         ('topup',    'Top Up'),
+        ('redeem',   'Redeem'),
     )
 
     gift_card        = models.ForeignKey(
@@ -568,7 +569,7 @@ class GiftCardTransaction(models.Model):
     class Meta:
         ordering = ['-date', '-created_at']
 
-    def __str__(self):
+    def _str_(self):
         return f"{self.gift_card.code} — {self.transaction_type} ₹{self.amount}"
 
 

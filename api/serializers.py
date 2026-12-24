@@ -8,16 +8,14 @@ from django.utils import timezone
 from django.db.models import Q
 from django.db.models import Avg
 
-
 from datetime import datetime, timedelta
 from decimal import Decimal
-
-
 
 # ==========================================
 # CUSTOMER BASED SERIALIZERS
 # ==========================================
 
+# ================== Customer Register Serializer ====================
 
 class CustomerRegisterSerializer(serializers.ModelSerializer):
 
@@ -85,8 +83,8 @@ class CustomerRegisterSerializer(serializers.ModelSerializer):
         )
 
         return super().create(validated_data)
-
-
+    
+# ================== Customer Login Serializer ====================
 
 class CustomerLoginSerializer(serializers.ModelSerializer):
 
@@ -116,9 +114,7 @@ class CustomerLoginSerializer(serializers.ModelSerializer):
             "Invalid email or password"
         )
 
-
-       # customer profile
-
+# ================== Customer Profile Serializer ====================
 
 class CustomerProfileSerializer(serializers.ModelSerializer):
 
@@ -140,7 +136,7 @@ class CustomerProfileSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
 
-# Customer Address Serializer
+# ================== Customer Address Serializer ====================
 
 class CustomerAddressSerializer(serializers.ModelSerializer):
     class Meta:
@@ -153,13 +149,11 @@ class CustomerAddressSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Invalid customer.")
         return value
 
-
-
 # ==========================================
 # CATEGORY BASED SERIALIZERS
 # ==========================================
 
-    # products ,category,subcategory,variants
+    # products,category,subcategory,variants
 
 class CategorySerializer(serializers.ModelSerializer):
     weekly_products = serializers.SerializerMethodField()
@@ -202,6 +196,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+    reviews = serializers.SerializerMethodField()
 
     offer_source = serializers.CharField(read_only=True, default='')
     offer_id = serializers.CharField(
@@ -298,10 +293,22 @@ class ProductSerializer(serializers.ModelSerializer):
             status='published'
         ).count()
 
+    # Fetch all published reviews for the product
+    def get_reviews(self, obj):
+
+        reviews = Review.objects.filter(
+            product=obj,
+            status='published'
+        )
+
+        return ReviewSerializer(
+            reviews,
+            many=True
+        ).data
+
     class Meta:
         model = Product
         fields = "__all__"
-
 
 # ==========================================
 # PRODUCT IMAGE SERIALIZER
@@ -313,7 +320,6 @@ class ProductImageSerializer(serializers.ModelSerializer):
         model = ProductImage
         fields = ['id', 'product', 'image', 'created_at']
 
-
 # ==========================================
 # PRODUCT VARIANT VALUE SERIALIZER
 # ==========================================
@@ -324,12 +330,9 @@ class ProductVariantValueSerializer(serializers.ModelSerializer):
         model = ProductVariantValue_db
         fields = ['id', 'product_id', 'variant', 'name', 'value']
 
-
-
 # ==========================================
 # BANNER SERIALIZER
 # ==========================================
-
 
 class BannerSerializer(serializers.ModelSerializer):
     display_status = serializers.CharField(read_only=True)
@@ -358,7 +361,6 @@ class CollectionHomeSerializer(serializers.ModelSerializer):
         model = Collection_db
         fields = "__all__"
 
-
 # ==========================================
 # SERVICE SERIALIZERS
 # ==========================================
@@ -367,6 +369,7 @@ class ServiceSerializer(serializers.ModelSerializer):
 
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+    reviews = serializers.SerializerMethodField()
 
     offer_source = serializers.CharField(read_only=True, default='')
     offer_id = serializers.IntegerField(read_only=True, allow_null=True, default=None)
@@ -401,6 +404,19 @@ class ServiceSerializer(serializers.ModelSerializer):
             status='published'
         ).count()
 
+    # Fetch all published reviews for the service
+    def get_reviews(self, obj):
+
+        reviews = Review.objects.filter(
+            service=obj,
+            status='published'
+        )
+
+        return ReviewSerializer(
+            reviews,
+            many=True
+        ).data
+
     class Meta:
         model = Service_db
         fields = "__all__"
@@ -418,18 +434,15 @@ class ServiceCategorySerializer(serializers.ModelSerializer):
             'order',
         ]
 
-
 class ServiceImageSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceImage
         fields = ['id', 'service', 'image', 'created_at']
 
-
 class ServiceLocationSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceLocation_db
         fields = ['id', 'service', 'location_name']
-
 
 class ServicePackageSerializer(serializers.ModelSerializer):
     class Meta:
@@ -442,13 +455,10 @@ class ServicePackageSerializer(serializers.ModelSerializer):
             'pricing_unit',
         ]
 
-
 class ServicePackagePointSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServicePackagePoint
         fields = '__all__'
-
-
 
 # ==========================================
 # SERVICE BOOKING CREATE SERIALIZER
@@ -856,7 +866,6 @@ class ServiceBookingCreateSerializer(serializers.ModelSerializer):
 
         return booking
 
-
 # ==========================================
 # SERVICE BOOKING DISPLAY SERIALIZER
 # ==========================================
@@ -867,7 +876,6 @@ class ServiceBookingSerializer(serializers.ModelSerializer):
         model = ServiceBooking_db
         fields = '__all__'
 
-
 # ==========================================
 # SERVICE BOOKING PROGRESS SERIALIZER
 # ==========================================
@@ -877,7 +885,6 @@ class ServiceBookingProgressSerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceBookingProgress_db
         fields = '__all__'
-
 
 # ==========================================
 # SERVICE BOOKING CANCELLATION SERIALIZER
@@ -919,7 +926,6 @@ class OrderItemSerializer(serializers.ModelSerializer):
                 "Quantity must be at least 1."
             )
         return value
-
 
 class CustomerOrderCreateSerializer(serializers.ModelSerializer):
 
@@ -980,14 +986,12 @@ class CustomerOrderCreateSerializer(serializers.ModelSerializer):
 
         return attrs
 
-
 # 3. CUSTOMER ORDER ITEM READ SERIALIZER
 class CustomerOrderItemReadSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OrderItem_db
         fields = '__all__'
-
 
 # 4. CUSTOMER ORDER DETAIL SERIALIZER
 class CustomerOrderDetailSerializer(serializers.ModelSerializer):
@@ -1001,7 +1005,6 @@ class CustomerOrderDetailSerializer(serializers.ModelSerializer):
         model = Order_db
         fields = '__all__'
 
-
 # 5. CUSTOMER ORDER CANCEL SERIALIZER
 class CustomerOrderCancelSerializer(serializers.Serializer):
 
@@ -1013,9 +1016,6 @@ class CustomerOrderTrackingSerializer(serializers.Serializer):
 
     order_id = serializers.CharField(required=True)
     billing_email = serializers.EmailField(required=True)
-
-
-
 
 # # ==========================================
 # # CART SERIALIZERS
@@ -1029,30 +1029,38 @@ class CustomerOrderTrackingSerializer(serializers.Serializer):
 #         min_value=1
 #     )
 
-
 # class CartQuantitySerializer(serializers.Serializer):
 #     quantity = serializers.IntegerField(min_value=1)
 
-
 # ==========================================
-# PRODUCT AND SERVICE REVIEWS APIs
+# PRODUCT AND SERVICE REVIEWS SERIALIZERS
 # ==========================================
 
-# Serializer for product and service reviews
+# SERIALIZER FOR PRODUCT AND SERVICE REVIEWS
+
 class ReviewSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Review
-        fields = [
-            'id',
-            'reviewer_name',
-            'rating',
-            'title',
-            'body',
-            'admin_reply',
-            'is_recommended',
-            'created_at',
-        ]
+        fields = ['id','product','service','reviewer_name','rating','title','body','admin_reply','is_recommended','created_at',]
+        read_only_fields = ['id','reviewer_name','admin_reply','created_at',]
+
+    def validate(self, attrs):
+
+        product = attrs.get('product')
+        service = attrs.get('service')
+
+        # A review must belong to either a product or a service
+        if bool(product) == bool(service):
+            raise serializers.ValidationError(
+                "Select either a product or a service."
+            )
+
+        return attrs
+
+# ==========================================
+# HOME PAGE SERIALIZERS
+# ==========================================
 
 class HomeProductSerializer(ProductSerializer):
 
@@ -1079,7 +1087,8 @@ class HomeProductSerializer(ProductSerializer):
     def get_discount_applied(self, obj):
         return self.get_discount_amount(obj) > 0
 
-# Weekly Best-Selling Product Category Serializer
+
+# WEEKLY BEST SELLING PRODUCT CATEGORY SERIALIZER
 
 class WeeklyBestSellingCategorySerializer(serializers.ModelSerializer):
 
@@ -1097,3 +1106,24 @@ class WeeklyBestSellingCategorySerializer(serializers.ModelSerializer):
             'image',
             'products'
         ]
+
+# ==========================================
+# GIFT CARD SERIALIZERS
+# ==========================================
+
+class GiftCardSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = GiftCard
+        fields = [
+            'id',
+            'code',
+            'amount',
+            'balance',
+            'issued_date',
+            'expiry_date',
+            'status',
+            'min_purchase_amount',
+        ]
+
+        read_only_fields = fields
