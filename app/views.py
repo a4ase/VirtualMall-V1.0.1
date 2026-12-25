@@ -113,320 +113,142 @@ def set_customer_session(request, customer):
 
     request.session.modified = True
 
-
 def attach_latest_offers(items, item_type, today, today_name, discounts=None, banners=None):
+
     items = list(items)
     if not items:
         return items
 
     relation = 'products' if item_type == 'product' else 'services'
+    item_ids = [item.id for item in items]
+
+    # Fetch only the products/services present in this result
+    item_queryset = items[0].__class__.objects.filter(
+        id__in=item_ids
+    )
 
     if discounts is None:
         discounts = Discount.objects.filter(
-            is_active=True, valid_from__lte=today, valid_till__gte=today
-        ).prefetch_related(relation)
+            is_active=True,
+            valid_from__lte=today,
+            valid_till__gte=today
+        )
 
     if banners is None:
         banners = Banner_db.objects.filter(
             status='approved',
             start_date__lte=today,
             end_date__gte=today
-        ).prefetch_related(relation)
+        )
 
+    # Filtered prefetch: only relevant products/services
+    if isinstance(discounts, list):
+        pass
+    else:
+        discounts = discounts.select_related('vendor').prefetch_related(
+            Prefetch(relation, queryset=item_queryset)
+        )
+
+    if isinstance(banners, list):
+        pass
+    else:
+        banners = banners.prefetch_related(
+            Prefetch(relation, queryset=item_queryset)
+        )
+
+    discounts = list(discounts)
+    banners = list(banners)
     offers_map = {}
 
     for discount in discounts:
+
         days = discount.get_valid_days_list()
+
         if days and today_name.lower() not in [d.lower() for d in days]:
             continue
 
         for item in getattr(discount, relation).all():
-            vendor_id = (item.vendor_id if not item.added_by_admin else None) if item_type == 'product' else item.vendor_id
+
+            vendor_id = (
+                (item.vendor_id if not item.added_by_admin else None)
+                if item_type == 'product'
+                else item.vendor_id
+            )
+
             if discount.vendor_id == vendor_id:
-                offers_map.setdefault(item.id, []).append((discount.created_at, discount.id, 'discount', discount))
+                offers_map.setdefault(item.id, []).append(
+                    (discount.created_at, discount.id, 'discount', discount)
+                )
 
     for banner in banners:
+
         for item in getattr(banner, relation).all():
-            offers_map.setdefault(item.id, []).append((banner.created_at, banner.id, 'banner', banner))
+
+            offers_map.setdefault(item.id, []).append(
+                (banner.created_at, banner.id, 'banner', banner)
+            )
 
     for item in items:
+
         item.offer_source = item.offer_id = item.offer_name = item.offer_badge = ''
         item.offer_discount_amount = Decimal('0.00')
         item.offer_final_price = item.price
 
         offers = offers_map.get(item.id, [])
+
         if not offers:
             continue
 
         banner_offers = [o for o in offers if o[2] == 'banner']
+
         if banner_offers:
-            _, _, source, offer = max(banner_offers, key=lambda x: (x[0], x[1]))
+            _, _, source, offer = max(
+                banner_offers,
+                key=lambda x: (x[0], x[1])
+            )
         else:
-            _, _, source, offer = max(offers, key=lambda x: (x[0], x[1]))
+            _, _, source, offer = max(
+                offers,
+                key=lambda x: (x[0], x[1])
+            )
 
         if source == 'banner':
-            value, offer_type, offer_name = offer.offer_amount, offer.offer_type, offer.title
-            discount_amount = item.price * value / Decimal('100') if offer_type == 'percentage' else value
-        else:
-            result = offer.calculate_discount(item.price)
-            discount_amount, offer_type, value, offer_name = result['discount_amount'], offer.discount_type, offer.value, offer.name
 
-        item.offer_source, item.offer_id, item.offer_name = source, offer.id, offer_name
+            value = offer.offer_amount
+            offer_type = offer.offer_type
+            offer_name = offer.title
+
+            discount_amount = (
+                item.price * value / Decimal('100')
+                if offer_type == 'percentage'
+                else value
+            )
+
+        else:
+
+            result = offer.calculate_discount(item.price)
+
+            discount_amount = result['discount_amount']
+            offer_type = offer.discount_type
+            value = offer.value
+            offer_name = offer.name
+
+        item.offer_source = source
+        item.offer_id = offer.id
+        item.offer_name = offer_name
         item.offer_discount_amount = min(discount_amount, item.price)
         item.offer_final_price = item.price - item.offer_discount_amount
-        item.offer_badge = f'{value:.0f}%' if offer_type == 'percentage' else f'₹{value:.0f}'
+
+        item.offer_badge = (
+            f'{value:.0f}%'
+            if offer_type == 'percentage'
+            else f'₹{value:.0f}'
+        )
+
     return items
-
 def index(request):
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
+    return render(request, 'index.html')
 
-    # COMMON OFFERS - FETCH ONCE
-    valid_discounts = list(
-        Discount.objects.filter(
-            is_active=True,
-            valid_from__lte=today,
-            valid_till__gte=today
-        ).prefetch_related('products', 'services')
-    )
-    random.shuffle(valid_discounts)
-
-    offer_banners = list(
-        Banner_db.objects.filter(
-            status='approved',
-             
-            start_date__lte=today,
-            end_date__gte=today
-        ).prefetch_related('products', 'services')
-    )
-
-    # PRODUCT CATEGORIES
-    product_categories = list(
-        Category_db.objects.filter(
-            is_active=True,
-            image__isnull=False
-        ).exclude(
-            image=''
-        ).order_by('?')[:10]
-    )
-
-    # SERVICE CATEGORIES
-    service_categories = list(
-        ServiceCategory_db.objects.filter(
-            is_active=True,
-            icon__isnull=False
-        ).exclude(
-            icon=''
-        ).order_by('?')[:10]
-    )
-
-    # IDENTIFY CATEGORY TYPE
-    for category in product_categories:
-        category.category_type = 'product'
-
-    for category in service_categories:
-        category.category_type = 'service'
-
-    # COMBINE BOTH CATEGORIES
-    categories = product_categories + service_categories
-    random.shuffle(categories)
-
-    # LATEST PRODUCTS
-    latest_products = list(
-        Product.objects.filter(
-            status='active',
-            stock__gt=0
-        ).select_related(
-            'category', 'subcategory', 'unit', 'vendor'
-        ).order_by('?')[:15]
-    )
-    latest_products = attach_latest_offers(
-        latest_products, 'product', today, today_name,
-        valid_discounts, offer_banners
-    )
-
-    # SERVICES
-    services = list(
-        Service_db.objects.filter(
-            status='active'
-        ).select_related(
-            'service_category', 'vendor'
-        ).prefetch_related(
-            'standalone_discounts'
-        ).order_by('?')[:6]
-    )
-    services = attach_latest_offers(
-        services, 'service', today, today_name,
-        valid_discounts, offer_banners
-    )
-
-    # WEEKLY BEST SELLING PRODUCTS
-    valid_order_statuses = [
-        'pending', 'confirmed', 'processing', 'shipped', 'delivered'
-    ]
-    valid_payment_statuses = ['unpaid', 'paid', 'partial']
-
-    popular_product_categories = Category_db.objects.filter(
-        is_active=True
-    ).annotate(
-        total_orders=Sum(
-            'products__order_items__quantity',
-            filter=Q(
-                products__order_items__order__order_status__in=valid_order_statuses,
-                products__order_items__order__payment_status__in=valid_payment_statuses,
-            )
-        )
-    ).filter(
-        total_orders__gt=0
-    ).order_by(
-        '-total_orders', 'name'
-    )[:4]
-
-    # EACH CATEGORY BEST-SELLING PRODUCTS
-    for category in popular_product_categories:
-        category.weekly_products = Product.objects.filter(
-            category=category,
-            status='active',
-            stock__gt=0
-        ).annotate(
-            total_sold=Sum(
-                'order_items__quantity',
-                filter=Q(
-                    order_items__order__order_status__in=valid_order_statuses,
-                    order_items__order__payment_status__in=valid_payment_statuses,
-                )
-            )
-        ).filter(
-            total_sold__gt=0
-        ).select_related(
-            'category', 'subcategory', 'unit', 'vendor'
-        ).order_by(
-            '-total_sold'
-        )[:6]
-
-        category.weekly_products = attach_latest_offers(
-            category.weekly_products, 'product', today, today_name,
-            valid_discounts, offer_banners
-        )
-
-    # TRENDING PRODUCTS
-    trending_products = Product.objects.filter(
-        status='active',
-        stock__gt=0
-    ).annotate(
-        total_sold=Sum(
-            'order_items__quantity',
-            filter=Q(
-                order_items__order__order_status__in=[
-                    'confirmed', 'processing', 'shipped', 'delivered'
-                ],
-                order_items__order__payment_status__in=['paid', 'partial']
-            )
-        )
-    ).filter(
-        total_sold__gt=0
-    ).select_related(
-        'category', 'subcategory', 'unit', 'vendor'
-    ).order_by(
-        '-total_sold'
-    )[:8]
-
-    trending_products = attach_latest_offers(
-        trending_products, 'product', today, today_name,
-        valid_discounts, offer_banners
-    )
-
-    # TOP BANNERS
-    top_banners = Banner_db.objects.filter(
-        status='approved',
-        order_id__in=[1, 2],
-        start_date__lte=today,
-        end_date__gte=today,
-        services__isnull=False
-    ).distinct().order_by('order_id')[:2]
-
-    # HOME PAGE PRIORITY BANNERS
-    home_priority_banners = []
-
-    for position in [1, 2, 3]:
-        banner = Banner_db.objects.filter(
-            status='approved',
-            banner_type='priority',
-            order_id=position,
-            start_date__lte=today,
-            end_date__gte=today
-        ).order_by(
-            'approved_at', 'created_at', 'id'
-        ).first()
-
-        if banner:
-            home_priority_banners.append(banner)
-
-    # NORMAL BANNERS
-    home_normal_banners = Banner_db.objects.filter(
-        status='approved',
-        banner_type='normal',
-        start_date__lte=today,
-        end_date__gte=today
-    ).order_by('-created_at')
-
-    home_banners = home_priority_banners + list(home_normal_banners)
-
-    # ACTIVE COLLECTIONS
-    collections = Collection_db.objects.filter(
-        created_by='admin',
-        vendor__isnull=True,
-        status='show'
-    ).filter(
-        Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
-    ).order_by('order_id')
-
-    # PRODUCT DISCOUNTS - MAXIMUM 3
-    product_discounts = [
-        discount for discount in valid_discounts
-        if discount.valid_days == '' or today_name.lower() in [
-            day.lower() for day in discount.get_valid_days_list()
-        ]
-        if discount.products.all()
-    ][:3]
-
-    # SERVICE DISCOUNTS
-    service_discounts = [
-        discount for discount in valid_discounts
-        if discount.valid_days == '' or today_name.lower() in [
-            day.lower() for day in discount.get_valid_days_list()
-        ]
-        if discount.services.all()
-    ]
-
-    # COMBINE DISCOUNTS
-    discounts = product_discounts + service_discounts[:4 - len(product_discounts)]
-
-    # FILL REMAINING SLOTS WITH PRODUCT DISCOUNTS
-    if len(discounts) < 4:
-        extra_products = [
-            discount for discount in valid_discounts
-            if discount not in discounts
-            and (discount.valid_days == '' or today_name.lower() in [
-                day.lower() for day in discount.get_valid_days_list()
-            ])
-            if discount.products.all()
-        ]
-        discounts += extra_products[:4 - len(discounts)]
-
-    context = {
-        'categories': categories,
-        'latest_products': latest_products,
-        'services': services,
-        'popular_product_categories': popular_product_categories,
-        'trending_products': trending_products,
-        'top_banners': top_banners,
-        'home_banners': home_banners,
-        'discounts': discounts,
-        'collections': collections,
-    }
-
-    return render(request, 'index.html', context)
 def register(request):
 
     next_url = request.POST.get('next') or request.GET.get('next')
@@ -1061,19 +883,7 @@ def checkout(request):
 
     if not cart_products:
         return redirect('cart')
-    print("CUSTOMER ID:", customer.id)
-    print("CART PRODUCTS:", [
-        (item['product'].id, item['product'].added_by_admin,
-        item['product'].vendor_id, item['subtotal'])
-        for item in cart_products
-    ])
 
-    print("CUSTOMER GIFTCARDS:", list(
-        GiftCard.objects.filter(customer=customer).values(
-            'id', 'code', 'status', 'balance', 'expiry_date',
-            'min_purchase_amount', 'vendor_id'
-        )
-    ))
     gift_cards = get_available_gift_cards(customer, cart_products)
     # =================================
      # APPLY COUPON / GIFT CARD - AJAX
@@ -2582,94 +2392,32 @@ def save_my_address(request):
         'success': False,
         'message': 'Invalid request.'
     })
+from urllib.parse import unquote
 
-
-
-def shop(request, category_slug=None):
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
+def shop(request, filters=None):
+    parts = [unquote(p) for p in filters.split('/') if p] if filters else []
+    category_slug = parts[0] if parts and not parts[0].startswith(('brand-', 'price-')) and parts[0] != 'discounted' else None
     selected_category = get_object_or_404(Category_db, slug=category_slug, is_active=True) if category_slug else None
-    selected_subcategory = request.GET.get('subcategory')
-    selected_brand = request.GET.get('brand')
-    selected_price = request.GET.get('price')
-    selected_discount = request.GET.get('discount')
-
-    # COMMON OFFERS - FETCH ONCE
-    valid_discounts = list(Discount.objects.filter(
-        is_active=True, valid_from__lte=today, valid_till__gte=today
-    ).prefetch_related('products', 'services'))
-    valid_banners = list(Banner_db.objects.filter(
-        status='approved',  
-        start_date__lte=today, end_date__gte=today
-    ).prefetch_related('products', 'services'))
-
-    products = Product.objects.filter(status='active', product_type='physical', stock__gt=0)
-
-    if selected_category:
-        products = products.filter(category=selected_category)
-    if selected_subcategory:
-        products = products.filter(subcategory_id=selected_subcategory)
-    if selected_brand:
-        products = products.filter(brand=selected_brand)
-
-    price_filters = {
-        '0-500': {'price__lt': 500},
-        '500-1000': {'price__gte': 500, 'price__lte': 1000},
-        '1000-5000': {'price__gt': 1000, 'price__lte': 5000},
-        '5000-10000': {'price__gt': 5000, 'price__lte': 10000},
-        '10000+': {'price__gt': 10000},
-    }
-    if selected_price in price_filters:
-        products = products.filter(**price_filters[selected_price])
-
-    # DISCOUNT FILTER
-    if selected_discount == 'discounted':
-        discounted_ids = set()
-        for discount in valid_discounts:
-            days = discount.get_valid_days_list()
-            if not days or today_name.lower() in [d.lower() for d in days]:
-                discounted_ids.update(discount.products.all().values_list('id', flat=True))
-        for banner in valid_banners:
-            discounted_ids.update(banner.products.all().values_list('id', flat=True))
-        products = products.filter(id__in=discounted_ids)
-
-    products = products.select_related('category', 'subcategory', 'vendor', 'unit').order_by('-created_at')
-    products = attach_latest_offers(products, 'product', today, today_name, valid_discounts, valid_banners)
-
-    # PRODUCT CATEGORIES
-    product_categories = Category_db.objects.filter(
-        is_active=True, image__isnull=False
-    ).exclude(image='').exclude(name__iexact='All Products').distinct().order_by('?')[:10]
-
-    # AVAILABLE BRANDS
-    brands = Product.objects.filter(
-        status='active', product_type='physical', stock__gt=0
-    ).exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand')
-
-    # COMPARE PRODUCTS
+    selected_brand = next((p[6:] for p in parts if p.startswith('brand-')), '')
+    selected_price = next((p[6:] for p in parts if p.startswith('price-')), '')
+    selected_discount = 'discounted' if 'discounted' in parts else ''
+    product_categories = Category_db.objects.filter(is_active=True, image__isnull=False).exclude(image='').exclude(name__iexact='All Products').distinct().order_by('?')[:10]
+    brands = Product.objects.filter(status='active', product_type='physical', stock__gt=0).exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand')
     show_compare_modal = request.session.pop('show_compare_modal', False)
     compare_ids = request.session.get('compare_products', [])
-    compare_order = {product_id: index for index, product_id in enumerate(compare_ids)}
-    compare_products = sorted(
-        Product.objects.filter(pk__in=compare_ids).select_related(
-            'category', 'subcategory', 'vendor', 'unit'
-        ),
-        key=lambda product: compare_order.get(product.pk, 999)
-    )
-
-    context = {
-        'products': products,
+    compare_order = {pid: i for i, pid in enumerate(compare_ids)}
+    compare_products = sorted(Product.objects.filter(pk__in=compare_ids).select_related('category', 'subcategory', 'vendor', 'unit'), key=lambda p: compare_order.get(p.pk, 999))
+    return render(request, 'shop.html', {
         'product_categories': product_categories,
         'selected_category': selected_category,
-        'selected_subcategory': selected_subcategory,
         'brands': brands,
         'selected_brand': selected_brand,
         'selected_price': selected_price,
         'selected_discount': selected_discount,
         'compare_products': compare_products,
         'show_compare_modal': show_compare_modal,
-    }
-    return render(request, 'shop.html', context)
+    })
+
 
 def product_quick_view(request, product_id):
 
@@ -2785,76 +2533,15 @@ def categories_page(request):
     return render(request, 'categories.html', context)
 
 def services_page(request, category_slug=None):
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
-
-    # COMMON OFFERS
-    valid_discounts = list(Discount.objects.filter(
-        is_active=True, valid_from__lte=today, valid_till__gte=today
-    ).prefetch_related('services'))
-    valid_banners = list(Banner_db.objects.filter(
-        status='approved',  
-        start_date__lte=today, end_date__gte=today
-    ).prefetch_related('services'))
-
-    services = Service_db.objects.filter(status='active').select_related(
-        'service_category', 'vendor'
-    ).order_by('-created_at')
-
-    service_categories = ServiceCategory_db.objects.filter(
-        is_active=True
-    ).order_by('order', 'name')
-
-    # CATEGORY FILTER
-    category_slug = request.GET.get('category') or category_slug
-    selected_category = None
-    if category_slug:
-        services = services.filter(service_category__slug=category_slug)
-        selected_category = service_categories.filter(slug=category_slug).first()
-
-    # PRICE FILTER
-    price_filters = {
-        '0-500': {'price__lt': 500},
-        '500-1000': {'price__gte': 500, 'price__lte': 1000},
-        '1000-5000': {'price__gte': 1000, 'price__lte': 5000},
-        '5000+': {'price__gt': 5000},
-    }
-    price = request.GET.get('price')
-    if price in price_filters:
-        services = services.filter(**price_filters[price])
-
-    # SERVICE TYPE FILTER
-    service_type = request.GET.get('service_type')
-    if service_type in ['home', 'online']:
-        services = services.filter(is_home_service=(service_type == 'home'))
-
-    services = attach_latest_offers(
-        services, 'service', today, today_name,
-        valid_discounts, valid_banners
-    )
-
-    # SERVICE COMPARISON
-    compare_service_ids = request.session.get('compare_services', [])
-    compare_order = {sid: i for i, sid in enumerate(compare_service_ids)}
-    compare_services = list(
-        Service_db.objects.filter(
-            id__in=compare_service_ids, status='active'
-        ).select_related(
-            'service_category', 'vendor'
-        ).prefetch_related('images', 'packages__points')
-    )
+    compare_ids = request.session.get('compare_services', [])
+    compare_order = {sid: i for i, sid in enumerate(compare_ids)}
+    compare_services = list(Service_db.objects.filter(id__in=compare_ids, status='active').select_related('service_category', 'vendor').prefetch_related('images', 'packages__points'))
     compare_services.sort(key=lambda service: compare_order[service.id])
 
-    show_service_compare_modal = request.session.pop(
-        'show_service_compare_modal', False
-    )
-
     return render(request, 'services.html', {
-        'services': services,
-        'service_categories': service_categories,
-        'selected_category': selected_category,
+        'service_categories': ServiceCategory_db.objects.filter(is_active=True).order_by('order', 'name'),
         'compare_services': compare_services,
-        'show_service_compare_modal': show_service_compare_modal,
+        'show_service_compare_modal': request.session.pop('show_service_compare_modal', False),
     })
 
 def product_detail(request, slug):

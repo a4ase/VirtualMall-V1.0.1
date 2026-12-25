@@ -403,9 +403,11 @@
                                     <p>Admin</p>
                                 </div>
                             </div>
+{% if not request.user.is_superuser %}
 <a class="dropdown-item" href="{% url 'admin_profile' %}">
     <i class="ti ti-user-circle me-2"></i>My Profile
-</a>                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
+</a>
+{% endif %}                          <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
                             <a class="dropdown-item" href="{% url 'settings' %}"><i class="ti ti-settings-2 me-2"></i>Settings</a>
                             <hr class="my-2">
                             <a 
@@ -424,9 +426,11 @@
                         <i class="fa fa-ellipsis-v"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-right">
-<a class="dropdown-item" href="{% url 'admin_profile' %}">
-    <i class="ti ti-user-circle me-2"></i>My Profile
-</a>                       
+{% if not request.user.is_superuser %}
+    <a class="dropdown-item" href="{% url 'admin_profile' %}">
+        <i class="ti ti-user-circle me-2"></i>My Profile
+    </a>
+{% endif %}                   
 <a class="dropdown-item" href="{% url 'settings' %}">Settings</a>
                         <a class="dropdown-item" 
                         href="#"
@@ -1039,12 +1043,14 @@
                                         </a>
                                     </li>
                                 {% endif %} -->
+{% if not request.user.is_superuser %}
 <li>
     <a href="{% url 'admin_profile' %}">
         <i class="ti ti-user-circle fs-16 me-2"></i>
         <span>My Profile</span>
     </a>
 </li>
+{% endif %}
                                 <li>
                                     <a href="#"
                                     data-bs-toggle="modal"

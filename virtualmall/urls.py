@@ -23,9 +23,11 @@ from django.conf.urls.static import static
 from app import views as app_views
 
 urlpatterns = [
+    path('api/', include('api.urls')),
+
     path('', app_views.index, name='index'),
     path('shop/', app_views.shop, name='shop'),
-    path('shop/<slug:category_slug>/', app_views.shop, name='shop_by_category'),
+    path('shop/<path:filters>/', app_views.shop, name='shop_filtered'),
     path('product-quick-view/<str:product_id>/',app_views.product_quick_view,name='product_quick_view'),
     path('search/', app_views.global_search, name='global_search'),
     path('categories/', app_views.categories_page, name='categories'),

@@ -81,19 +81,13 @@ def superadmin_logout(request):
 def admin_profile(request):
     user = request.user
 
-    if not user.is_superuser:
-        messages.error(request, "Access denied.")
-        return redirect('superadmin_login')
-
-    admin, created = AdminUser_db.objects.get_or_create(
-        username=user.username,
-        defaults={
-            'name': user.first_name or user.username,
-            'email': user.email,
-            'phone': '',
-            'password': user.password,
-        }
-    )
+    if user.is_superuser:
+        admin = None
+    else:
+        admin = get_object_or_404(
+            AdminUser_db,
+            username=user.username
+        )
 
     if request.method == "POST":
         name = request.POST.get('name', '').strip()
@@ -103,18 +97,34 @@ def admin_profile(request):
 
         if not all([name, email, phone, username]):
             messages.error(request, "All fields are required.")
-        elif AdminUser_db.objects.filter(email__iexact=email).exclude(id=admin.id).exists():
+
+        elif AdminUser_db.objects.filter(
+            email__iexact=email
+        ).exclude(id=admin.id if admin else None).exists():
             messages.error(request, "Email already exists.")
-        elif AdminUser_db.objects.filter(username=username).exclude(id=admin.id).exists():
+
+        elif AdminUser_db.objects.filter(
+            username=username
+        ).exclude(id=admin.id if admin else None).exists():
             messages.error(request, "Username already exists.")
-        elif User.objects.filter(username=username).exclude(id=user.id).exists():
+
+        elif User.objects.filter(
+            username=username
+        ).exclude(id=user.id).exists():
             messages.error(request, "Username already exists.")
+
+        elif User.objects.filter(
+            email__iexact=email
+        ).exclude(id=user.id).exists():
+            messages.error(request, "Email already exists.")
+
         else:
-            admin.name = name
-            admin.email = email
-            admin.phone = phone
-            admin.username = username
-            admin.save()
+            if not user.is_superuser:
+                admin.name = name
+                admin.email = email
+                admin.phone = phone
+                admin.username = username
+                admin.save()
 
             user.username = username
             user.first_name = name
