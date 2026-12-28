@@ -693,8 +693,13 @@ $(document).on('click', '.wishlist-btn', function (e) {
             // UPDATE NAVBAR COUNT
             $('.btn-border-only.wishlist .number').text(data.wishlist_count);
 
-            // SHOW SUCCESS NOTIFICATION
-            window.showWishlistNotification(data.message);
+// CLOSE QUICK VIEW AFTER ADDING TO WISHLIST
+if (data.is_added && button.attr('id') === 'qv-wishlist') {
+    $('#product-quickview .product-details-close-btn').trigger('click');
+}
+
+// SHOW SUCCESS NOTIFICATION
+window.showWishlistNotification(data.message);
 
         },
 error: function (xhr) {
@@ -1080,10 +1085,7 @@ $(document).on('click', '.add-to-cart-btn', function (e) {
     }
 
     var quantity = parseInt(quantityInput.val(), 10) || 1;
-    console.log("Product ID:", productId);
-    console.log("Quantity Input Found:", quantityInput.length);
-    console.log("Selected Quantity:", quantityInput.val());
-    console.log("Final Cart Quantity:", quantity);
+
 
     if (!productId || button.data('cart-loading')) {
         return;
@@ -1119,7 +1121,7 @@ success: function (data) {
     if (data.success) {
 
         updateHeaderCart(data);
-
+$('#product-quickview .product-details-close-btn').trigger('click');
         if (typeof window.showWishlistNotification === 'function') {
             window.showWishlistNotification(data.message);
         }
@@ -1227,95 +1229,59 @@ $(document).on('click', '.cart-remove-btn', function (e) {
     });
 });
 // COMMON PRODUCT QUICK VIEW
-
+// COMMON PRODUCT QUICK VIEW
 $(document).on('click', '.product-details-popup-btn[data-product-id]', function (e) {
-
     e.preventDefault();
 
     var productId = $(this).attr('data-product-id');
+    var modal = $('.product-details-popup-wrapper').not('.service-quick-view-wrapper');
 
-    var modal = $('.product-details-popup-wrapper');
-
-    // Fetch Product Details
     $.ajax({
-
-        url: `/product-quick-view/${productId}/`,
+        url: `/api/products/${productId}/`,
         type: 'GET',
 
         success: function (data) {
-
-            // BASIC DETAILS
             $('#quick-product-name').text(data.name);
-            $('#quick-product-category').text(data.category);
-            $('#quick-product-description').text(
-                data.short_description || data.description
-            );
-
-            // PRICE
+            $('#quick-product-category').text(data.category_name || '');
+            $('#quick-product-description').text(data.short_description || data.description);
             $('#quick-product-price').text('₹' + data.price);
+            $('#quick-product-old-price').text(data.compare_price ? '₹' + data.compare_price : '');
 
-            $('#quick-product-old-price').text(
-                data.compare_price ? '₹' + data.compare_price : ''
-            );
+            $('#quick-product-stock').text(data.stock > 0 ? 'In Stock' : 'Out of Stock');
 
-            // STOCK
-            $('#quick-product-stock').text(
-                data.stock > 0 ? 'In Stock' : 'Out of Stock'
-            );
-
-            // IMAGE
             if (data.cover_image) {
                 $('#quick-product-image').attr('src', data.cover_image);
-                $('#quick-product-image-wrapper').css(
-                    'background-image',
-                    "url('" + data.cover_image + "')"
-                );
+                $('#quick-product-image-wrapper').css('background-image', "url('" + data.cover_image + "')");
             } else {
                 $('#quick-product-image').attr('src', '');
-                $('#quick-product-image-wrapper').css(
-                    'background-image', 'none'
-                );
+                $('#quick-product-image-wrapper').css('background-image', 'none');
             }
 
-            // SKU
             $('#quick-product-sku').text(data.sku);
-
-            // CATEGORY
             $('#quick-product-categories').text(
-                data.category +
-                (data.subcategory ? ', ' + data.subcategory : '')
+                (data.category_name || '') + (data.subcategory ? ', ' + data.subcategory : '')
             );
-
-            // TAGS
             $('#quick-product-tags').text(data.tags);
 
-            // OPEN MODAL
+            $('.service-quick-view-wrapper').removeClass('popup');
             modal.addClass('popup');
             $('#anywhere-home').addClass('bgshow');
-
         },
 
         error: function (xhr) {
-
             console.log('Product Quick View Error:', xhr.responseText);
-
         }
-
     });
-
 });
 
-
-// CLOSE PRODUCT QUICK VIEW
+// CLOSE QUICK VIEW
 $(document).on('click', '.product-details-close-btn', function () {
+    $(this).closest('.product-details-popup-wrapper').removeClass('popup');
 
-    $('.product-details-popup-wrapper').removeClass('popup');
-
-    $('#anywhere-home').removeClass('bgshow');
-
+    if (!$('.product-details-popup-wrapper.popup').length) {
+        $('#anywhere-home').removeClass('bgshow');
+    }
 });
-
-
 // CLOSE WHEN CLICKING OUTSIDE
 $(document).on('click', '#anywhere-home', function () {
 
@@ -1420,125 +1386,70 @@ $("#anywhere-home").on('click', function () {
                 $('.section-activation'),$(this).parents( '.item-parent' ).addClass('deactive');
               });
 
-          // Service Quick View
-          $(document).on('click', '.product-details-popup-btn[data-service-id]', function (e) {
+// SERVICE QUICK VIEW
+$(document).on('click', '.product-details-popup-btn[data-service-id]', function (e) {
+    e.preventDefault();
 
-              e.preventDefault();
+    var serviceId = $(this).attr('data-service-id');
+    var modal = $('.service-quick-view-wrapper');
 
-              var serviceId = $(this).attr('data-service-id');
+    $.ajax({
+        url: `/service-quick-view/${serviceId}/`,
+        type: 'GET',
 
-              console.log("Service ID:", serviceId);
+        success: function (data) {
 
-              $(".product-details-popup-wrapper").addClass("popup");
-              $("#anywhere-home").addClass("bgshow");
+            $("#quick-service-name").text(data.name);
+            $("#quick-service-category, #quick-service-category-info").text(data.category || '');
+            $("#quick-service-description").text(data.short_description || data.description || '');
+            $("#quick-service-id").text(data.service_id || '');
+            $("#quick-service-duration").text(`${data.duration || ''} ${data.duration_unit || ''}`);
+            $("#quick-service-mode").text(data.service_mode_display || data.service_mode || '');
+            $("#quick-service-location").text(data.location_type_display || data.location_type || '');
 
-              $.ajax({
+            $("#quick-service-service-location").text(data.service_location || '');
+            $("#quick-service-location-wrapper").toggle(!!data.service_location);
 
-                  url: `/service-quick-view/${serviceId}/`,
-                  type: "GET",
+            $("#quick-service-radius").text(data.service_radius ? `${data.service_radius} KM` : '');
+            $("#quick-service-radius-wrapper").toggle(!!data.service_radius);
 
-                  success: function (data) {
+            // SERVICE IMAGES
+            $("#quick-service-image").attr("src", data.cover_image || "");
+            $("#quick-service-thumbnails").empty();
 
-                      console.log("Service Data:", data);
+            if (data.images && data.images.length) {
+                data.images.forEach(function (image, index) {
+                    $("#quick-service-thumbnails").append(`
+                        <div class="thumb-filter filter-btn ${index === 0 ? 'active' : ''}"
+                             data-image="${escapeHTML(image.image)}">
+                            <img src="${escapeHTML(image.image)}" alt="${escapeHTML(data.name)}">
+                        </div>
+                    `);
+                });
+            }
+$('.service-quick-wishlist')
+    .attr('data-item-type', 'service')
+    .attr('data-item-id', data.id)
+    .addClass('wishlist-btn');
+            $("#quick-service-view-details").attr("href", `/service/${data.slug}/`);
 
-                      // BASIC DETAILS
-                      $("#quick-service-name").text(data.name);
-                      $("#quick-service-category").text(data.category);
-                      $("#quick-service-description").text(data.description);
+            $('.product-details-popup-wrapper').not('.service-quick-view-wrapper').removeClass('popup');
+            modal.addClass('popup');
+            $("#anywhere-home").addClass("bgshow");
+        },
 
-                      $("#quick-service-price").text("₹" + data.price);
+        error: function (xhr) {
+            console.log("Service Quick View Error:", xhr.responseText);
+        }
+    });
+});
 
-                      $("#quick-service-old-price").text(
-                          data.compare_price ? "₹" + data.compare_price : ""
-                      );
-
-                      $("#quick-service-duration").text(
-                          data.duration + " " + data.duration_unit
-                      );
-
-                      $("#quick-service-location").text(data.location_type);
-
-                      // SERVICE MODE
-                      $("#quick-service-mode").text(
-                          data.service_mode || "Not specified"
-                      );
-
-                      // SERVICE IMAGE
-                      if (data.cover_image) {
-                          $("#quick-service-image").attr("src", data.cover_image);
-                      } else {
-                          $("#quick-service-image").attr("src", "");
-                      }
-
-                        // SERVICE PACKAGES
-                        var packagesHtml = "";
-
-                        if (data.packages && data.packages.length > 0) {
-
-                            $.each(data.packages, function (index, pkg) {
-
-                                packagesHtml += `
-                                    <div class="service-package-card">
-
-                                        <h6>${pkg.name}</h6>
-
-                                        <div class="service-package-price">
-                                            ₹${pkg.amount}
-                                        </div>
-
-                                        <div class="service-package-unit">
-                                            ${pkg.pricing_unit}
-                                        </div>
-
-                                        <div class="service-package-features">
-                                `;
-
-                                if (pkg.points && pkg.points.length > 0) {
-
-                                    $.each(pkg.points, function (i, point) {
-
-                                        packagesHtml += `
-                                            <div class="service-package-feature">
-                                                <i class="fa-solid fa-check"></i>
-                                                <span>${point}</span>
-                                            </div>
-                                        `;
-
-                                    });
-
-                                }
-
-                                packagesHtml += `
-                                        </div>
-                                    </div>
-                                `;
-
-                            });
-
-                            $("#quick-service-packages").html(packagesHtml);
-                            $("#service-packages-section").show();
-
-                        } else {
-
-                            $("#quick-service-packages").empty();
-                            $("#service-packages-section").hide();
-
-                        }
-                      // VIEW SERVICE DETAILS
-                      $("#quick-service-view-details").attr(
-                          "href",
-                          `/service/${data.slug}/`
-                      );
-
-                  },
-
-                  error: function (xhr) {
-                      console.log("Service Quick View Error:", xhr.responseText);
-                  }
-
-              });
-
-          });
+// SERVICE IMAGE THUMBNAIL CLICK
+$(document).on('click', '#quick-service-thumbnails .thumb-filter', function () {
+    $("#quick-service-thumbnails .thumb-filter").removeClass('active');
+    $(this).addClass('active');
+    $("#quick-service-image").attr("src", $(this).data('image'));
+});
 // SERVICE COMPARISON
 
 console.log("Service Comparison JS Loaded");

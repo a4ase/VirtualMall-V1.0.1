@@ -249,12 +249,12 @@ def attach_latest_offers(items, item_type, today, today_name, discounts=None, ba
 def index(request):
     return render(request, 'index.html')
 
-def register(request):
 
+def register(request):
     next_url = request.POST.get('next') or request.GET.get('next')
+    errors = {}
 
     if request.method == 'POST':
-
         first_name = request.POST.get('first_name', '').strip()
         last_name = request.POST.get('last_name', '').strip()
         email = request.POST.get('email', '').strip().lower()
@@ -262,117 +262,64 @@ def register(request):
         password = request.POST.get('password', '')
         confirm_password = request.POST.get('confirm_password', '')
 
-        errors = []
-
-        # 1. REQUIRED FIELD VALIDATION
-        if not all([
-            first_name,
-            last_name,
-            email,
-            phone,
-            password,
-            confirm_password
-        ]):
-            errors.append('Please fill all required fields.')
-
-        # 2. NAME VALIDATION
         full_name = f"{first_name} {last_name}".strip()
 
-        if len(full_name) > 200:
-            errors.append('Full name must not exceed 200 characters.')
+        # REQUIRED FIELD VALIDATION
+        if not first_name:
+            errors['first_name'] = 'Please enter your first name.'
 
-        # 3. EMAIL FORMAT VALIDATION
-        if email:
+        if not last_name:
+            errors['last_name'] = 'Please enter your last name.'
+
+        if not email:
+            errors['email'] = 'Please enter your email address.'
+        else:
             try:
                 validate_email(email)
             except ValidationError:
-                errors.append('Please enter a valid email address.')
+                errors['email'] = 'Please enter a valid email address.'
 
-        # 4. DUPLICATE EMAIL VALIDATION
-        if email and Customer_db.objects.filter(
-            email__iexact=email
-        ).exists():
+            if Customer_db.objects.filter(email__iexact=email).exists():
+                errors['email'] = 'Email already registered.'
 
-            errors.append('Email already registered.')
+        if not phone:
+            errors['phone'] = 'Please enter your phone number.'
+        elif not re.fullmatch(r'\+?[0-9]{10,15}', phone):
+            errors['phone'] = 'Please enter a valid phone number.'
+        elif Customer_db.objects.filter(phone=phone).exists():
+            errors['phone'] = 'Phone number already registered.'
 
-        # 5. PHONE FORMAT VALIDATION
-        if phone:
+        if not password:
+            errors['password'] = 'Please enter a password.'
+        elif len(password) < 8:
+            errors['password'] = 'Password must contain at least 8 characters.'
+        elif not re.search(r'[A-Z]', password):
+            errors['password'] = 'Include at least one uppercase letter.'
+        elif not re.search(r'[a-z]', password):
+            errors['password'] = 'Include at least one lowercase letter.'
+        elif not re.search(r'[0-9]', password):
+            errors['password'] = 'Include at least one number.'
+        elif not re.search(r'[^A-Za-z0-9\s]', password):
+            errors['password'] = 'Include at least one special character.'
 
-            if (
-                not re.fullmatch(r'\+?[0-9]{10,15}', phone)
-                or len(phone) > 15
-            ):
-                errors.append(
-                    'Please enter a valid phone number.'
-                )
+        if not confirm_password:
+            errors['confirm_password'] = 'Please confirm your password.'
+        elif password != confirm_password:
+            errors['confirm_password'] = 'Passwords do not match.'
 
-        # 6. DUPLICATE PHONE VALIDATION
-        if phone and Customer_db.objects.filter(
-            phone=phone
-        ).exists():
+        if len(full_name) > 200:
+            errors['last_name'] = 'Full name must not exceed 200 characters.'
 
-            errors.append('Phone number already registered.')
-
-        # 7. PASSWORD MATCH VALIDATION
-        if password != confirm_password:
-            errors.append('Passwords do not match.')
-
-        # 8. PASSWORD LENGTH VALIDATION
-        if password and len(password) < 8:
-            errors.append(
-                'Password must contain at least 8 characters.'
-            )
-
-        # 9. UPPERCASE VALIDATION
-        if password and not re.search(r'[A-Z]', password):
-            errors.append(
-                'Password must contain at least one uppercase letter.'
-            )
-
-        # 10. LOWERCASE VALIDATION
-        if password and not re.search(r'[a-z]', password):
-            errors.append(
-                'Password must contain at least one lowercase letter.'
-            )
-
-        # 11. NUMBER VALIDATION
-        if password and not re.search(r'[0-9]', password):
-            errors.append(
-                'Password must contain at least one number.'
-            )
-
-        # 12. SPECIAL CHARACTER VALIDATION
-        if password and not re.search(r'[^A-Za-z0-9\s]', password):
-            errors.append(
-                'Password must contain at least one special character.'
-            )
-
-        # DISPLAY ERRORS
-        if errors:
-
-            for error in errors:
-                messages.error(request, error)
-
-        else:
-
-            # 13. AUTO GENERATE USERNAME
+        if not errors:
             base_username = re.sub(
-                r'[^a-zA-Z0-9]',
-                '',
-                email.split('@')[0]
+                r'[^a-zA-Z0-9]', '', email.split('@')[0]
             ).lower()[:80] or 'customer'
 
             username = base_username
 
-            while Customer_db.objects.filter(
-                username=username
-            ).exists():
+            while Customer_db.objects.filter(username=username).exists():
+                username = f"{base_username}_{secrets.token_hex(3)}"
 
-                username = (
-                    f"{base_username}_{secrets.token_hex(3)}"
-                )
-
-            # 14. CREATE CUSTOMER
             customer = Customer_db.objects.create(
                 full_name=full_name,
                 email=email,
@@ -381,15 +328,10 @@ def register(request):
                 password=make_password(password)
             )
 
-            # CREATE CUSTOMER SESSION
             set_customer_session(request, customer)
 
-            messages.success(
-                request,
-                'Registration successful! Welcome.'
-            )
+            messages.success(request, 'Registration successful! Welcome.')
 
-            # 16. RETURN TO PREVIOUS PAGE
             if next_url and url_has_allowed_host_and_scheme(
                 next_url,
                 allowed_hosts={request.get_host()},
@@ -400,84 +342,55 @@ def register(request):
             return redirect('index')
 
     return render(request, 'register.html', {
-        'next_url': next_url
+        'next_url': next_url,
+        'errors': errors
     })
 
 def login(request):
-
     next_url = request.POST.get('next') or request.GET.get('next')
+    errors = {}
 
     if request.method == 'POST':
-
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
 
-        is_ajax = (
-            request.headers.get('x-requested-with') == 'XMLHttpRequest'
-        )
+        is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
 
-        if not email or not password:
+        if not email:
+            errors['email'] = 'Please enter your email.'
 
+        if not password:
+            errors['password'] = 'Please enter your password.'
+
+        if errors:
             error_message = 'Please enter email and password.'
-
             if is_ajax:
-                return JsonResponse({
-                    'success': False,
-                    'message': error_message
-                }, status=400)
-
-            messages.error(request, error_message)
-
+                return JsonResponse({'success': False, 'message': error_message}, status=400)
         else:
-
-            customer = Customer_db.objects.filter(
-                email__iexact=email,
-                is_active=True
-            ).first()
+            customer = Customer_db.objects.filter(email__iexact=email, is_active=True).first()
 
             if customer and check_password(password, customer.password):
-
                 set_customer_session(request, customer)
 
                 if is_ajax:
-                    return JsonResponse({
-                        'success': True,
-                        'message': f'Welcome back, {customer.full_name}!'
-                    })
+                    return JsonResponse({'success': True, 'message': f'Welcome back, {customer.full_name}!'})
 
-                messages.success(
-                    request,
-                    f'Welcome back, {customer.full_name}!'
-                )
+                messages.success(request, f'Welcome back, {customer.full_name}!')
 
-                if next_url and url_has_allowed_host_and_scheme(
-                    next_url,
-                    allowed_hosts={request.get_host()},
-                    require_https=request.is_secure()
-                ):
+                if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                     return redirect(next_url)
 
                 return redirect('index')
 
             else:
-
                 error_message = 'Invalid email or password.'
 
                 if is_ajax:
-                    return JsonResponse({
-                        'success': False,
-                        'message': error_message
-                    }, status=401)
+                    return JsonResponse({'success': False, 'message': error_message}, status=401)
 
-                messages.error(request, error_message)
+                errors['login'] = error_message
 
-    context = {
-        'next_url': next_url
-    }
-
-    return render(request, 'login.html', context)
-
-
+    return render(request, 'login.html', {'next_url': next_url, 'errors': errors})
 @require_POST
 def customer_logout(request):
 
@@ -494,11 +407,6 @@ def customer_logout(request):
 
     # CLEAR ACTIVE CART ONLY
     request.session.pop('cart', None)
-
-    # CLEAR CUSTOMER WISHLIST
-    request.session.pop('wishlist_products', None)
-    request.session.pop('wishlist_services', None)
-    request.session.pop('wishlist_customer_id', None)
 
     request.session.cycle_key()
 
@@ -1931,37 +1839,20 @@ def get_customer_saved_addresses(request):
 
 @customer_login_required
 def wishlist(request):
+    customer_id = request.session.get('customer_id')
+    product_ids = request.session.get(f'wishlist_products_{customer_id}', [])
+    service_ids = request.session.get(f'wishlist_services_{customer_id}', [])
 
-    product_ids = request.session.get('wishlist_products', [])
-    service_ids = request.session.get('wishlist_services', [])
+    products = list(Product.objects.filter(id__in=product_ids))
+    products.sort(key=lambda x: product_ids.index(x.id))
 
-    wishlist_products = list(
-        Product.objects.filter(id__in=product_ids)
-    )
+    services = list(Service_db.objects.filter(id__in=service_ids).select_related('service_category', 'vendor'))
+    services.sort(key=lambda x: service_ids.index(x.id))
 
-    wishlist_products.sort(
-        key=lambda item: product_ids.index(item.id)
-    )
-
-    wishlist_services = list(
-        Service_db.objects.filter(
-            id__in=service_ids
-        ).select_related(
-            'service_category',
-            'vendor'
-        )
-    )
-
-    wishlist_services.sort(
-        key=lambda item: service_ids.index(item.id)
-    )
-
-    context = {
-        'wishlist_products': wishlist_products,
-        'wishlist_services': wishlist_services,
-    }
-
-    return render(request, 'wishlist.html', context)
+    return render(request, 'wishlist.html', {
+        'wishlist_products': products,
+        'wishlist_services': services
+    })
 @require_POST
 def toggle_wishlist(request):
 
@@ -2020,37 +1911,11 @@ def toggle_wishlist(request):
 
     # SELECT SESSION KEY
     if item_type == 'product':
-
-        if not Product.objects.filter(
-            pk=item_id,
-            status__in=['active', 'out_of_stock']
-        ).exists():
-            return JsonResponse({
-                'success': False,
-                'message': 'Product not found.'
-            }, status=404)
-
-        session_key = 'wishlist_products'
-
+        session_key = f'wishlist_products_{customer_id}'
     elif item_type == 'service':
-
-        if not Service_db.objects.filter(
-            pk=item_id,
-            status='active'
-        ).exists():
-            return JsonResponse({
-                'success': False,
-                'message': 'Service not found.'
-            }, status=404)
-
-        session_key = 'wishlist_services'
-
+        session_key = f'wishlist_services_{customer_id}'
     else:
-        return JsonResponse({
-            'success': False,
-            'message': 'Invalid item type.'
-        }, status=400)
-
+        return JsonResponse({'success': False, 'message': 'Invalid item type.'}, status=400)
     # GET EXISTING WISHLIST
     wishlist_items = request.session.get(session_key, [])
 
@@ -2070,9 +1935,8 @@ def toggle_wishlist(request):
     # UPDATE SESSION
     request.session[session_key] = wishlist_items
     request.session.modified = True
-    product_ids = request.session.get('wishlist_products', [])
-    service_ids = request.session.get('wishlist_services', [])
-
+    product_ids = request.session.get(f'wishlist_products_{customer_id}', [])
+    service_ids = request.session.get(f'wishlist_services_{customer_id}', [])
     wishlist_count = len(set(product_ids)) + len(set(service_ids))
     return JsonResponse({
         'success': True,
@@ -2402,6 +2266,7 @@ def shop(request, filters=None):
     selected_price = next((p[6:] for p in parts if p.startswith('price-')), '')
     selected_discount = 'discounted' if 'discounted' in parts else ''
     product_categories = Category_db.objects.filter(is_active=True, image__isnull=False).exclude(image='').exclude(name__iexact='All Products').distinct().order_by('?')[:10]
+    selected_subcategory = next((p[12:] for p in parts if p.startswith('subcategory-')), '')
     brands = Product.objects.filter(status='active', product_type='physical', stock__gt=0).exclude(brand='').values_list('brand', flat=True).distinct().order_by('brand')
     show_compare_modal = request.session.pop('show_compare_modal', False)
     compare_ids = request.session.get('compare_products', [])
@@ -2411,139 +2276,39 @@ def shop(request, filters=None):
         'product_categories': product_categories,
         'selected_category': selected_category,
         'brands': brands,
+        'selected_subcategory': selected_subcategory,
         'selected_brand': selected_brand,
         'selected_price': selected_price,
         'selected_discount': selected_discount,
         'compare_products': compare_products,
         'show_compare_modal': show_compare_modal,
+        
     })
 
 
-def product_quick_view(request, product_id):
-
-    product = get_object_or_404(
-        Product.objects.select_related(
-            'category',
-            'subcategory'
-        ),
-        product_id=product_id,
-        status='active'
-    )
-
-    data = {
-        'product_id': product.product_id,
-        'name': product.name,
-        'category': product.category.name if product.category else 'Uncategorized',
-        'subcategory': product.subcategory.name if product.subcategory else '',
-        'cover_image': product.cover_image.url if product.cover_image else '',
-        'price': str(product.price),
-        'compare_price': str(product.compare_price) if product.compare_price else '',
-        'stock': product.stock,
-        'short_description': product.short_description or '',
-        'description': product.description or '',
-        'min_order_quantity': product.min_order_quantity,
-        'sku': product.sku or 'N/A',
-        'tags': str(product.tags) if product.tags else 'N/A',
-    }
-
-    return JsonResponse(data)
-
-def global_search(request):
-    search_query = request.GET.get('q', '').strip()
-    today = timezone.localdate()
-    today_name = today.strftime('%A')
-
-    products = Product.objects.none()
-    services = Service_db.objects.none()
-    categories = Category_db.objects.none()
-
-    if search_query:
-        # COMMON OFFERS - FETCH ONCE
-        valid_discounts = list(
-            Discount.objects.filter(
-                is_active=True,
-                valid_from__lte=today,
-                valid_till__gte=today
-            ).prefetch_related('products', 'services')
-        )
-        valid_banners = list(
-            Banner_db.objects.filter(
-                status='approved',
-                 
-                start_date__lte=today,
-                end_date__gte=today
-            ).prefetch_related('products', 'services')
-        )
-
-        products = Product.objects.filter(
-            status='active',
-            product_type='physical',
-            stock__gt=0
-        ).filter(
-            Q(name__icontains=search_query) |
-            Q(brand__icontains=search_query) |
-            Q(category__name__icontains=search_query) |
-            Q(subcategory__name__icontains=search_query)
-        ).select_related(
-            'category', 'subcategory', 'vendor', 'unit'
-        ).distinct()
-
-        services = Service_db.objects.filter(
-            status='active',
-            name__icontains=search_query
-        ).select_related('service_category', 'vendor')
-
-        categories = Category_db.objects.filter(
-            is_active=True,
-            name__icontains=search_query
-        )
-
-        products = attach_latest_offers(
-            products, 'product', today, today_name,
-            valid_discounts, valid_banners
-        )
-        services = attach_latest_offers(
-            services, 'service', today, today_name,
-            valid_discounts, valid_banners
-        )
-
+def global_search(request, query):
     return render(request, 'search_results.html', {
-        'search_query': search_query,
-        'products': products,
-        'services': services,
-        'categories': categories,
+        'search_query': query
     })
-
 def categories_page(request):
+    return render(request, 'categories.html')
 
-    # PRODUCT MAIN CATEGORIES
-    product_main_categories = Category_db.objects.filter(
-        is_active=True
-    ).order_by('name')
+def services_page(request, filters=None):
+    parts = [unquote(p) for p in filters.split('/') if p] if filters else []
+    category_slug = parts[0] if parts and not parts[0].startswith(('price-', 'type-')) else None
 
-    # SERVICE CATEGORIES
-    service_categories = ServiceCategory_db.objects.filter(
-        is_active=True
-    ).order_by('order', 'name')
-
-    context = {
-        'product_main_categories': product_main_categories,
-        'service_categories': service_categories,
-    }
-    return render(request, 'categories.html', context)
-
-def services_page(request, category_slug=None):
     compare_ids = request.session.get('compare_services', [])
     compare_order = {sid: i for i, sid in enumerate(compare_ids)}
     compare_services = list(Service_db.objects.filter(id__in=compare_ids, status='active').select_related('service_category', 'vendor').prefetch_related('images', 'packages__points'))
     compare_services.sort(key=lambda service: compare_order[service.id])
 
     return render(request, 'services.html', {
-        'service_categories': ServiceCategory_db.objects.filter(is_active=True).order_by('order', 'name'),
+        'selected_category': get_object_or_404(ServiceCategory_db, slug=category_slug, is_active=True) if category_slug else None,
+        'selected_price': next((p[6:] for p in parts if p.startswith('price-')), ''),
+        'selected_type': next((p[5:] for p in parts if p.startswith('type-')), ''),
         'compare_services': compare_services,
         'show_service_compare_modal': request.session.pop('show_service_compare_modal', False),
     })
-
 def product_detail(request, slug):
     today = timezone.localdate()
     today_name = today.strftime('%A')
@@ -2572,6 +2337,9 @@ def product_detail(request, slug):
     # APPLY SELECTED OFFER
     selected_offers = request.session.get('selected_product_offers', {})
     selected = selected_offers.pop(str(product.id), None)
+
+    if request.GET.get('offer_id') and request.GET.get('offer_source'):
+        selected = {'id': request.GET['offer_id'], 'source': request.GET['offer_source']}
 
     if selected:
         source, offer_id = selected.get('source'), selected.get('id')

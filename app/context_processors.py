@@ -2,58 +2,16 @@ from .models import *
 from django.db.models import Sum, Count, Prefetch, Q
 from django.utils import timezone
 
-def header_categories(request):
-
-    # TOP 4 PRODUCT CATEGORIES
-    product_categories = Category_db.objects.filter(
-        is_active=True
-    ).annotate(
-        total_orders=Sum(
-            'products__order_items__quantity'
-        )
-    ).filter(
-        total_orders__gt=0
-    ).order_by(
-        '-total_orders',
-        'name'
-    ).prefetch_related(
-        Prefetch(
-            'subcategories',
-            queryset=SubCategory_db.objects.filter(
-                is_active=True
-            ).order_by('name')
-        )
-    )[:4]
-
-
-    # TOP 2 SERVICE CATEGORIES
-    service_categories = ServiceCategory_db.objects.filter(
-        is_active=True
-    ).annotate(
-        total_bookings=Count(
-            'services__bookings'
-        )
-    ).filter(
-        total_bookings__gt=0
-    ).order_by(
-        '-total_bookings',
-        'name'
-    )[:2]
-
-
-    return {
-        'header_categories': product_categories,
-        'header_service_categories': service_categories,
-    }
 
 def wishlist_count(request):
-    product_ids = request.session.get('wishlist_products', [])
-    service_ids = request.session.get('wishlist_services', [])
+    customer_id = request.session.get('customer_id')
+    if not customer_id:
+        return {'wishlist_count': 0}
 
-    return {
-        'wishlist_count': len(set(product_ids)) + len(set(service_ids))
-    }
+    product_ids = request.session.get(f'wishlist_products_{customer_id}', [])
+    service_ids = request.session.get(f'wishlist_services_{customer_id}', [])
 
+    return {'wishlist_count': len(set(product_ids)) + len(set(service_ids))}
 
 def cart_count(request):
 

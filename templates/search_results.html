@@ -1,7 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}Search Results for "{{ request.GET.q }}" | Bizla Mall{% endblock %}
-{% block content %}
+{% block title %}Search Results for "{{ search_query }}" | Bizla Mall{% endblock %}{% block content %}
 
     <!-- rts navigation bar area start -->
     <div class="rts-navigation-area-breadcrumb">
@@ -25,381 +24,374 @@
     </div>
 <!-- SHOP AREA START -->
 
-    <div class="container mb-5">
+<div class="container mb-5">
+    <div id="search-results">
+        <div class="text-center py-5">
+            <p>Loading search results...</p>
+        </div>
+    </div>
+</div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+    const container = document.getElementById('search-results');
+    if (!container) return;
 
-        <!-- PRODUCTS SECTION START -->
-        {% if products %}
+    const query = "{{ search_query|escapejs }}";
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[c]));
 
-        <div class="row mt--30">
+    const productURL = "{% url 'product_detail' 'SEARCH_SLUG' %}";
+    const serviceURL = "{% url 'service_detail' 'SEARCH_SLUG' %}";
+    const productFallback = "{% static 'landing/images/grocery/01.jpg' %}";
+    const serviceFallback = "{% static 'landing/images/03.jpg' %}";
 
-            <div class="col-lg-12">
+    try {
+        const response = await fetch(`/api/global-search/?q=${encodeURIComponent(query)}`);
+        if (!response.ok) throw new Error('Search API failed');
 
-                <div class="section-title-area">
-                    <h3 class="title">Products</h3>
-                    <p>Products matching "{{ search_query }}"</p>
-                </div>
+        const data = await response.json();
+        const products = data.products || [];
+        const services = data.services || [];
+const discounts = data.discounts || [];
+const banners = data.banners || [];
+const collections = data.collections || [];
+        let html = '';
 
-                <div class="tab-content" id="myTabContent">
-
-                    <div class="product-area-wrapper-shopgrid-list mt--20 tab-pane fade show active"
-                        id="home-tab-pane"
-                        role="tabpanel"
-                        aria-labelledby="home-tab"
-                        tabindex="0">
-
+        if (products.length) {
+            html += `
+            <div class="row mt--30">
+                <div class="col-lg-12">
+                    <div class="section-title-area">
+                        <h3 class="title">Products</h3>
+                        <p>Products matching "${escapeHTML(query)}"</p>
+                    </div>
+                    <div class="product-area-wrapper-shopgrid-list mt--20">
                         <div class="row g-4">
+            `;
 
-                            {% for product in products %}
+            products.forEach(p => {
+                const detailURL = productURL.replace('SEARCH_SLUG', encodeURIComponent(p.slug));
+                const image = p.cover_image || productFallback;
+                const hasOffer = !!p.offer_id;
 
-<div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
-    <div class="single-shopping-card-one">
-        <div class="image-and-action-area-wrapper">
-            <a href="{% url 'product_detail' product.slug %}" class="thumbnail-preview">
-                {% if product.offer_id %}
-                <div class="badge">
-                    <span>{{ product.offer_badge }} <br> Off</span>
-                    <i class="fa-solid fa-bookmark"></i>
-                </div>
-                {% endif %}
+                html += `
+                <div class="col-xl-3 col-lg-4 col-md-6 col-sm-12">
+                    <div class="single-shopping-card-one">
+                        <div class="image-and-action-area-wrapper">
+                            <a href="${detailURL}" class="thumbnail-preview">
+                                ${hasOffer ? `
+                                <div class="badge">
+                                    <span>${escapeHTML(p.offer_badge)} <br> Off</span>
+                                    <i class="fa-solid fa-bookmark"></i>
+                                </div>` : ''}
+                                <img src="${escapeHTML(image)}" alt="${escapeHTML(p.name)}" loading="lazy" decoding="async">
+                            </a>
 
-                {% if product.cover_image %}
-                <img src="{{ product.cover_image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
-                {% else %}
-                <img src="{% static 'landing/images/grocery/01.jpg' %}" alt="{{ product.name }}" loading="lazy" decoding="async">
-                {% endif %}
-            </a>
-
-            <div class="action-share-option">
-                <span class="single-action openuptip wishlist-btn"
-                    data-item-type="product" data-item-id="{{ product.id }}"
-                    data-flow="up" title="Add To Wishlist">
-                    <i class="fa-light fa-heart"></i>
-                </span>
-                <div class="single-action openuptip" data-flow="up" title="Compare"
-                    data-bs-toggle="modal" data-bs-target="#exampleModal">
-                    <i class="fa-solid fa-arrows-retweet"></i>
-                </div>
-                <div class="single-action openuptip cta-quickview product-details-popup-btn"
-                    data-product-id="{{ product.id }}" data-flow="up" title="Quick View">
-                    <i class="fa-regular fa-eye"></i>
-                </div>
-            </div>
-        </div>
-
-        <div class="body-content">
-            <a href="{% url 'product_detail' product.slug %}">
-                <h4 class="title">{{ product.name }}</h4>
-            </a>
-
-            <span class="availability">
-                {% if product.unit %}{{ product.unit }}{% else %}{{ product.stock }} Available{% endif %}
-            </span>
-
-            <div class="price-area">
-                {% if product.offer_id %}
-                    <span class="previous">₹{{ product.price }}</span>
-                    <span class="current">₹{{ product.offer_final_price|floatformat:2 }}</span>
-                {% else %}
-                    <span class="current">₹{{ product.price }}</span>
-                    {% if product.compare_price and product.compare_price > product.price %}
-                    <div class="previous">₹{{ product.compare_price }}</div>
-                    {% endif %}
-                {% endif %}
-            </div>
-
-<div class="cart-counter-action">
-                                            <div class="quantity-edit">
-
-    <input type="text"
-           class="input product-quantity"
-           value="1"
-           data-stock="{{ product.stock }}"
-           readonly>
-
-    <div class="button-wrapper-action">
-
-        <button type="button" class="button product-minus">
-            <i class="fa-regular fa-chevron-down"></i>
-        </button>
-
-        <button type="button" class="button product-plus">
-            <i class="fa-regular fa-chevron-up"></i>
-        </button>
-
-    </div>
-
-</div>
-
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}"
-   data-offer-source="{{ product.offer_source }}"
-   data-offer-id="{{ product.offer_id }}">
-
-    <div class="btn-text">Add</div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
-                                            </div>
-        </div>
-    </div>
-</div>
-
-                            {% endfor %}
-
+                            <div class="action-share-option">
+                                <span class="single-action openuptip wishlist-btn"
+                                    data-item-type="product" data-item-id="${p.id}"
+                                    data-flow="up" title="Add To Wishlist">
+                                    <i class="fa-light fa-heart"></i>
+                                </span>
+                                <div class="single-action openuptip" data-flow="up" title="Compare"
+                                    data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                    <i class="fa-solid fa-arrows-retweet"></i>
+                                </div>
+                                <div class="single-action openuptip cta-quickview product-details-popup-btn"
+                                    data-product-id="${p.id}" data-flow="up" title="Quick View">
+                                    <i class="fa-regular fa-eye"></i>
+                                </div>
+                            </div>
                         </div>
 
-                    </div>
+                        <div class="body-content">
+                            <a href="${detailURL}">
+                                <h4 class="title">${escapeHTML(p.name)}</h4>
+                            </a>
 
-                </div>
+                            <span class="availability">
+                                ${escapeHTML(p.unit_display || `${p.stock} Available`)}
+                            </span>
 
-            </div>
+                            <div class="price-area">
+                                ${hasOffer ? `
+                                    <span class="previous">₹${escapeHTML(p.price)}</span>
+                                    <span class="current">₹${escapeHTML(p.offer_final_price)}</span>
+                                ` : `
+                                    <span class="current">₹${escapeHTML(p.price)}</span>
+                                    ${p.compare_price && Number(p.compare_price) > Number(p.price)
+                                        ? `<div class="previous">₹${escapeHTML(p.compare_price)}</div>` : ''}
+                                `}
+                            </div>
 
-        </div>
-
-        {% endif %}
-        <!-- PRODUCTS SECTION END -->
-        <!-- SERVICES SECTION START -->
-        {% if services %}
-
-        <div class="row mt--30">
-
-            <div class="col-lg-12">
-
-                <div class="section-title-area">
-                    <h3 class="title">Services</h3>
-                    <p>Services matching "{{ search_query }}"</p>
-                </div>
-
-                <!-- SERVICES DISPLAY START -->
-                <div class="tab-content" id="myTabContent">
-
-                    <div class="product-area-wrapper-shopgrid-list mt--20 tab-pane fade show active">
-
-                        <div class="row g-4">
-
-                            {% for service in services %}
-
-                            <div class="col-lg-3 col-md-6 col-sm-12 col-12">
-
-                                <div class="single-shopping-card-one d-flex flex-column h-100">
-
-                                    <!-- IMAGE AND ACTION AREA -->
-                                    <div class="image-and-action-area-wrapper">
-
-                                        <a href="{% url 'service_detail' service.slug %}"
-                                        class="thumbnail-preview">
-
-                                            {% if service.offer_id %}
-<div class="badge">
-    <span>{{ service.offer_badge }} <br> Off</span>
-    <i class="fa-solid fa-bookmark"></i>
-</div>
-{% endif %}
-
-                                            {% if service.cover_image %}
-                                                <img src="{{ service.cover_image.url }}"
-                                                    alt="{{ service.name }}"
-                                                    loading="lazy"
-                                                    decoding="async">
-                                            {% else %}
-                                                <img src="{% static 'landing/images/03.jpg' %}"
-                                                    alt="{{ service.name }}"
-                                                    loading="lazy"
-                                                    decoding="async">
-                                            {% endif %}
-
-                                        </a>
-
-                                        <div class="action-share-option">
-
-                                            <div class="single-action openuptip message-show-action"
-                                                data-flow="up"
-                                                title="Add To Wishlist">
-                                                <i class="fa-light fa-heart"></i>
-                                            </div>
-
-                                            <div class="single-action openuptip"
-                                                data-flow="up"
-                                                title="Compare"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#exampleModal">
-                                                <i class="fa-solid fa-arrows-retweet"></i>
-                                            </div>
-
-                                            <div class="single-action openuptip product-details-popup-btn"
-                                                data-service-id="{{ service.id }}"
-                                                data-flow="up"
-                                                title="Quick View">
-                                                <i class="fa-regular fa-eye"></i>
-                                            </div>
-
-                                        </div>
-
+                            <div class="cart-counter-action">
+                                <div class="quantity-edit">
+                                    <input type="text" class="input product-quantity"
+                                        value="1" data-stock="${p.stock}" readonly>
+                                    <div class="button-wrapper-action">
+                                        <button type="button" class="button product-minus">
+                                            <i class="fa-regular fa-chevron-down"></i>
+                                        </button>
+                                        <button type="button" class="button product-plus">
+                                            <i class="fa-regular fa-chevron-up"></i>
+                                        </button>
                                     </div>
-
-                                    <!-- SERVICE BODY CONTENT -->
-                                    <div class="body-content d-flex flex-column flex-grow-1">
-
-                                        <!-- SERVICE NAME -->
-                                        <a href="{% url 'service_detail' service.slug %}">
-                                            <h4 class="title text-truncate mb-2">
-                                                {{ service.name }}
-                                            </h4>
-                                        </a>
-
-                                        <!-- CATEGORY -->
-                                        {% if service.service_category %}
-                                        <span class="availability mb-2">
-                                            {{ service.service_category.name }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- DESCRIPTION -->
-                                        {% if service.description %}
-                                        <p class="mb-2">
-                                            {{ service.description|truncatechars:65 }}
-                                        </p>
-                                        {% endif %}
-
-                                        <!-- DURATION -->
-                                        {% if service.duration %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-regular fa-clock"></i>
-                                            {{ service.duration }} {{ service.duration_unit }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- HOME SERVICE -->
-                                        {% if service.is_home_service %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-solid fa-house"></i>
-                                            Home Service Available
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- LOCATION TYPE -->
-                                        {% if service.location_type %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-solid fa-location-dot"></i>
-                                            {{ service.get_location_type_display }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- SERVICE MODE -->
-                                        {% if service.service_mode %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-solid fa-laptop"></i>
-                                            {{ service.get_service_mode_display }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- SERVICE LOCATION -->
-                                        {% if service.service_location %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-solid fa-map-marker-alt"></i>
-                                            {{ service.service_location }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- AVAILABILITY -->
-                                        {% if service.availability_type %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-regular fa-calendar"></i>
-                                            {{ service.get_availability_type_display }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- AVAILABLE DAYS -->
-                                        {% if service.available_days %}
-                                        <span class="availability mb-2">
-                                            <i class="fa-regular fa-calendar-days"></i>
-                                            {{ service.available_days|join:", " }}
-                                        </span>
-                                        {% endif %}
-
-                                        <!-- PRICE + BOOK NOW -->
-                                        <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
-
-<div class="price-area mb-0">
-    {% if service.offer_id %}
-        <span class="previous">₹{{ service.price }}</span>
-        <span class="current">₹{{ service.offer_final_price|floatformat:2 }}</span>
-    {% else %}
-        <span class="current">₹{{ service.price }}</span>
-        {% if service.compare_price and service.compare_price > service.price %}
-        <div class="previous">₹{{ service.compare_price }}</div>
-        {% endif %}
-    {% endif %}
-</div>
-
-                                            <div class="cart-counter-action">
-
-                                                <a href="{% url 'service_detail' service.slug %}"
-                                                class="rts-btn btn-primary radious-sm with-icon">
-
-                                                    <div class="btn-text">Book Now</div>
-
-                                                    <div class="arrow-icon">
-                                                        <i class="fa-regular fa-calendar-check"></i>
-                                                    </div>
-
-                                                </a>
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
                                 </div>
 
+                                <a href="javascript:void(0);"
+                                    class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+                                    data-product-id="${p.id}"
+                                    data-offer-source="${escapeHTML(p.offer_source)}"
+                                    data-offer-id="${escapeHTML(p.offer_id)}">
+                                    <div class="btn-text">Add</div>
+                                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
+                                    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
+                                </a>
                             </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
 
-                            {% empty %}
+            html += `</div></div></div></div>`;
+        }
 
-                            <div class="col-12 text-center">
-                                <p>No services available!</p>
+        if (services.length) {
+            html += `
+            <div class="row mt--30">
+                <div class="col-lg-12">
+                    <div class="section-title-area">
+                        <h3 class="title">Services</h3>
+                        <p>Services matching "${escapeHTML(query)}"</p>
+                    </div>
+                    <div class="product-area-wrapper-shopgrid-list mt--20">
+                        <div class="row g-4">
+            `;
+
+            services.forEach(s => {
+                const detailURL = serviceURL.replace('SEARCH_SLUG', encodeURIComponent(s.slug));
+                const image = s.cover_image || serviceFallback;
+                const hasOffer = !!s.offer_id;
+
+                html += `
+                <div class="col-lg-3 col-md-6 col-sm-12 col-12">
+                    <div class="single-shopping-card-one d-flex flex-column h-100">
+                        <div class="image-and-action-area-wrapper">
+                            <a href="${detailURL}" class="thumbnail-preview">
+                                ${hasOffer ? `
+                                <div class="badge">
+                                    <span>${escapeHTML(s.offer_badge)} <br> Off</span>
+                                    <i class="fa-solid fa-bookmark"></i>
+                                </div>` : ''}
+                                <img src="${escapeHTML(image)}" alt="${escapeHTML(s.name)}"
+                                    loading="lazy" decoding="async">
+                            </a>
+
+                            <div class="action-share-option">
+                                <div class="single-action openuptip message-show-action"
+                                    data-flow="up" title="Add To Wishlist">
+                                    <i class="fa-light fa-heart"></i>
+                                </div>
+                                <div class="single-action openuptip" data-flow="up"
+                                    title="Compare" data-bs-toggle="modal"
+                                    data-bs-target="#exampleModal">
+                                    <i class="fa-solid fa-arrows-retweet"></i>
+                                </div>
+                                <div class="single-action openuptip product-details-popup-btn"
+                                    data-service-id="${s.id}" data-flow="up" title="Quick View">
+                                    <i class="fa-regular fa-eye"></i>
+                                </div>
                             </div>
-
-                            {% endfor %}
-
                         </div>
 
+                        <div class="body-content d-flex flex-column flex-grow-1">
+                            <a href="${detailURL}">
+                                <h4 class="title text-truncate mb-2">${escapeHTML(s.name)}</h4>
+                            </a>
+${s.service_category_name ? `
+    <span class="availability mb-2">${escapeHTML(s.service_category_name)}</span>
+` : ''}
+
+                            ${s.description ? `
+                                <p class="mb-2">${escapeHTML(s.description.substring(0, 65))}</p>
+                            ` : ''}
+
+                            ${s.duration ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-regular fa-clock"></i>
+                                    ${s.duration} ${escapeHTML(s.duration_unit)}
+                                </span>
+                            ` : ''}
+
+                            ${s.is_home_service ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-solid fa-house"></i> Home Service Available
+                                </span>
+                            ` : ''}
+
+                            ${s.location_type ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    ${escapeHTML(s.location_type_display)}
+                                </span>
+                            ` : ''}
+
+                            ${s.service_mode ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-solid fa-laptop"></i>
+                                    ${escapeHTML(s.service_mode_display)}
+                                </span>
+                            ` : ''}
+
+                            ${s.service_location ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-solid fa-map-marker-alt"></i>
+                                    ${escapeHTML(s.service_location)}
+                                </span>
+                            ` : ''}
+
+                            ${s.availability_type ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-regular fa-calendar"></i>
+                                    ${escapeHTML(s.availability_type_display)}
+                                </span>
+                            ` : ''}
+
+                            ${s.available_days?.length ? `
+                                <span class="availability mb-2">
+                                    <i class="fa-regular fa-calendar-days"></i>
+                                    ${escapeHTML(s.available_days.join(', '))}
+                                </span>
+                            ` : ''}
+
+                            <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                                <div class="price-area mb-0">
+                                    ${hasOffer ? `
+                                        <span class="previous">₹${escapeHTML(s.price)}</span>
+                                        <span class="current">₹${escapeHTML(s.offer_final_price)}</span>
+                                    ` : `
+                                        <span class="current">₹${escapeHTML(s.price)}</span>
+                                        ${s.compare_price && Number(s.compare_price) > Number(s.price)
+                                            ? `<div class="previous">₹${escapeHTML(s.compare_price)}</div>` : ''}
+                                    `}
+                                </div>
+
+                                <div class="cart-counter-action">
+                                    <a href="${detailURL}" class="rts-btn btn-primary radious-sm with-icon">
+                                        <div class="btn-text">Book Now</div>
+                                        <div class="arrow-icon">
+                                            <i class="fa-regular fa-calendar-check"></i>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
                     </div>
+                </div>`;
+            });
 
+            html += `</div></div></div></div>`;
+        }
+const allOffers = [
+    ...discounts.map(d => ({...d, type: 'discount'})),
+    ...banners.map(b => ({...b, type: 'banner'}))
+];
+
+if (allOffers.length) {
+    html += `
+    <div class="row mt--30">
+        <div class="col-12">
+            <div class="section-title-area">
+                <h3 class="title">Discounts and Offers</h3>
+            </div>
+        </div>`;
+
+    allOffers.forEach(o => {
+        const isDiscount = o.type === 'discount';
+        const name = isDiscount ? o.name : o.title;
+        const image = o.image || productFallback;
+        const value = isDiscount ? o.value : o.offer_amount;
+        const offerType = isDiscount ? o.discount_type : o.offer_type;
+        const link = isDiscount ? `/discount/${o.id}/${o.item_type}/` : `/banner/${o.id}/`;
+        const details = isDiscount
+            ? `Valid: ${o.valid_from} - ${o.valid_till}`
+            : o.description;
+
+        html += `
+        <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">
+            <a href="${link}" class="text-decoration-none">
+                <div class="discount-detail-image w-100">
+                    <img src="${escapeHTML(image)}" alt="${escapeHTML(name)}" loading="lazy">
+                    <div class="discount-image-overlay">
+                        <span class="discount-overlay-value">
+                            ${offerType === 'percentage' ? `${escapeHTML(value)}% OFF` : `₹${escapeHTML(value)} OFF`}
+                        </span>
+                        <h2>${escapeHTML(name)}</h2>
+                        <p>${escapeHTML(details)}</p>
+                    </div>
                 </div>
-                <!-- SERVICES DISPLAY END -->
+            </a>
+        </div>`;
+    });
+
+    html += `</div>`;
+}
+// Collections
+if (collections.length) {
+    html += `
+    <div class="row mt--30">
+        <div class="col-12">
+            <div class="section-title-area">
+                <h3 class="title">Collections</h3>
+            </div>
+        </div>`;
+
+    collections.forEach(c => {
+        html += `
+        <div class="col-xl-4 col-lg-4 col-md-6 col-sm-12 mb-4">
+            <a href="/collection/${c.id}/" class="text-decoration-none">
+                <div class="discount-detail-image w-100">
+                    <img src="${escapeHTML(c.image || productFallback)}"
+                         alt="${escapeHTML(c.name)}" loading="lazy">
+                    <div class="discount-image-overlay">
+                        <h2>${escapeHTML(c.name)}</h2>
+                        <p>${escapeHTML(c.products_count)} Products</p>
+                        <p>Expiry: ${escapeHTML(c.expiry_date)}</p>
+                    </div>
+                </div>
+            </a>
+        </div>`;
+    });
+
+    html += `</div>`;
+}
+if (!products.length && !services.length && !allOffers.length && !collections.length) {
+    html = `
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="text-center py-5">
+                <h3>No Results Found</h3>
+                <p>Sorry, no results found for "${escapeHTML(query)}"</p>
             </div>
         </div>
+    </div>`;
+}
 
-        {% endif %}
-        <!-- SERVICES SECTION END -->
-        <!-- NO RESULTS -->
-        {% if not products and not services %}
+        container.innerHTML = html;
 
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="text-center py-5">
-                    <h3>No Results Found</h3>
-                    <p>
-                        Sorry, no products or services found for
-                        "{{ search_query }}"
-                    </p>
-                </div>
-            </div>
-        </div>
+        if (typeof updateSwiper === 'function') updateSwiper();
 
-        {% endif %}
-
-    </div>
-</div>
+    } catch (error) {
+        console.error('Global Search Error:', error);
+        container.innerHTML = `
+            <div class="text-center py-5">
+                <p>Unable to load search results. Please try again.</p>
+            </div>`;
+    }
+});
+</script>
 <!-- SHOP AREA END -->
 {% include 'service_quick_view_modal.html' %}
 {% endblock %}

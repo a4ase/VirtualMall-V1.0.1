@@ -31,13 +31,11 @@
         <div class="row">
             <div class="col-lg-12">
                 <div class="category-area-main-wrapper-one">
-
                     <div class="swiper mySwiper-category-1 swiper-data"
                         data-swiper='{"spaceBetween":12,"slidesPerView":10,"loop":true,"speed":1000,"breakpoints":{"0":{"slidesPerView":2,"spaceBetween":12},"320":{"slidesPerView":2},"480":{"slidesPerView":3},"640":{"slidesPerView":4},"840":{"slidesPerView":5},"1140":{"slidesPerView":10,"spaceBetween":12}}}'>
 
-                        <div class="swiper-wrapper">
+                        <div class="swiper-wrapper" id="service-category-slider">
 
-                            <!-- ALL SERVICES -->
                             <div class="swiper-slide">
                                 <a href="{% url 'services' %}" class="single-category-one">
                                     <img src="{% static 'landing/images/all_products.webp' %}" alt="All Services">
@@ -45,30 +43,19 @@
                                 </a>
                             </div>
 
-                            <!-- SERVICE CATEGORIES -->
-                            {% for category in service_categories %}
-                            <div class="swiper-slide">
-
-                                <a href="{% url 'services_by_category' category.slug %}"
-                                   class="single-category-one">
-
-                                    {% if category.icon %}
-                                        <img src="{{ category.icon.url }}"
-                                             alt="{{ category.name }}"
-                                             loading="lazy"
-                                             decoding="async">
-                                    {% endif %}
-
-                                    <p>{{ category.name }}</p>
-
-                                </a>
-
+                            {% for i in "12" %}
+                            <div class="swiper-slide category-shimmer">
+                                <div class="single-category-one placeholder-glow">
+                                    <span class="placeholder rounded-circle" style="width:100px;height:100px;display:block;"></span>
+                                    <p class="placeholder-glow mt-2">
+                                        <span class="placeholder col-8"></span>
+                                    </p>
+                                </div>
                             </div>
                             {% endfor %}
 
                         </div>
                     </div>
-
                 </div>
             </div>
         </div>
@@ -159,7 +146,7 @@
     </div>
 </div>
 <!-- SERVICES GRID SIDEBAR WRAPPER END -->
- <script>
+<script>
 
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -175,51 +162,53 @@ document.addEventListener('DOMContentLoaded', function () {
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
     }[char]));
 
-    const getData = data => data.results || data;
+    const getData = data => data.results || data.data || data;
 
     const detailUrl = slug => "{% url 'service_detail' 'SERVICE_SLUG' %}"
         .replace('SERVICE_SLUG', encodeURIComponent(slug));
 
     // LOAD SERVICE CATEGORIES
-async function loadServiceCategories() {
-    try {
-        const response = await fetch('/api/service-categories/', {
-            credentials: 'same-origin'
-        });
 
+async function loadServiceCategories() {
+    const slider = document.getElementById('service-category-slider');
+    if (!slider) return;
+
+    try {
+        const response = await fetch('/api/service-categories/');
         if (!response.ok) throw new Error('Categories loading failed');
 
         const categories = getData(await response.json());
-        const selectedCategory = new URLSearchParams(window.location.search).get('category') || '';
-        const slider = document.getElementById('service-category-slider');
-
+const parts = decodeURIComponent(window.location.pathname).split('/').filter(Boolean).slice(1);
+const selectedCategory = parts[0] && !parts[0].startsWith('price-') && !parts[0].startsWith('type-') ? parts[0] : '';
         categorySelect.innerHTML = '<option value="">All Categories</option>';
 
-        categories.forEach(category => {
-            categoryNames[category.id] = category.name;
+        let html = `
+            <div class="swiper-slide">
+                <a href="{% url 'services' %}" class="single-category-one">
+                    <img src="{% static 'landing/images/all_products.webp' %}" alt="All Services">
+                    <p>All Services</p>
+                </a>
+            </div>`;
 
-            categorySelect.innerHTML += `
-                <option value="${category.id}" ${selectedCategory == category.id ? 'selected' : ''}>
-                    ${escapeHTML(category.name)}
-                </option>`;
+categories.forEach(category => {
+    categoryNames[category.id] = category.name;
+categorySelect.add(new Option(category.name, category.slug, false, selectedCategory === category.slug));
+    html += `
+        <div class="swiper-slide">
+<a href="/services/${encodeURIComponent(category.slug)}/" class="single-category-one">                ${category.icon ? `<img src="${escapeHTML(category.icon)}" alt="${escapeHTML(category.name)}">` : ''}
+                <p>${escapeHTML(category.name)}</p>
+            </a>
+        </div>`;
+});
 
-            slider.innerHTML += `
-                <div class="swiper-slide">
-                    <a href="{% url 'services' %}?category=${category.id}" class="single-category-one">
-                        ${category.icon ? `<img src="${escapeHTML(category.icon)}" alt="${escapeHTML(category.name)}" loading="lazy" decoding="async">` : ''}
-                        <p>${escapeHTML(category.name)}</p>
-                    </a>
-                </div>`;
-        });
+$(categorySelect).niceSelect('update');
+slider.innerHTML = html;
 
-        if (window.Swiper) {
-            document.querySelectorAll('.mySwiper-category-1').forEach(element => {
-                if (element.swiper) {
-                    element.swiper.destroy(true, true);
-                }
-            });
-            // Existing theme Swiper initialization may need to be called here.
-        }
+   const swiperElement = slider.closest('.swiper');
+if (swiperElement && swiperElement.swiper) {
+    swiperElement.swiper.destroy(true, true);
+}
+new Swiper(swiperElement, JSON.parse(swiperElement.dataset.swiper));
 
     } catch (error) {
         console.error('Service Categories Error:', error);
@@ -245,20 +234,15 @@ async function loadServiceCategories() {
         `).join('');
 
         try {
-            const params = new URLSearchParams(window.location.search);
+const parts = decodeURIComponent(window.location.pathname).split('/').filter(Boolean).slice(1);
+const apiParams = new URLSearchParams({service_list: '1'});
 
-            const apiParams = new URLSearchParams();
-            apiParams.set('service_list', '1');
-
-            const category = params.get('category');
-            const price = params.get('price');
-            const serviceType = params.get('service_type');
-
-            if (category) apiParams.set('category', category);
-            if (price) apiParams.set('price', price);
-
-if (serviceType === 'home') apiParams.set('home_service', 'true');
-else if (serviceType === 'online') apiParams.set('home_service', 'false');
+if (parts[0] && !parts[0].startsWith('price-') && !parts[0].startsWith('type-')) apiParams.set('category', parts[0]);
+parts.forEach(part => {
+    if (part.startsWith('price-')) apiParams.set('price', part.slice(6));
+    else if (part === 'type-home') apiParams.set('home_service', 'true');
+    else if (part === 'type-online') apiParams.set('home_service', 'false');
+});
 
             const response = await fetch('/api/services/?' + apiParams.toString(), {
                 credentials: 'same-origin'
@@ -384,23 +368,23 @@ else if (serviceType === 'online') apiParams.set('home_service', 'false');
     }
 
     // FILTER FORM
-    filterForm.addEventListener('submit', function (e) {
-        e.preventDefault();
+filterForm.addEventListener('submit', function(e) {
+    e.preventDefault();
 
-        const params = new URLSearchParams();
-        const category = this.querySelector('[name="category"]').value;
-        const price = this.querySelector('[name="price"]').value;
-        const serviceType = this.querySelector('[name="service_type"]').value;
+    const category = this.querySelector('[name="category"]').value;
+    const price = this.querySelector('[name="price"]').value;
+    const type = this.querySelector('[name="service_type"]').value;
+    const parts = [];
 
-        if (category) params.set('category', category);
-        if (price) params.set('price', price);
-        if (serviceType) params.set('service_type', serviceType);
+    if (category) parts.push(category);
+    if (price) parts.push('price-' + price);
+    if (type) parts.push('type-' + type);
 
-        window.location.href = "{% url 'services' %}" + (params.toString() ? '?' + params.toString() : '');
-    });
+    window.location.href = '/services/' + (parts.length ? parts.join('/') + '/' : '');
+});
 
     // INITIAL LOAD
-    loadServiceCategories().then(loadServices);
+    loadServiceCategories().finally(loadServices);
 
 });
 

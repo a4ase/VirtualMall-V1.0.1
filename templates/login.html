@@ -130,6 +130,12 @@
     z-index: 10 !important;
     margin-top: 10px !important;
 }
+.field-error {
+    display: block;
+    color: #dc3545;
+    font-size: 13px;
+    margin-top: 6px;
+}
     </style>
 </head>
 
@@ -149,14 +155,11 @@
 <input type="hidden"
        name="next"
        value="{{ next_url|default:'' }}">
-                {% if messages %}
-                    {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-
+{% if errors.login %}
+    <div class="alert alert-danger">
+        {{ errors.login }}
+    </div>
+{% endif %}
                 <!-- Email -->
                 <div class="single-input">
                     <input
@@ -166,7 +169,9 @@
                         value="{{ request.POST.email|default:'' }}"
                         required>
                 </div>
-
+{% if errors.email %}
+    <small class="field-error">{{ errors.email }}</small>
+{% endif %}
                 <!-- Password -->
                 <div class="single-input">
                     <input
@@ -175,7 +180,9 @@
                         placeholder="Password *"
                         required>
                 </div>
-
+{% if errors.password %}
+    <small class="field-error">{{ errors.password }}</small>
+{% endif %}
                 <!-- Forgot Password -->
                 <div class="auth-forgot">
                     <a href="#">

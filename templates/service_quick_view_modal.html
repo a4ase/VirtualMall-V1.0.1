@@ -1,146 +1,107 @@
 
 <div class="product-details-popup-wrapper service-quick-view-wrapper">
-
     <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
-
-        <div class="product-details-popup service-quick-view-popup">
-
+        <div class="product-details-popup">
             <button class="product-details-close-btn">
                 <i class="fal fa-times"></i>
             </button>
 
-            <!-- TOP SECTION -->
-            <div class="service-quick-top">
+            <div class="details-product-area">
 
-                <!-- SERVICE IMAGE -->
-                <div class="service-quick-image-area">
-                    <div class="product-thumb zoom"
-                         id="quick-service-image-wrapper"
-                         onmousemove="zoom(event)"
-                         onmouseleave="resetZoom()">
+                <!-- SERVICE IMAGES -->
+                <div class="product-thumb-area">
+                    <div class="cursor"></div>
 
-                        <img id="quick-service-image"
-                             src=""
-                             alt="service-image">
+                    <div class="thumb-wrapper one filterd-items figure">
+                        <div class="product-thumb zoom" id="quick-service-image-wrapper"
+                             onmousemove="zoom(event)" onmouseleave="resetZoom()">
+                            <img id="quick-service-image" src="" alt="service-image">
+                        </div>
                     </div>
 
+                    <div class="product-thumb-filter-group" id="quick-service-thumbnails"></div>
                 </div>
 
-                <!-- SERVICE DETAILS -->
-                <div class="service-quick-content">
+                <!-- SERVICE CONTENT -->
+                <div class="contents">
 
                     <div class="product-status">
-                        <span class="product-catagory"
-                              id="quick-service-category"></span>
+                        <span class="product-catagory" id="quick-service-category"></span>
                     </div>
 
-                    <h2 class="product-title"
-                        id="quick-service-name"></h2>
+                    <h2 class="product-title" id="quick-service-name"></h2>
 
-                    <div class="product-price">
-                        <span class="old-price"
-                              id="quick-service-old-price"></span>
-                        <span id="quick-service-price"></span>
-                    </div>
+                    <p class="mt--20 mb--20" id="quick-service-description"></p>
 
-                    <p id="quick-service-description"></p>
-
-                    <!-- ACTIONS -->
+                    <!-- SERVICE ACTION -->
                     <div class="product-bottom-action">
-
-                        <a href="#"
-                           id="quick-service-view-details"
+                        <a href="#" id="quick-service-view-details"
                            class="rts-btn btn-primary radious-sm with-icon">
-
-                            <div class="btn-text">Book</div>
-
+                            <div class="btn-text">Book Now</div>
                             <div class="arrow-icon">
-                                <i class="fa-regular fa-arrow-right"></i>
+                                <i class="fa-regular fa-calendar-check"></i>
                             </div>
-
                         </a>
-
-                        <a href="javascript:void(0);"
-                           class="rts-btn btn-primary service-quick-wishlist"
-                           title="Add to Wishlist">
-
-                            <i class="fa-light fa-heart"></i>
-
-                        </a>
-
                     </div>
 
                     <!-- SERVICE INFORMATION -->
-                    <div class="service-quick-information">
+                    <div class="product-uniques">
 
-                        <div>
-                            <strong>Duration:</strong>
+                        <span class="sku product-unipue mb--10">
+                            <span>Service ID: </span>
+                            <span id="quick-service-id"></span>
+                        </span>
+
+                        <span class="catagorys product-unipue mb--10">
+                            <span>Category: </span>
+                            <span id="quick-service-category-info"></span>
+                        </span>
+
+                        <span class="tags product-unipue mb--10">
+                            <span>Duration: </span>
                             <span id="quick-service-duration"></span>
-                        </div>
+                        </span>
 
-                        <div>
-                            <strong>Location:</strong>
-                            <span id="quick-service-location"></span>
-                        </div>
-
-                        <div>
-                            <strong>Service Mode:</strong>
+                        <span class="tags product-unipue mb--10">
+                            <span>Service Mode: </span>
                             <span id="quick-service-mode"></span>
+                        </span>
+
+                        <span class="tags product-unipue mb--10">
+                            <span>Location: </span>
+                            <span id="quick-service-location"></span>
+                        </span>
+
+                        <span class="tags product-unipue mb--10" id="quick-service-location-wrapper">
+                            <span>Service Location: </span>
+                            <span id="quick-service-service-location"></span>
+                        </span>
+
+                        <span class="tags product-unipue mb--10" id="quick-service-radius-wrapper">
+                            <span>Service Radius: </span>
+                            <span id="quick-service-radius"></span>
+                        </span>
+
+                    </div>
+
+                    <!-- SHARE OPTIONS -->
+                    <div class="share-option-shop-details">
+                        <div class="single-share-option service-quick-wishlist">
+                            <div class="icon"><i class="fa-regular fa-heart"></i></div>
+                            <span>Add To Wishlist</span>
                         </div>
 
+                        <div class="single-share-option">
+                            <div class="icon"><i class="fa-solid fa-share"></i></div>
+                            <span>Share On social</span>
+                        </div>
                     </div>
 
                 </div>
-
             </div>
-
-            <!-- BOTTOM SECTION: PACKAGES -->
-            <div class="service-quick-bottom">
-
-                <div class="service-packages-section"
-                     id="service-packages-section"
-                     style="display: none;">
-
-                    <div class="service-packages-heading">
-                        <h5>Available Packages</h5>
-                        <p>Choose the package that suits your needs.</p>
-                    </div>
-
-                    <div id="quick-service-packages"
-                         class="service-packages-grid">
-                    </div>
-
-                </div>
-
-                <!-- SHARE -->
-                <div class="share-social">
-                    <span>Share:</span>
-
-                    <a class="platform"
-                       href="https://www.facebook.com/"
-                       target="_blank" rel="noopener">
-                        <i class="fab fa-facebook-f"></i>
-                    </a>
-
-                    <a class="platform"
-                       href="https://twitter.com/"
-                       target="_blank" rel="noopener">
-                        <i class="fab fa-twitter"></i>
-                    </a>
-
-                    <a class="platform"
-                       href="https://www.linkedin.com/"
-                       target="_blank" rel="noopener">
-                        <i class="fab fa-linkedin"></i>
-                    </a>
-                </div>
-
-            </div>
-
         </div>
     </div>
 </div>
-
 <!-- SERVICE COMPARISON MODAL -->
 <div class="modal modal-compare-area-start fade"
      id="serviceComparisonModal"

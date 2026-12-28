@@ -245,7 +245,9 @@ urlpatterns = [
     # API to remove an applied gift card from the customer's current cart
     path('remove-gift-card/', RemoveGiftCardView.as_view(), name='remove-gift-card'),
 
+    path('header-categories/', HeaderCategoriesAPIView.as_view(), name='header_categories_api'),
 
+    path('global-search/', GlobalSearchAPIView.as_view(), name='global_search_api'),
 ]
 
 

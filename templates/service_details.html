@@ -216,24 +216,30 @@
 
                                             <!-- SHARE OPTIONS -->
                                             <div class="share-option-shop-details">
-                                                <div class="single-share-option">
-                                                    <div class="icon">
-                                                        <i class="fa-regular fa-heart"></i>
-                                                    </div>
-                                                    <span>Add To Wishlist</span>
-                                                </div>
+<div class="single-share-option wishlist-btn"
+     data-item-type="service"
+     data-item-id="{{ service.id }}"
+     data-flow="up">
+    <div class="icon">
+        <i class="fa-regular fa-heart"></i>
+    </div>
+    <span>Add To Wishlist</span>
+</div>
                                                 <div class="single-share-option">
                                                     <div class="icon">
                                                         <i class="fa-solid fa-share"></i>
                                                     </div>
                                                     <span>Share On social</span>
                                                 </div>
-                                                <div class="single-share-option">
-                                                    <div class="icon">
-                                                        <i class="fa-light fa-code-compare"></i>
-                                                    </div>
-                                                    <span>Compare</span>
-                                                </div>
+<div class="single-share-option service-compare-btn"
+     data-service-id="{{ service.id }}"
+     data-flow="up"
+     title="Compare">
+    <div class="icon">
+        <i class="fa-light fa-code-compare"></i>
+    </div>
+    <span>Compare</span>
+</div>
                                             </div>
 
                                         </div>

@@ -42,55 +42,21 @@
         <div class="section-title-area">
             <h3 class="title">Product Categories</h3>
         </div>
-        <div class="row g-3 mt--20">
-
-            {% for category in product_main_categories %}
-            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
-
-                <div class="single-shopping-card-one">
-
-                    <a href="{% url 'shop' %}?category={{ category.id }}"
-                    class="thumbnail-preview">
-
-                        {% if category.image %}
-                            <img src="{{ category.image.url }}"
-                                alt="{{ category.name }}"
-                                loading="lazy">
-                        {% endif %}
-
-                    </a>
-
-                    <div class="body-content text-center">
-
-                        <h5 class="title">
-                            <a href="{% url 'shop' %}?category={{ category.id }}">
-                                {{ category.name }}
-                            </a>
-                        </h5>
-
-                        <div class="d-flex justify-content-center">
-
-                            <a href="{% url 'shop' %}?category={{ category.id }}"
-                            class="rts-btn btn-primary radious-sm with-icon">
-
-                                <div class="btn-text">View Products</div>
-
-                                <div class="arrow-icon">
-                                    <i class="fa-regular fa-arrow-right"></i>
-                                </div>
-
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
+<div class="row g-3 mt--20" id="product-category-list">
+    {% for i in "123456" %}
+    <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+        <div class="single-shopping-card-one">
+            <div class="thumbnail-preview placeholder-glow">
+                <div class="placeholder w-100" style="height:150px;"></div>
             </div>
-            {% endfor %}
-
+            <div class="body-content text-center">
+                <h5><span class="placeholder col-8"></span></h5>
+                <span class="placeholder col-7"></span>
+            </div>
         </div>
+    </div>
+    {% endfor %}
+</div>
     </div>
 </div>
 
@@ -106,60 +72,80 @@
         <div class="section-title-area">
             <h3 class="title">Service Categories</h3>
         </div>
-
-        <div class="row g-3 mt--20">
-
-            {% for category in service_categories %}
-            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
-                <div class="single-shopping-card-one">
-
-                    <a href="{% url 'services' %}?category={{ category.id }}"
-                    class="thumbnail-preview">
-
-                        {% if category.icon %}
-                            <img src="{{ category.icon.url }}"
-                                alt="{{ category.name }}"
-                                loading="lazy">
-                        {% endif %}
-
-                    </a>
-
-                    <div class="body-content text-center">
-
-                        <h5 class="title">
-                            <a href="{% url 'services' %}?category={{ category.id }}">
-                                {{ category.name }}
-                            </a>
-                        </h5>
-
-                        <div class="d-flex justify-content-center">
-                            <a href="{% url 'services' %}?category={{ category.id }}"
-                            class="rts-btn btn-primary radious-sm with-icon">
-
-                                <div class="btn-text">View Services</div>
-
-                                <div class="arrow-icon">
-                                    <i class="fa-regular fa-arrow-right"></i>
-                                </div>
-
-                            </a>
-                        </div>
-
-                    </div>
-
-                </div>
+<div class="row g-3 mt--20" id="service-category-list">
+    {% for i in "123456" %}
+    <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+        <div class="single-shopping-card-one">
+            <div class="thumbnail-preview placeholder-glow">
+                <div class="placeholder w-100" style="height:150px;"></div>
             </div>
-            {% empty %}
-                <div class="col-12">
-                    <p>No service categories available.</p>
-                </div>
-            {% endfor %}
-
+            <div class="body-content text-center">
+                <h5><span class="placeholder col-8"></span></h5>
+                <span class="placeholder col-7"></span>
+            </div>
         </div>
+    </div>
+    {% endfor %}
+</div>
     </div>
 </div>
 <!-- SERVICE CATEGORIES SECTION END -->
 </div>
 <!-- CATEGORIES PAGE END -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
 
+    async function loadCategories(url, containerId, type) {
+        const container = document.getElementById(containerId);
+
+        try {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to load categories');
+
+            const result = await response.json();
+const categories = Array.isArray(result) ? result : result.data || [];
+            if (!categories.length) {
+                container.innerHTML = `<div class="col-12"><p>No ${type} categories available.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = categories.map(category => {
+                const image = type === 'product' ? category.image : category.icon;
+const imageUrl = type === 'product' ? category.image : category.icon;
+const url = type === 'product'
+    ? `/shop/${category.slug}/`
+    : `/services/${category.slug}/`;
+
+                return `
+                    <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+                        <div class="single-shopping-card-one">
+                            <a href="${url}" class="thumbnail-preview">
+                                ${imageUrl ? `<img src="${imageUrl}" alt="${category.name}" loading="lazy">` : ''}
+                            </a>
+                            <div class="body-content text-center">
+                                <h5 class="title">
+                                    <a href="${url}">${category.name}</a>
+                                </h5>
+                                <div class="d-flex justify-content-center">
+                                    <a href="${url}" class="rts-btn btn-primary radious-sm with-icon">
+                                        <div class="btn-text">View ${type === 'product' ? 'Products' : 'Services'}</div>
+                                        <div class="arrow-icon">
+                                            <i class="fa-regular fa-arrow-right"></i>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+            }).join('');
+
+        } catch (error) {
+            console.error(`${type} Categories Error:`, error);
+            container.innerHTML = `<div class="col-12"><p>Unable to load ${type} categories.</p></div>`;
+        }
+    }
+loadCategories('/api/categories/', 'product-category-list', 'product');
+loadCategories('/api/service-categories/', 'service-category-list', 'service');
+});
+</script>
 {% endblock %}

@@ -52,12 +52,17 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'api.middleware.WebSessionTokenMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+SESSION_COOKIE_SECURE = False
 
 ROOT_URLCONF = 'virtualmall.urls'
 
@@ -73,7 +78,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'vendor.context_processors.vendor_context',
                 
-                'app.context_processors.header_categories',
+                # 'app.context_processors.header_categories',
                 'app.context_processors.wishlist_count',
                 'app.context_processors.cart_count',
                 'app.context_processors.admin_notifications',

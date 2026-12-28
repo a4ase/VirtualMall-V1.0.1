@@ -11170,7 +11170,8 @@ def admin_vendor_banner_approve(request, banner_id):
         message=message,
         category='announcement',
         target_url=reverse(
-            'vendor_banner_detail'
+            'vendor_banner_detail',
+            kwargs={'banner_id': banner.id}
         ),
         recipient_field='recipient_vendor'
     )

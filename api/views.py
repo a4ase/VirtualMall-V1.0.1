@@ -20,11 +20,12 @@ from rest_framework.generics import *
 from rest_framework.response import Response
 from rest_framework.filters import SearchFilter
 from rest_framework.exceptions import ValidationError as DRFValidationError
+from django.db.models import Sum, Count, Prefetch
 
 from .serializers import *
 
 from api.token import generate_token
-from api.permissions import TokenBasedAuthentication
+from api.permissions import TokenBasedAuthentication, WebMobilePermission, WebSessionTokenPermission
 
 
 # Create your views here.
@@ -189,28 +190,28 @@ class CustomerAddressDeleteView(DestroyAPIView):
 
 # Category List API
 class CategoryListView(ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     queryset = Category_db.objects.filter(is_active=True)
     serializer_class = CategorySerializer
 
 
 # Category Retrieve API
 class CategoryRetrieveView(RetrieveAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     queryset = Category_db.objects.filter(is_active=True)
     serializer_class = CategorySerializer
 
 
 # Subcategory List API
 class SubCategoryListView(ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     queryset = SubCategory_db.objects.filter(is_active=True)
     serializer_class = SubCategorySerializer
 
 
 # Subcategory Retrieve API
 class SubCategoryRetrieveView(RetrieveAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     queryset = SubCategory_db.objects.filter(is_active=True)
     serializer_class = SubCategorySerializer
 
@@ -218,7 +219,7 @@ class SubCategoryRetrieveView(RetrieveAPIView):
 # PRODUCT LIST API
 # ==========================================
 class ProductListView(ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     serializer_class = ProductSerializer
 
     def get_queryset(self):
@@ -228,7 +229,7 @@ class ProductListView(ListAPIView):
             queryset = queryset.filter(category__slug=category) if not category.isdigit() else queryset.filter(category_id=category)
         subcategory = self.request.query_params.get('subcategory')
         if subcategory:
-            queryset = queryset.filter(subcategory_id=subcategory)
+            queryset = queryset.filter(subcategory__slug=subcategory) if not subcategory.isdigit() else queryset.filter(subcategory_id=subcategory)
         search = self.request.query_params.get('search')
         if search:
             queryset = queryset.filter(name__icontains=search)
@@ -252,14 +253,17 @@ class ProductListView(ListAPIView):
 # ==========================================
 # PRODUCT DETAIL API
 # ==========================================
-
 class ProductDetailView(RetrieveAPIView):
-
-    permission_classes = [TokenBasedAuthentication]
-
-    queryset = Product.objects.filter(status='active')
+    permission_classes = [WebMobilePermission]
+    queryset = Product.objects.filter(status='active').select_related(
+        'category', 'unit'
+    ).prefetch_related('images')
     serializer_class = ProductSerializer
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['quick_view'] = True
+        return context
 
 # ==========================================
 # RELATED PRODUCTS API
@@ -420,9 +424,8 @@ class BannerRetrieveView(RetrieveAPIView):
 
 # Service List, Category Filter, Home Service Filter,
 # Service Mode Filter and Search API
-
 class ServiceListView(ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     serializer_class = ServiceSerializer
 
     def get_queryset(self):
@@ -435,7 +438,7 @@ class ServiceListView(ListAPIView):
         search = self.request.query_params.get('search')
 
         if category:
-            queryset = queryset.filter(service_category_id=category)
+            queryset = queryset.filter(service_category__slug=category)
         if home_service is not None and home_service.lower() in ['true', 'false']:
             queryset = queryset.filter(is_home_service=home_service.lower() == 'true')
         if service_mode:
@@ -456,13 +459,12 @@ class ServiceListView(ListAPIView):
                 Q(tags__icontains=search)
             )
         return queryset
+
     def get_serializer_context(self):
         context = super().get_serializer_context()
         if self.request.query_params.get('service_list') == '1':
             context['service_list'] = True
         return context
-
-
 # Service Retrieve API
 
 class ServiceRetrieveView(RetrieveAPIView):
@@ -474,7 +476,7 @@ class ServiceRetrieveView(RetrieveAPIView):
 # Service Category List API
 
 class ServiceCategoryListView(ListAPIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
 
     queryset = ServiceCategory_db.objects.filter(is_active=True)
     serializer_class = ServiceCategorySerializer
@@ -1719,7 +1721,7 @@ class ReviewCreateView(CreateAPIView):
 
 class ProductReviewListView(ListAPIView):
     
-    permission_classes = [TokenBasedAuthentication]
+    permission_classes = [WebMobilePermission]
 
     # Serializer used to return review details
     serializer_class = ReviewSerializer
@@ -1824,7 +1826,7 @@ def attach_latest_offers(items, item_type, today, today_name, discounts=None, ba
 
 class WeeklyBestSellingCategoriesView(APIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
 
     def get(self, request):
 
@@ -1916,7 +1918,7 @@ class WeeklyBestSellingCategoriesView(APIView):
 # ==========================================
 class TrendingProductsView(APIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
 
     def get(self, request):
 
@@ -1990,7 +1992,7 @@ class TrendingProductsView(APIView):
 class TopBannersView(ListAPIView):
 
     # Customer authentication
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
 
     # Reuse existing BannerSerializer
     serializer_class = BannerSerializer
@@ -2004,7 +2006,6 @@ class TopBannersView(ListAPIView):
         # Only banners with order_id 1 or 2 and linked services
         top_banners = Banner_db.objects.filter(
             status='approved',
-            payment_status__in=['paid', 'not_required'],
             order_id__in=[1, 2],
             start_date__lte=today,
             end_date__gte=today,
@@ -2090,7 +2091,7 @@ class HomeNormalBannersView(ListAPIView):
 
 class HomeBannersView(APIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
 
     def get(self, request):
 
@@ -2145,7 +2146,7 @@ class HomeBannersView(APIView):
 
 class ActiveCollectionsView(ListAPIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
 
     serializer_class = CollectionHomeSerializer
 
@@ -2173,7 +2174,7 @@ class ActiveCollectionsView(ListAPIView):
 
 class ActiveDiscountsView(APIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
 
     def get(self, request):
 
@@ -2285,7 +2286,7 @@ class ActiveDiscountsView(APIView):
 # ==========================================
 
 class HomeCategoriesView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
 
     def get(self, request):
 
@@ -2352,7 +2353,7 @@ class HomeCategoriesView(APIView):
 
 class LatestProductsView(ListAPIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebMobilePermission]
     serializer_class = HomeProductSerializer
 
     def get_queryset(self):
@@ -2419,7 +2420,7 @@ class LatestProductsView(ListAPIView):
 
 class HomeServicesView(ListAPIView):
 
-    permission_classes = [AllowAny]
+    permission_classes = [WebSessionTokenPermission]
     serializer_class = ServiceSerializer
 
     def get_queryset(self):
@@ -3092,3 +3093,67 @@ class RemoveGiftCardView(APIView):
             "message": "Gift Card removed successfully."
         }, status=status.HTTP_200_OK)
 
+
+# ======== GLOBAL FITER =============
+
+class HeaderCategoriesAPIView(APIView):
+    permission_classes = [WebMobilePermission]
+
+    def get(self, request):
+        products = Category_db.objects.filter(is_active=True).annotate(
+            total_orders=Sum('products__order_items__quantity')
+        ).filter(total_orders__gt=0).order_by('-total_orders', 'name').prefetch_related(
+            Prefetch('subcategories', queryset=SubCategory_db.objects.filter(is_active=True).order_by('name'))
+        )[:4]
+
+        services = ServiceCategory_db.objects.filter(is_active=True).annotate(
+            total_bookings=Count('services__bookings')
+        ).filter(total_bookings__gt=0).order_by('-total_bookings', 'name')[:2]
+
+        return Response({
+            'product_categories': [{
+                'id': c.id, 'name': c.name, 'slug': c.slug,
+                'subcategories': [{'id': s.id, 'name': s.name, 'slug': s.slug} for s in c.subcategories.all()]
+            } for c in products],
+            'service_categories': [{'id': c.id, 'name': c.name, 'slug': c.slug} for c in services]
+        })
+
+class GlobalSearchAPIView(APIView):
+    permission_classes = [WebMobilePermission]
+
+    def get(self, request):
+        q = request.query_params.get('q', '').strip()
+        if not q:
+            return Response({k: [] for k in ['products', 'services', 'discounts', 'banners', 'collections']})
+
+        today = timezone.localdate()
+        today_name = today.strftime('%A')
+        terms = q.split()
+
+        def search(fields):
+            return Q(*[Q(**{f'{field}__icontains': term}) for term in terms for field in fields], _connector=Q.OR)
+
+        pf = ['name', 'brand', 'tags', 'short_description', 'description', 'category__name', 'subcategory__name']
+        sf = ['name', 'tags', 'short_description', 'description', 'service_category__name']
+        related = ['products__' + f for f in pf] + ['services__' + f for f in sf]
+
+        products = Product.objects.filter(status='active').filter(search(pf)).select_related('category', 'subcategory', 'vendor', 'unit').distinct()[:20]
+        services = Service_db.objects.filter(status='active').filter(search(sf)).select_related('service_category', 'vendor').distinct()[:20]
+
+        discounts = list(Discount.objects.filter(is_active=True, valid_from__lte=today, valid_till__gte=today).prefetch_related('products', 'services'))
+        banners = list(Banner_db.objects.filter(status='approved', start_date__lte=today, end_date__gte=today).prefetch_related('products', 'services'))
+
+        products = attach_latest_offers(products, 'product', today, today_name, discounts, banners)
+        services = attach_latest_offers(services, 'service', today, today_name, discounts, banners)
+
+        discount_results = Discount.objects.filter(is_active=True, valid_from__lte=today, valid_till__gte=today).filter(search(['name', 'discount_type'] + related)).prefetch_related('products', 'services').distinct()[:20]
+        banner_results = Banner_db.objects.filter(status='approved', start_date__lte=today, end_date__gte=today).filter(search(['title', 'description'] + related)).distinct()[:20]
+        collection_results = Collection_db.objects.filter(status='show').filter(search(['name', 'description'] + ['products__' + f for f in pf])).prefetch_related('products').distinct()[:20]
+
+        return Response({
+            'products': ProductSerializer(products, many=True, context={'shop_list': True}).data,
+            'services': ServiceSerializer(services, many=True, context={'service_list': True}).data,
+            'discounts': [{'id': d.id, 'name': d.name, 'image': d.image.url if d.image else '', 'discount_type': d.discount_type, 'value': str(d.value), 'valid_from': d.valid_from.strftime('%b %d, %Y'), 'valid_till': d.valid_till.strftime('%b %d, %Y'), 'item_type': 'product' if d.products.exists() else 'service'} for d in discount_results],
+            'banners': [{'id': b.id, 'title': b.title, 'description': b.description, 'image': b.image.url if b.image else '', 'offer_type': b.offer_type, 'offer_amount': str(b.offer_amount), 'start_date': b.start_date.strftime('%b %d, %Y'), 'end_date': b.end_date.strftime('%b %d, %Y')} for b in banner_results],
+            'collections': [{'id': c.id, 'name': c.name, 'description': c.description, 'image': c.image.url if c.image else '', 'products_count': len(c.products.all()), 'expiry_date': c.expiry_date.strftime('%b %d, %Y') if c.expiry_date else 'No Expiry'} for c in collection_results]
+        })

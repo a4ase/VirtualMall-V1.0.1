@@ -413,7 +413,8 @@ if (parts[0] && !parts[0].startsWith('brand-') && !parts[0].startsWith('price-')
 }
 
 parts.forEach(part => {
-    if (part.startsWith('brand-')) params.set('brand', part.slice(6));
+    if (part.startsWith('subcategory-')) params.set('subcategory', part.slice(12));
+    else if (part.startsWith('brand-')) params.set('brand', part.slice(6));
     else if (part.startsWith('price-')) params.set('price', part.slice(6));
     else if (part === 'discounted') params.set('discount', 'discounted');
 });
@@ -454,15 +455,15 @@ const data = await response.json();
                             <a href="${compareProductUrl}" class="single-action openuptip" data-flow="up" title="Compare">
                                 <i class="fa-solid fa-arrows-retweet"></i>
                             </a>
-                            <div class="single-action openuptip cta-quickview product-details-popup-btn" data-product-id="${product.product_id}" data-flow="up" title="Quick View">
-                                <i class="fa-regular fa-eye"></i>
-                            </div>
+<div class="single-action openuptip cta-quickview product-details-popup-btn"
+     data-product-id="${product.id}" data-flow="up" title="Quick View">
+    <i class="fa-regular fa-eye"></i>
+</div>
                         </div>
                     </div>
                     <div class="body-content">
                         <a href="${productUrl}"><h4 class="title">${product.name}</h4></a>
-                        <span class="availability">${product.unit || `${product.stock} Available`}</span>
-                        <div class="price-area">
+<span class="availability">${product.unit_display || `${product.stock} Available`}</span>                        <div class="price-area">
                             ${hasOffer ? `<span class="previous">₹${price.toFixed(2)}</span><span class="current">₹${finalPrice.toFixed(2)}</span>` : `<span class="current">₹${price.toFixed(2)}</span>${comparePrice > price ? `<div class="previous">₹${comparePrice.toFixed(2)}</div>` : ''}`}
                         </div>
                         <div class="cart-counter-action">

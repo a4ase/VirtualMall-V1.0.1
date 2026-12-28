@@ -137,87 +137,35 @@
                                 <div class="category-btn category-hover-header">
                                     <img class="parent" src="{% static 'landing/images/bar-1.svg' %}" alt="icons">
                                     <span>Categories</span>
-                                    <ul class="category-sub-menu" id="category-active-four">
-
-                                        <!-- PRODUCT CATEGORIES -->
-                                        {% for category in header_categories %}
-                                        <li>
-                                            {% with subcategories=category.subcategories.all %}
-                                                {% if subcategories %}
-                                                    <a href="javascript:void(0);" class="menu-item">
-                                                        <span>{{ category.name }}</span>
-                                                        <i class="fa-regular fa-plus"></i>
-                                                    </a>
-
-                                                    <ul class="submenu mm-collapse">
-                                                        {% for subcategory in subcategories %}
-                                                            {% if subcategory.is_active %}
-                                                            <li>
-                                                                <a class="mobile-menu-link"
-                                                                href="{% url 'shop' %}?subcategory={{ subcategory.id }}&source=header">
-                                                                    {{ subcategory.name }}
-                                                                </a>
-                                                            </li>
-                                                            {% endif %}
-                                                        {% endfor %}
-                                                    </ul>
-                                                {% else %}
-                                                    <a href="{% url 'shop' %}?category={{ category.id }}"
-                                                    class="menu-item">
-                                                        <span>{{ category.name }}</span>
-                                                    </a>
-                                                {% endif %}
-                                            {% endwith %}
-                                        </li>
-                                        {% endfor %}
-
-
-                                        <!-- SERVICE CATEGORIES -->
-                                        {% for category in header_service_categories %}
-                                        <li>
-                                            <a class="menu-item"
-                                            href="{% url 'services' %}?category={{ category.id }}">
-                                                <span>{{ category.name }}</span>
-                                            </a>
-                                        </li>
-                                        {% endfor %}
-
-
-                                        <!-- VIEW ALL CATEGORIES - LAST -->
-                                        <li>
-                                            <a href="{% url 'categories' %}" class="menu-item">
-                                                <span>View All Categories</span>
-                                                <i class="fa-regular fa-arrow-right"></i>
-                                            </a>
-                                        </li>
-
-                                    </ul>
+<ul class="category-sub-menu" id="category-active-four">
+    <li id="header-category-loading">Loading categories...</li>
+    <li>
+        <a href="{% url 'categories' %}" class="menu-item">
+            <span>View All Categories</span>
+            <i class="fa-regular fa-arrow-right"></i>
+        </a>
+    </li>
+</ul>
                                 </div>
-                                <form action="{% url 'global_search' %}" method="GET" class="search-header">
+<form id="global-search-form" class="search-header">
+    <input
+        type="text"
+        name="q"
+        placeholder="Search for products, categories, brands or services"
+        value="{{ search_query|default:'' }}"
+        required
+    >
 
-                                    <input
-                                        type="text"
-                                        name="q"
-                                        placeholder="Search for products, categories, brands or services"
-                                        value="{{ request.GET.q|default:'' }}"
-                                        required
-                                    >
-
-                                    <button type="submit" class="rts-btn btn-primary radious-sm with-icon">
-                                        <div class="btn-text">
-                                            Search
-                                        </div>
-
-                                        <div class="arrow-icon">
-                                            <i class="fa-light fa-magnifying-glass"></i>
-                                        </div>
-
-                                        <div class="arrow-icon">
-                                            <i class="fa-light fa-magnifying-glass"></i>
-                                        </div>
-                                    </button>
-
-                                </form>
+    <button type="submit" class="rts-btn btn-primary radious-sm with-icon">
+        <div class="btn-text">Search</div>
+        <div class="arrow-icon">
+            <i class="fa-light fa-magnifying-glass"></i>
+        </div>
+        <div class="arrow-icon">
+            <i class="fa-light fa-magnifying-glass"></i>
+        </div>
+    </button>
+</form>
                             </div>
                             <div class="actions-area">
                                 <div class="search-btn" id="searchs">
@@ -516,72 +464,15 @@
                                 <div class="category-btn category-hover-header">
                                     <img class="parent" src="{% static 'landing/images/bar-1.svg' %}" alt="icons">
                                     <span>Categories</span>
-                                    <ul class="category-sub-menu">
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/01.svg' %}" alt="icons">
-                                                <span>Breakfast &amp; Dairy</span>
-                                                <i class="fa-regular fa-plus"></i>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/02.svg' %}" alt="icons">
-                                                <span>Meats &amp; Seafood</span>
-                                                <i class="fa-regular fa-plus"></i>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/03.svg' %}" alt="icons">
-                                                <span>Breads &amp; Bakery</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/04.svg' %}" alt="icons">
-                                                <span>Chips &amp; Snacks</span>
-                                                <i class="fa-regular fa-plus"></i>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/05.svg' %}" alt="icons">
-                                                <span>Medical Healthcare</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/06.svg' %}" alt="icons">
-                                                <span>Breads &amp; Bakery</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/07.svg' %}" alt="icons">
-                                                <span>Biscuits &amp; Snacks</span>
-                                                <i class="fa-regular fa-plus"></i>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/08.svg' %}" alt="icons">
-                                                <span>Frozen Foods</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/09.svg' %}" alt="icons">
-                                                <span>Grocery &amp; Staples</span>
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a href="#" class="menu-item">
-                                                <img src="{% static 'landing/images/10.svg' %}" alt="icons">
-                                                <span>Other Items</span>
-                                            </a>
-                                        </li>
-                                    </ul>
+<ul class="category-sub-menu" id="category-active-four">
+    <li id="header-category-loading">Loading categories...</li>
+    <li>
+        <a href="{% url 'categories' %}" class="menu-item">
+            <span>View All Categories</span>
+            <i class="fa-regular fa-arrow-right"></i>
+        </a>
+    </li>
+</ul>
                                 </div>
                                 <form action="#" class="search-header">
                                     <input type="text" placeholder="Search for products, categories or brands" required="">
@@ -823,55 +714,13 @@
 <div class="tab-pane fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab" tabindex="0">
     <div class="category-btn category-hover-header menu-category">
         <ul class="category-sub-menu" id="category-active-menu">
-
-            <!-- PRODUCT CATEGORIES -->
-            {% for category in header_categories %}
-            <li>
-                {% with subcategories=category.subcategories.all %}
-                    {% if subcategories %}
-                        <a href="javascript:void(0);" class="menu-item">
-                            <span>{{ category.name }}</span>
-                            <i class="fa-regular fa-plus"></i>
-                        </a>
-
-                        <ul class="submenu mm-collapse">
-                            {% for subcategory in subcategories %}
-                                {% if subcategory.is_active %}
-                                <li>
-                                    <a class="mobile-menu-link"
-                                       href="{% url 'shop' %}?subcategory={{ subcategory.id }}&source=header">
-                                        {{ subcategory.name }}
-                                    </a>
-                                </li>
-                                {% endif %}
-                            {% endfor %}
-                        </ul>
-                    {% else %}
-                        <a href="{% url 'shop' %}?category={{ category.id }}" class="menu-item">
-                            <span>{{ category.name }}</span>
-                        </a>
-                    {% endif %}
-                {% endwith %}
-            </li>
-            {% endfor %}
-
-            <!-- SERVICE CATEGORIES -->
-            {% for category in header_service_categories %}
-            <li>
-                <a class="menu-item" href="{% url 'services' %}?category={{ category.id }}">
-                    <span>{{ category.name }}</span>
-                </a>
-            </li>
-            {% endfor %}
-
-            <!-- VIEW ALL -->
+            <li>Loading categories...</li>
             <li>
                 <a href="{% url 'categories' %}" class="menu-item">
                     <span>View All Categories</span>
                     <i class="fa-regular fa-arrow-right"></i>
                 </a>
             </li>
-
         </ul>
     </div>
 </div>
@@ -1095,6 +944,101 @@
     <!-- successfully add in wishlist end -->
 
 
+<div class="product-details-popup-wrapper" id="product-quickview">
+    <div class="rts-product-details-section rts-product-details-section2 product-details-popup-section">
+        <div class="product-details-popup">
+            <button class="product-details-close-btn"><i class="fal fa-times"></i></button>
+            <div class="details-product-area">
+                <div class="product-thumb-area">
+                    <div class="cursor"></div>
+                    <div class="thumb-wrapper one filterd-items figure">
+                        <div class="product-thumb zoom" onmousemove="zoom(event)" onmouseleave="resetZoom()">
+                            <img id="qv-image-1" src="" alt="product-thumb">
+                        </div>
+                    </div>
+                    <div class="thumb-wrapper two filterd-items hide">
+                        <div class="product-thumb zoom" onmousemove="zoom(event)" onmouseleave="resetZoom()">
+                            <img id="qv-image-2" src="" alt="product-thumb">
+                        </div>
+                    </div>
+                    <div class="thumb-wrapper three filterd-items hide">
+                        <div class="product-thumb zoom" onmousemove="zoom(event)" onmouseleave="resetZoom()">
+                            <img id="qv-image-3" src="" alt="product-thumb">
+                        </div>
+                    </div>
+                    <!-- <div class="product-thumb-filter-group" id="qv-thumbnails">
+                        <div class="thumb-filter filter-btn active" data-show=".one"><img id="qv-thumb-1" src="" alt=""></div>
+                        <div class="thumb-filter filter-btn" data-show=".two"><img id="qv-thumb-2" src="" alt=""></div>
+                        <div class="thumb-filter filter-btn" data-show=".three"><img id="qv-thumb-3" src="" alt=""></div>
+                    </div> -->
+                </div>
+
+                <div class="contents">
+<div class="product-status">
+    <span class="product-catagory" id="qv-category"></span>
+    <div class="rating-stars-group" id="qv-rating"></div>
+</div>
+
+                    <h2 class="product-title">
+                        <span id="qv-name"></span>
+                        <span class="stock" id="qv-stock"></span>
+                    </h2>
+
+                    <span class="product-price" id="qv-price"></span>
+                    <p id="qv-description"></p>
+
+<div class="product-bottom-action">
+    <div class="cart-edit">
+        <div class="quantity-edit">
+            <button class="button product-minus" type="button">
+                <i class="fal fa-minus"></i>
+            </button>
+            <input type="text" class="input product-quantity" id="qv-quantity"
+                value="1" data-stock="0" readonly>
+            <button class="button product-plus" type="button">
+                <i class="fal fa-plus"></i>
+            </button>
+        </div>
+    </div>
+
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+   id="qv-add-cart"
+   data-product-id=""
+   data-offer-source=""
+   data-offer-id="">
+    <div class="btn-text">Add To Cart</div>
+    <div class="arrow-icon"><i class="fa-regular fa-cart-shopping"></i></div>
+</a>
+
+<a href="javascript:void(0);"
+   class="rts-btn btn-primary ml--20 wishlist-btn"
+   id="qv-wishlist"
+   data-item-type="product"
+   data-item-id="">
+    <i class="fa-light fa-heart"></i>
+</a>
+</div>
+<div class="product-uniques">
+    <span class="catagorys product-unipue">Categories: <span id="qv-category-name"></span></span>
+    <span class="tags product-unipue">Tags: <span id="qv-tags"></span></span>
+    <span class="product-unipue">Brand: <span id="qv-brand"></span></span>
+    <span class="product-unipue">Available: <span id="qv-stock-quantity"></span></span>
+    <span class="product-unipue">Unit: <span id="qv-unit"></span></span>
+    <span class="product-unipue">You Save: <span id="qv-savings"></span></span>
+</div>
+                    <div class="share-social">
+                        <span>Share:</span>
+                        <a class="platform" href="https://facebook.com" target="_blank"><i class="fab fa-facebook-f"></i></a>
+                        <a class="platform" href="https://twitter.com" target="_blank"><i class="fab fa-twitter"></i></a>
+                        <a class="platform" href="https://linkedin.com" target="_blank"><i class="fab fa-linkedin"></i></a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 
 
@@ -1129,7 +1073,7 @@
 <div class="search-input-area">
     <div class="container">
         <div class="search-input-inner">
-            <form action="{% url 'global_search' %}" method="GET" class="input-div">
+            <form action="" method="GET" class="input-div">
                 <input
                     id="searchInput1"
                     class="search-input"
@@ -1284,7 +1228,6 @@
 
 </div>
 
-{% include 'product_quick_view_modal.html' %}<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <!-- plugins js -->
     <script src="{% static 'landing/js/plugins.js' %}"></script>
 
@@ -1316,6 +1259,173 @@ function updateOfferCountdown() {
 
 updateOfferCountdown();
 setInterval(updateOfferCountdown, 1000);
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', async function () {
+const menus = ['category-active-four', 'category-active-menu']
+    .map(id => document.getElementById(id))
+    .filter(Boolean);
+
+if (!menus.length) return;
+
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[c]));
+
+    try {
+        const response = await fetch('/api/header-categories/');
+        if (!response.ok) throw new Error('Header categories loading failed');
+
+        const data = await response.json();
+        let html = '';
+
+        (data.product_categories || []).forEach(category => {
+            const subcategories = category.subcategories || [];
+            html += `<li>${subcategories.length
+                ? `<a href="javascript:void(0);" class="menu-item"><span>${escapeHTML(category.name)}</span><i class="fa-regular fa-plus"></i></a>
+                   <ul class="submenu mm-collapse">${subcategories.map(sub => `
+                       <li><a class="mobile-menu-link" href="/shop/${encodeURIComponent(category.slug)}/subcategory-${encodeURIComponent(sub.slug)}/">${escapeHTML(sub.name)}</a></li>
+                   `).join('')}</ul>`
+                : `<a href="/shop/${encodeURIComponent(category.slug)}/" class="menu-item"><span>${escapeHTML(category.name)}</span></a>`
+            }</li>`;
+        });
+
+        (data.service_categories || []).forEach(category => {
+            html += `<li><a class="menu-item" href="/services/${encodeURIComponent(category.slug)}/"><span>${escapeHTML(category.name)}</span></a></li>`;
+        });
+
+        html += `<li><a href="{% url 'categories' %}" class="menu-item"><span>View All Categories</span><i class="fa-regular fa-arrow-right"></i></a></li>`;
+        menus.forEach(menu => menu.innerHTML = html);
+menus.forEach(menu => {
+    menu.querySelectorAll('.menu-item').forEach(item => {
+        item.addEventListener('click', function (e) {
+            const submenu = this.nextElementSibling;
+            if (submenu && submenu.classList.contains('submenu')) {
+                e.preventDefault();
+                submenu.classList.toggle('mm-collapse');
+                this.classList.toggle('active');
+            }
+        });
+    });
+});
+    } catch (error) {
+        console.error('Header Categories Error:', error);
+        menus.forEach(menu => {
+            menu.innerHTML = `<li><a href="{% url 'categories' %}" class="menu-item">View All Categories</a></li>`;
+        });
+    }
+    document.querySelectorAll('.search-header').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const query = this.querySelector('[name="q"]').value.trim();
+            if (query) window.location.href = `/search/${encodeURIComponent(query)}/`;
+        });
+    });
+
+// Product Quick View
+document.addEventListener('click', async function(e) {
+    const btn = e.target.closest('.product-details-popup-btn');
+    if (!btn) return;
+
+    const id = btn.dataset.productId;
+    if (!id) return;
+
+    try {
+const start = performance.now();
+
+const response = await fetch(`/api/products/${id}/`);
+console.log('API Time:', (performance.now() - start).toFixed(2), 'ms');
+
+const p = await response.json();
+console.log('Total API + JSON Time:', (performance.now() - start).toFixed(2), 'ms');        if (!response.ok) throw new Error('Product not found');
+
+
+        const set = (id, value) => document.getElementById(id).textContent = value ?? '';
+
+        set('qv-name', p.name);
+        set('qv-category', p.category_name);
+        set('qv-category-name', p.category_name);
+        set('qv-description', p.short_description || p.description);
+        set('qv-tags', p.tags);
+        set('qv-stock', p.stock > 0 ? 'In Stock' : 'Out of Stock');
+        set('qv-brand', p.brand);
+        set('qv-stock-quantity', p.stock);
+        set('qv-unit', p.unit_display);
+        set('qv-savings', `₹${p.discount_amount}`);
+
+        const price = Number(p.final_price ?? p.price);
+        const original = Number(p.original_price ?? p.price);
+
+        document.getElementById('qv-price').innerHTML =
+            (price < original ? `<span class="old-price">${original.toFixed(2)}</span> ` : '') + price.toFixed(2);
+
+        // Customer Reviews
+        const rating = Number(p.average_rating || 0);
+
+        document.getElementById('qv-rating').innerHTML = `
+            ${Array.from({length: 5}, (_, i) =>
+                `<div class="rating-star"><i class="${i < Math.round(rating) ? 'fas fa-star' : 'far fa-star'}"></i></div>`
+            ).join('')}
+            <span>(${p.review_count || 0} Reviews)</span>
+        `;
+
+        // Product Images
+        const images = [p.cover_image, ...(p.gallery_images || []).map(i => i.image)]
+            .filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3);
+
+        document.querySelectorAll('#product-quickview .thumb-wrapper').forEach((el, i) => {
+            el.classList.toggle('hide', !images[i]);
+            if (images[i]) {
+                el.querySelector('img').src = images[i];
+                el.querySelector('.product-thumb').style.backgroundImage = `url("${images[i]}")`;
+            }
+        });
+
+        document.querySelectorAll('#qv-thumbnails .thumb-filter').forEach((el, i) => {
+            el.classList.toggle('hide', !images[i]);
+            if (images[i]) el.querySelector('img').src = images[i];
+            el.classList.toggle('active', i === 0);
+        });
+
+        // Quantity and Cart
+        const quantity = document.getElementById('qv-quantity');
+        quantity.value = 1;
+        quantity.dataset.stock = p.stock;
+const cartBtn = document.getElementById('qv-add-cart');
+cartBtn.dataset.productId = p.id;
+cartBtn.dataset.offerSource = p.offer_source || '';
+cartBtn.dataset.offerId = p.offer_id || '';
+
+document.getElementById('qv-wishlist').dataset.itemId = p.id; 
+
+    } catch (error) {
+        console.error('Quick View Error:', error);
+    }
+});
+
+// Quick View Quantity Plus
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.qv-plus')) {
+        const input = document.getElementById('qv-quantity');
+        const stock = Number(input.dataset.stock) || 0;
+        const qty = Number(input.value) || 1;
+
+        if (qty < stock) input.value = qty + 1;
+        document.getElementById('qv-add-cart').dataset.quantity = input.value;
+    }
+});
+
+// Quick View Quantity Minus
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.qv-minus')) {
+        const input = document.getElementById('qv-quantity');
+        const qty = Number(input.value) || 1;
+
+        if (qty > 1) input.value = qty - 1;
+        document.getElementById('qv-add-cart').dataset.quantity = input.value;
+    }
+});
+});
 </script>
 {% block extra_js %}{% endblock %}
 

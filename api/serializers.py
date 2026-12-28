@@ -6,8 +6,7 @@ from app.views import *
 from django.contrib.auth.hashers import make_password,check_password
 from django.utils import timezone
 from django.db.models import Q
-from django.db.models import Avg
-
+from django.db.models import Avg, Count
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -178,6 +177,16 @@ class SubCategorySerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 # ==========================================
+# PRODUCT IMAGE SERIALIZER
+# ==========================================
+
+class ProductImageSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ProductImage
+        fields = ['id', 'product', 'image', 'created_at']
+
+# ==========================================
 # PRODUCT SERIALIZER
 # ==========================================
 
@@ -189,7 +198,7 @@ class ProductSerializer(serializers.ModelSerializer):
         decimal_places=2,
         read_only=True
     )
-
+    gallery_images = ProductImageSerializer(source='images', many=True, read_only=True)
     discount_amount = serializers.SerializerMethodField()
     final_price = serializers.SerializerMethodField()
     discount_applied = serializers.SerializerMethodField()
@@ -199,30 +208,27 @@ class ProductSerializer(serializers.ModelSerializer):
     reviews = serializers.SerializerMethodField()
 
     offer_source = serializers.CharField(read_only=True, default='')
-    offer_id = serializers.CharField(
-        read_only=True,
-        allow_null=True,
-        default=''
-    )
-
+    offer_id = serializers.CharField(read_only=True, allow_null=True, default='')
     offer_name = serializers.CharField(read_only=True, default='')
     offer_badge = serializers.CharField(read_only=True, default='')
 
     offer_discount_amount = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        read_only=True,
+        max_digits=10, decimal_places=2, read_only=True,
         default=Decimal('0.00')
     )
-
     offer_final_price = serializers.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        read_only=True,
-        default=None
+        max_digits=10, decimal_places=2, read_only=True, default=None
     )
 
+    unit_display = serializers.SerializerMethodField()
+    category_name = serializers.CharField(source='category.name', read_only=True, default='')
+
+    def get_unit_display(self, obj):
+        return obj.unit.name if obj.unit else ''
+
     def get_best_discount(self, obj):
+        if hasattr(obj, '_best_discount_cache'):
+            return obj._best_discount_cache
 
         today = timezone.localdate()
 
@@ -233,40 +239,31 @@ class ProductSerializer(serializers.ModelSerializer):
             end_date__gte=today
         ).filter(
             Q(banner_type='normal') |
-            Q(
-                banner_type='priority',
-                payment_status__in=['paid', 'not_required']
-            )
+            Q(banner_type='priority', payment_status__in=['paid', 'not_required'])
         ).order_by('-created_at').first()
 
         banner_discount = Decimal('0.00')
 
         if banner:
-
             if banner.offer_type == 'percentage':
-
-                banner_discount = (
-                    obj.price * banner.offer_amount
-                ) / Decimal('100')
-
+                banner_discount = (obj.price * banner.offer_amount) / Decimal('100')
             else:
-
                 banner_discount = banner.offer_amount
 
         standalone = get_product_discount(obj)
-
         standalone_discount = Decimal('0.00')
 
         if standalone:
-
             standalone_discount = standalone.calculate_discount(
                 obj.price
             )['discount_amount']
 
-        return min(
+        obj._best_discount_cache = min(
             max(banner_discount, standalone_discount),
             obj.price
         ).quantize(Decimal('0.01'))
+
+        return obj._best_discount_cache
 
     def get_discount_amount(self, obj):
         return self.get_best_discount(obj)
@@ -277,62 +274,49 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_discount_applied(self, obj):
         return self.get_best_discount(obj) > 0
 
+    def get_review_data(self, obj):
+        if not hasattr(obj, '_review_data_cache'):
+            obj._review_data_cache = Review.objects.filter(
+                product=obj, status='published'
+            ).aggregate(
+                avg_rating=Avg('rating'),
+                count=Count('id')
+            )
+        return obj._review_data_cache
+
     def get_average_rating(self, obj):
-
-        result = Review.objects.filter(
-            product=obj,
-            status='published'
-        ).aggregate(avg_rating=Avg('rating'))
-
-        return round(result['avg_rating'], 1) if result['avg_rating'] else 0
+        avg = self.get_review_data(obj)['avg_rating']
+        return round(avg, 1) if avg else 0
 
     def get_review_count(self, obj):
+        return self.get_review_data(obj)['count']
 
-        return Review.objects.filter(
-            product=obj,
-            status='published'
-        ).count()
-
-    # Fetch all published reviews for the product
     def get_reviews(self, obj):
-
         reviews = Review.objects.filter(
-            product=obj,
-            status='published'
+            product=obj, status='published'
         )
+        return ReviewSerializer(reviews, many=True).data
 
-        return ReviewSerializer(
-            reviews,
-            many=True
-        ).data
     def get_fields(self):
         fields = super().get_fields()
 
         if self.context.get('shop_list'):
             for field in [
-                'discount_amount',
-                'final_price',
-                'discount_applied',
-                'average_rating',
-                'review_count',
-                'reviews',
+                'discount_amount', 'final_price', 'discount_applied',
+                'average_rating', 'review_count', 'reviews',
             ]:
                 fields.pop(field, None)
 
+        if self.context.get('quick_view'):
+            fields.pop('reviews', None)
+
         return fields
+
     class Meta:
         model = Product
         fields = "__all__"
 
-# ==========================================
-# PRODUCT IMAGE SERIALIZER
-# ==========================================
 
-class ProductImageSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = ProductImage
-        fields = ['id', 'product', 'image', 'created_at']
 
 # ==========================================
 # PRODUCT VARIANT VALUE SERIALIZER
@@ -402,7 +386,14 @@ class ServiceSerializer(serializers.ModelSerializer):
     offer_id = serializers.CharField(read_only=True, allow_null=True, default='')
     offer_name = serializers.CharField(read_only=True, default='')
     offer_badge = serializers.CharField(read_only=True, default='')
-
+    location_type_display = serializers.CharField(source='get_location_type_display', read_only=True)
+    service_mode_display = serializers.CharField(source='get_service_mode_display', read_only=True)
+    availability_type_display = serializers.CharField(source='get_availability_type_display', read_only=True)
+    service_category_name = serializers.CharField(
+        source='service_category.name',
+        read_only=True,
+        default=''
+    )
     offer_discount_amount = serializers.DecimalField(
         max_digits=10,
         decimal_places=2,
@@ -1093,33 +1084,20 @@ class ReviewSerializer(serializers.ModelSerializer):
 # ==========================================
 # HOME PAGE SERIALIZERS
 # ==========================================
-
 class HomeProductSerializer(ProductSerializer):
 
-    """
-    Homepage APIs only.
-    Uses offer values already attached by attach_latest_offers().
-    Existing ProductSerializer remains unchanged.
-    """
+    class Meta(ProductSerializer.Meta):
+        fields = '__all__'
 
     def get_discount_amount(self, obj):
-        return getattr(
-            obj,
-            'offer_discount_amount',
-            Decimal('0.00')
-        )
+        return getattr(obj, 'offer_discount_amount', Decimal('0.00'))
 
     def get_final_price(self, obj):
-        return getattr(
-            obj,
-            'offer_final_price',
-            obj.price
-        )
+        return getattr(obj, 'offer_final_price', obj.price)
 
     def get_discount_applied(self, obj):
         return self.get_discount_amount(obj) > 0
-
-
+    
 # WEEKLY BEST SELLING PRODUCT CATEGORY SERIALIZER
 
 class WeeklyBestSellingCategorySerializer(serializers.ModelSerializer):

@@ -63,7 +63,8 @@
                                                 {% with image_class="two" %}
                                                     <div class="thumb-wrapper {{ image_class }} filterd-items hide">
                                                         <div class="product-thumb zoom"
-                                                            onmousemove="zoom(event)"
+                                                             onmousemove="zoom(event)"
+                                                onmouseleave="this.style.backgroundSize='contain'; this.style.backgroundPosition='center';"
                                                             style="background-image: url('{{ product_image.image.url }}')">
                                                             <img src="{{ product_image.image.url }}" alt="{{ product.name }}">
                                                         </div>
@@ -73,7 +74,8 @@
                                             {% elif forloop.counter == 2 %}
                                                 <div class="thumb-wrapper three filterd-items hide">
                                                     <div class="product-thumb zoom"
-                                                        onmousemove="zoom(event)"
+                                                         onmousemove="zoom(event)"
+                                                onmouseleave="this.style.backgroundSize='contain'; this.style.backgroundPosition='center';"
                                                         style="background-image: url('{{ product_image.image.url }}')">
                                                         <img src="{{ product_image.image.url }}" alt="{{ product.name }}">
                                                     </div>
@@ -82,7 +84,8 @@
                                             {% elif forloop.counter == 3 %}
                                                 <div class="thumb-wrapper four filterd-items hide">
                                                     <div class="product-thumb zoom"
-                                                        onmousemove="zoom(event)"
+                                                         onmousemove="zoom(event)"
+                                                onmouseleave="this.style.backgroundSize='contain'; this.style.backgroundPosition='center';"
                                                         style="background-image: url('{{ product_image.image.url }}')">
                                                         <img src="{{ product_image.image.url }}" alt="{{ product.name }}">
                                                     </div>
@@ -91,7 +94,8 @@
                                             {% elif forloop.counter == 4 %}
                                                 <div class="thumb-wrapper five filterd-items hide">
                                                     <div class="product-thumb zoom"
-                                                        onmousemove="zoom(event)"
+                                                         onmousemove="zoom(event)"
+                                                onmouseleave="this.style.backgroundSize='contain'; this.style.backgroundPosition='center';"
                                                         style="background-image: url('{{ product_image.image.url }}')">
                                                         <img src="{{ product_image.image.url }}" alt="{{ product.name }}">
                                                     </div>
@@ -674,12 +678,12 @@
                                                     <i class="fa-solid fa-arrows-retweet"></i>
                                                 </a>
 
-                                                <div class="single-action openuptip cta-quickview product-details-popup-btn"
-                                                    data-product-id="{{ related.product_id }}"
-                                                    data-flow="up"
-                                                    title="Quick View">
-                                                    <i class="fa-regular fa-eye"></i>
-                                                </div>
+<div class="single-action openuptip cta-quickview product-details-popup-btn"
+     data-product-id="{{ related.id }}"
+     data-flow="up"
+     title="Quick View">
+    <i class="fa-regular fa-eye"></i>
+</div>
 
                                             </div>
                                         </div>

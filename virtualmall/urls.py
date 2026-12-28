@@ -28,8 +28,7 @@ urlpatterns = [
     path('', app_views.index, name='index'),
     path('shop/', app_views.shop, name='shop'),
     path('shop/<path:filters>/', app_views.shop, name='shop_filtered'),
-    path('product-quick-view/<str:product_id>/',app_views.product_quick_view,name='product_quick_view'),
-    path('search/', app_views.global_search, name='global_search'),
+    path('search/<str:query>/', app_views.global_search, name='global_search'),
     path('categories/', app_views.categories_page, name='categories'),
     path('product/<slug:slug>/',app_views.product_detail,name='product_detail'),
 
@@ -50,7 +49,7 @@ urlpatterns = [
     path('compare/add/<int:product_id>/', app_views.add_to_compare, name='add_to_compare'),
 
     path('services/', app_views.services_page, name='services'),
-    path('services/<slug:category_slug>/', app_views.services_page, name='services_by_category'),
+    path('services/<path:filters>/', app_views.services_page, name='services_filtered'),
     path('service/<slug:slug>/',app_views.service_detail,name='service_detail'),
     path('service-booking/<slug:slug>/',app_views.create_service_booking,name='create_service_booking'),
     path('service-quick-view/<int:service_id>/',app_views.service_quick_view,name='service_quick_view'),
