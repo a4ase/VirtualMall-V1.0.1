@@ -908,242 +908,125 @@
 
                         </div>
 
-                        <!-- PAYMENT DETAILS -->
+<!-- PAYMENT DETAILS -->
+<div class="tab-pane fade"
+     id="payment-tab-pane"
+     role="tabpanel"
+     aria-labelledby="payment-tab"
+     tabindex="0">
 
-                        <div class="tab-pane fade"
-                            id="payment-tab-pane"
-                            role="tabpanel"
-                            aria-labelledby="payment-tab"
-                            tabindex="0">
-
-                            <div class="single-tab-content-shop-details">
-
-                                <h4 class="title mb--20">
-                                    Payment & Amount Breakdown
-                                </h4>
-
-<div class="table-responsive table-shop-details-pd">
-
-    <table class="table">
-        <tbody>
-
-            {% if booking.vendor %}
-
-                <!-- SHOP NAME -->
-                <tr>
-                    <td>Shop Name</td>
-                    <td>
-                        <div class="d-flex align-items-center gap-2">
-
-                            {% if booking.vendor.logo %}
-                                <img src="{{ booking.vendor.logo.url }}"
-                                     alt="Shop Logo"
-                                     style="width:40px; height:40px; object-fit:contain;">
-                            {% endif %}
-
-                            <strong>
-                                {{ booking.vendor.shop_name|default:booking.vendor.name|default:"Not Available" }}
-                            </strong>
-
-                        </div>
-                    </td>
-                </tr>
-
-                <!-- CONTACT PERSON -->
-                {% if booking.vendor.contact_person %}
-                <tr>
-                    <td>Contact Person</td>
-                    <td>{{ booking.vendor.contact_person }}</td>
-                </tr>
-                {% endif %}
-
-                <!-- PHONE -->
-                <tr>
-                    <td>Phone Number</td>
-                    <td>
-                        {% if booking.vendor.phone %}
-                            <a href="tel:{{ booking.vendor.phone }}">
-                                {{ booking.vendor.phone }}
-                            </a>
-                        {% else %}
-                            Not Available
-                        {% endif %}
-                    </td>
-                </tr>
-
-                <!-- WHATSAPP -->
-                {% if booking.vendor.whatsapp %}
-                <tr>
-                    <td>WhatsApp</td>
-                    <td>
-                        <a href="https://wa.me/91{{ booking.vendor.whatsapp }}" target="_blank">
-                            {{ booking.vendor.whatsapp }}
-                        </a>
-                    </td>
-                </tr>
-                {% endif %}
-
-                <!-- EMAIL -->
-                <tr>
-                    <td>Email Address</td>
-                    <td>
-                        {% if booking.vendor.support_email or booking.vendor.email %}
-                            <a href="mailto:{{ booking.vendor.support_email|default:booking.vendor.email }}">
-                                {{ booking.vendor.support_email|default:booking.vendor.email }}
-                            </a>
-                        {% else %}
-                            Not Available
-                        {% endif %}
-                    </td>
-                </tr>
-
-                <!-- SHOP ADDRESS -->
-                <tr>
-                    <td>Shop Address</td>
-                    <td>
-                        {% if booking.vendor.vendor_address %}
-                            {{ booking.vendor.vendor_address|linebreaksbr }}
-                        {% elif booking.vendor.address %}
-                            {{ booking.vendor.address|linebreaksbr }}
-                        {% else %}
-                            Not Available
-                        {% endif %}
-                    </td>
-                </tr>
-
-                <!-- CITY -->
-                <tr>
-                    <td>City</td>
-                    <td>
-                        {{ booking.vendor.vendor_city|default:booking.vendor.city|default:"Not Available" }}
-                    </td>
-                </tr>
-
-                <!-- STATE -->
-                <tr>
-                    <td>State</td>
-                    <td>
-                        {{ booking.vendor.vendor_state|default:booking.vendor.state|default:"Not Available" }}
-                    </td>
-                </tr>
-
-                <!-- PIN CODE -->
-                <tr>
-                    <td>PIN Code</td>
-                    <td>
-                        {{ booking.vendor.vendor_pincode|default:booking.vendor.pincode|default:"Not Available" }}
-                    </td>
-                </tr>
-
-            {% else %}
-
-                <tr>
-                    <td>Shop Name</td>
-                    <td><strong>Admin Booking</strong></td>
-                </tr>
-
-            {% endif %}
-
-        </tbody>
-    </table>
-
-</div>
-
-                            </div>
-
-                        </div>
-<div class="tab-pane fade" id="profile-tab-panes" role="tabpanel" aria-labelledby="profile-tabt" tabindex="0">
     <div class="single-tab-content-shop-details">
-        <div class="product-details-review-product-style">
-            <div class="row g-4">
 
-                <!-- Left Side: Submit Review -->
-                <div class="col-lg-6">
-                    <div class="submit-review-area">
-                        <h5 class="title">Submit Your Review</h5>
+        <h4 class="title mb--20">Payment Details</h4>
 
-                        {% if booking.booking_status == 'completed' and booking.service %}
-                            {% if not review %}
-                                <div class="product-review-item mb-3 active">
-                                    <div class="review-product-heading" onclick="toggleReviewForm(this)">
-                                        <h6>{{ booking.service_name }}</h6>
-                                        <i class="fa-solid fa-chevron-down review-arrow"></i>
-                                    </div>
+        <div class="table-responsive table-shop-details-pd">
+            <table class="table">
+                <tbody>
 
-                                    <div class="review-product-content" style="display:block;">
-                                        <form action="{% url 'submit_service_review' booking.booking_id %}" method="POST" class="single-product-review-form">
-                                            {% csrf_token %}
+                    <tr>
+                        <td>Booking ID</td>
+                        <td><strong>{{ booking.booking_id }}</strong></td>
+                    </tr>
 
-                                            <div class="your-rating">
-                                                <span>Your Rating Of This Service :</span>
-                                                <div class="stars">
-                                                    {% for i in "12345" %}
-                                                        <input type="radio" name="rating" value="{{ forloop.counter }}" id="service_rating_{{ forloop.counter }}" required>
-                                                        <label for="service_rating_{{ forloop.counter }}">
-                                                            <i class="fa-solid fa-star"></i>
-                                                        </label>
-                                                    {% endfor %}
-                                                </div>
-                                            </div>
+                    <tr>
+                        <td>Payment Status</td>
+                        <td>
+                            <strong>{{ booking.get_payment_status_display }}</strong>
+                        </td>
+                    </tr>
 
-                                            <div class="half-input-wrapper">
-                                                <div class="half-input">
-                                                    <input type="text" name="title" placeholder="Review Title">
-                                                </div>
-                                            </div>
+                    <tr>
+                        <td>Payment Method</td>
+                        <td>{{ booking.get_payment_method_display }}</td>
+                    </tr>
 
-                                            <textarea name="body" placeholder="Write Your Review" required></textarea>
+                    <tr>
+                        <td>Transaction ID</td>
+                        <td>
+                            {{ booking.transaction_id|default:"Not Available" }}
+                        </td>
+                    </tr>
 
-                                            <button type="submit" class="rts-btn btn-primary">SUBMIT REVIEW</button>
-                                        </form>
-                                    </div>
-                                </div>
+                    <tr>
+                        <td>Package Name</td>
+                        <td>{{ booking.package_name|default:"Not Available" }}</td>
+                    </tr>
+
+                    <tr>
+                        <td>Pricing Unit</td>
+                        <td>{{ booking.pricing_unit|default:"Not Available" }}</td>
+                    </tr>
+
+                    <tr>
+                        <td>Package Amount</td>
+                        <td>₹{{ booking.package_price|default:booking.service_price }}</td>
+                    </tr>
+
+                    {% if booking.discount_amount > 0 %}
+                    <tr>
+                        <td>Discount</td>
+                        <td class="text-success">- ₹{{ booking.discount_amount }}</td>
+                    </tr>
+                    {% endif %}
+
+                    {% if booking.addon_amount > 0 %}
+                    <tr>
+                        <td>Additional Charges</td>
+                        <td>₹{{ booking.addon_amount }}</td>
+                    </tr>
+                    {% endif %}
+
+                    <tr>
+                        <td>Paid Date</td>
+                        <td>
+                            {% if booking.paid_at %}
+                                {{ booking.paid_at|date:"d M Y, h:i A" }}
                             {% else %}
-                                <p>You have already submitted a review for this service.</p>
+                                Not Paid
                             {% endif %}
-                        {% else %}
-                            <p>You can submit a review after completing the service.</p>
-                        {% endif %}
-                    </div>
-                </div>
+                        </td>
+                    </tr>
 
-                <!-- Right Side: Submitted Reviews -->
-                <div class="col-lg-6">
-                    <div class="submitted-reviews-area">
-                        <h5 class="title">Submitted Reviews</h5>
+                    {% if booking.refund_status != 'not_required' %}
+                    <tr>
+                        <td>Refund Status</td>
+                        <td>{{ booking.get_refund_status_display }}</td>
+                    </tr>
 
-                        {% if review %}
-                            <div class="submitted-review-item mb-3">
-                                <h6>{{ booking.service_name }}</h6>
+                    <tr>
+                        <td>Refund Amount</td>
+                        <td>₹{{ booking.refund_amount|default:"0.00" }}</td>
+                    </tr>
 
-                                <div class="your-rating">
-                                    <span>Your Rating:</span>
-                                    {% for i in "12345" %}
-                                        {% if forloop.counter <= review.rating %}
-                                            <i class="fa-solid fa-star" style="color:#ff9f00;"></i>
-                                        {% else %}
-                                            <i class="fa-regular fa-star"></i>
-                                        {% endif %}
-                                    {% endfor %}
-                                </div>
+                    <tr>
+                        <td>Refund Transaction ID</td>
+                        <td>{{ booking.refund_transaction_id|default:"Not Available" }}</td>
+                    </tr>
 
-                                {% if review.title %}
-                                    <h6>{{ review.title }}</h6>
-                                {% endif %}
+                    <tr>
+                        <td>Refund Date</td>
+                        <td>
+                            {% if booking.refund_date %}
+                                {{ booking.refund_date|date:"d M Y, h:i A" }}
+                            {% else %}
+                                Not Available
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endif %}
 
-                                <p>{{ review.body }}</p>
-                                <small>{{ review.get_status_display }}</small>
-                            </div>
-                        {% else %}
-                            <p>No reviews submitted yet.</p>
-                        {% endif %}
-                    </div>
-                </div>
+                    <tr>
+                        <td><strong>Total Amount</strong></td>
+                        <td><strong>₹{{ booking.total_amount }}</strong></td>
+                    </tr>
 
-            </div>
+                </tbody>
+            </table>
         </div>
+
     </div>
 </div>
+
 
                         </div>
 

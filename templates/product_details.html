@@ -670,13 +670,12 @@
                                                 <i class="fa-light fa-heart"></i>
 
                                             </div>
-
-                                                <a href="{% url 'add_to_compare' product.pk %}"
-                                                class="single-action openuptip"
-                                                data-flow="up"
-                                                title="Compare">
-                                                    <i class="fa-solid fa-arrows-retweet"></i>
-                                                </a>
+<div class="single-action openuptip compare-btn"
+     data-product-id="{{ related.pk }}"
+     data-flow="up"
+     title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</div>
 
 <div class="single-action openuptip cta-quickview product-details-popup-btn"
      data-product-id="{{ related.id }}"

@@ -393,15 +393,12 @@
 
                                 <i class="fa-light fa-heart"></i>
                             </div>
-
-                            <a href="{% url 'add_to_compare' item.pk %}"
-                               class="single-action openuptip"
-                               data-flow="up"
-                               title="Compare">
-
-                                <i class="fa-solid fa-arrows-retweet"></i>
-                            </a>
-
+<div class="single-action openuptip compare-btn"
+     data-product-id="{{ item.pk }}"
+     data-flow="up"
+     title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</div>
                             <div class="single-action openuptip cta-quickview product-details-popup-btn"
                                  data-product-id="{{ item.product_id }}"
                                  data-flow="up"
@@ -523,7 +520,31 @@
                             {% endif %}
 
                         </a>
+<div class="action-share-option">
 
+    <div class="single-action openuptip message-show-action wishlist-btn"
+         data-item-type="service"
+         data-item-id="{{ item.id }}"
+         data-flow="up"
+         title="Add To Wishlist">
+        <i class="fa-light fa-heart"></i>
+    </div>
+
+    <div class="single-action openuptip service-compare-btn"
+         data-service-id="{{ item.pk }}"
+         data-flow="up"
+         title="Compare">
+        <i class="fa-solid fa-arrows-retweet"></i>
+    </div>
+
+    <div class="single-action openuptip product-details-popup-btn"
+         data-service-id="{{ item.id }}"
+         data-flow="up"
+         title="Quick View">
+        <i class="fa-regular fa-eye"></i>
+    </div>
+
+</div>
                     </div>
 
                     <div class="body-content">

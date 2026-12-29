@@ -1228,7 +1228,7 @@ $(document).on('click', '.cart-remove-btn', function (e) {
         }
     });
 });
-// COMMON PRODUCT QUICK VIEW
+
 // COMMON PRODUCT QUICK VIEW
 $(document).on('click', '.product-details-popup-btn[data-product-id]', function (e) {
     e.preventDefault();
@@ -1653,7 +1653,7 @@ function renderServiceComparison(services) {
         function (service) {
 
             return `
-                <a href="/service/${encodeURIComponent(service.slug)}/"
+                <a href="/services/${encodeURIComponent(service.slug)}/"
                    class="rts-btn btn-primary radious-sm with-icon">
 
                     <div class="btn-text">

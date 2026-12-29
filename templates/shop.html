@@ -110,7 +110,7 @@
 
         <div class="button-area">
             <button type="submit" class="rts-btn">Filter</button>
-            <a href="{% url 'shop' %}" class="rts-btn">Reset Filter</a>
+            <a href="{% url 'shop' %}" class="rts-btn ">Reset Filter</a>
         </div>
     </div>
 </form>
@@ -144,202 +144,6 @@
     <!-- shop[ grid sidebar wrapper end -->
 
     <!-- Modal -->
-
-{% if show_compare_modal %}
-<div class="modal modal-compare-area-start fade show"
-     id="exampleModal"
-     style="display: block;"
-     tabindex="-1"
-     aria-labelledby="exampleModalLabel"
-     aria-modal="true"
-     role="dialog">
-{% else %}
-<div class="modal modal-compare-area-start fade"
-     id="exampleModal"
-     tabindex="-1"
-     aria-labelledby="exampleModalLabel"
-     aria-hidden="true">
-{% endif %}
-
-    <div class="modal-dialog">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h1 class="modal-title fs-5" id="exampleModalLabel">
-                    Products Compare
-                </h1>
-                <a href="{% url 'shop' %}"
-                class="btn-close"
-                aria-label="Close">
-                </a>
-            </div>
-
-            <div class="modal-body">
-
-                {% if compare_products %}
-
-                    <!-- Preview -->
-                    <div class="compare-main-wrapper-body">
-
-                        <div class="single-compare-elements name">
-                            Preview
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements">
-                            <div class="thumbnail-preview">
-                                {% if product.cover_image %}
-                                    <img src="{{ product.cover_image.url }}"
-                                         alt="{{ product.name }}">
-                                {% else %}
-                                    <img src="{% static 'landing/images/product-details.jpg' %}"
-                                         alt="{{ product.name }}">
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Product Name -->
-                    <div class="compare-main-wrapper-body productname spacifiq">
-
-                        <div class="single-compare-elements name">
-                            Name
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements">
-                            <p>{{ product.name }}</p>
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Price -->
-                    <div class="compare-main-wrapper-body productname">
-
-                        <div class="single-compare-elements name">
-                            Price
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements price">
-                            <p>₹{{ product.price }}</p>
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Description -->
-                    <div class="compare-main-wrapper-body productname">
-
-                        <div class="single-compare-elements name">
-                            Description
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements discription">
-                            <p>{{ product.description|default:"No description available." }}</p>
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Rating -->
-                    <div class="compare-main-wrapper-body productname">
-
-                        <div class="single-compare-elements name">
-                            Rating
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements">
-
-                            <div class="rating">
-                                <i class="fa-solid fa-star"></i>
-                                <span>Not available</span>
-                            </div>
-
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Stock Status -->
-                    <div class="compare-main-wrapper-body productname">
-
-                        <div class="single-compare-elements name">
-                            Stock Status
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements">
-
-                            {% if product.stock > 0 and product.status == 'active' %}
-                                <div class="instocks">
-                                    <span>In Stock</span>
-                                </div>
-                            {% else %}
-                                <div class="outstocks">
-                                    <span class="out-stock">Out Of Stock</span>
-                                </div>
-                            {% endif %}
-
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                    <!-- Buy Now -->
-                    <div class="compare-main-wrapper-body productname">
-
-                        <div class="single-compare-elements name">
-                            Buy Now
-                        </div>
-
-                        {% for product in compare_products %}
-                        <div class="single-compare-elements">
-
-                            <div class="cart-counter-action">
-                                <a href="{% url 'product_detail' product.slug %}"
-                                   class="rts-btn btn-primary radious-sm with-icon">
-
-                                    <div class="btn-text">
-                                        View Product
-                                    </div>
-
-                                    <div class="arrow-icon">
-                                        <i class="fa-regular fa-arrow-right"></i>
-                                    </div>
-
-                                    <div class="arrow-icon">
-                                        <i class="fa-regular fa-arrow-right"></i>
-                                    </div>
-
-                                </a>
-                            </div>
-
-                        </div>
-                        {% endfor %}
-
-                    </div>
-
-                {% else %}
-
-                    <div class="text-center py-4">
-                        <p>No products available for comparison.</p>
-                    </div>
-
-                {% endif %}
-
-            </div>
-        </div>
-    </div>
-</div>
-{% if show_compare_modal %}
-<div class="modal-backdrop fade show"></div>
-{% endif %}
 
 <script>
 const filterForm = document.getElementById('shop-filter-form');
@@ -452,9 +256,12 @@ const data = await response.json();
                             <div class="single-action openuptip message-show-action wishlist-btn" data-item-type="product" data-item-id="${product.id}" data-flow="up" title="Add To Wishlist">
                                 <i class="fa-light fa-heart"></i>
                             </div>
-                            <a href="${compareProductUrl}" class="single-action openuptip" data-flow="up" title="Compare">
-                                <i class="fa-solid fa-arrows-retweet"></i>
-                            </a>
+<div class="single-action openuptip compare-btn"
+     data-product-id="${product.id}"
+     data-flow="up"
+     title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</div>
 <div class="single-action openuptip cta-quickview product-details-popup-btn"
      data-product-id="${product.id}" data-flow="up" title="Quick View">
     <i class="fa-regular fa-eye"></i>

@@ -184,72 +184,46 @@
                 </div>
             </div>
 
-            <!-- Cart Total Area -->
-            <div class="col-xl-3 col-lg-12 col-md-12 col-12 order-1 order-xl-2 order-lg-1 order-md-1 order-sm-1">
+<!-- Cart Total Area -->
+<div class="col-xl-3 col-lg-12 col-md-12 col-12 order-1 order-xl-2 order-lg-1 order-md-1 order-sm-1">
+    <div class="cart-total-area-start-right">
+        <h5 class="title">Cart Totals</h5>
 
-                <div class="cart-total-area-start-right">
+        <div class="subtotal">
+            <span>Total Products</span>
+            <h6 class="price">{{ total_products }}</h6>
+        </div>
 
-                    <h5 class="title">Cart Totals</h5>
+        <div class="subtotal">
+            <span>Total Quantity</span>
+            <h6 class="price">{{ total_quantity }}</h6>
+        </div>
 
-                    <div class="subtotal">
-                        <span>Subtotal</span>
-                        <h6 class="price">$1100.00</h6>
-                    </div>
+        <div class="subtotal">
+            <span>Subtotal</span>
+            <h6 class="price">₹{{ original_cart_total|floatformat:2 }}</h6>
+        </div>
 
-                    <div class="shipping">
-                        <span>Shipping</span>
+        <div class="subtotal">
+            <span>Total Discount</span>
+            <h6 class="price text-success">- ₹{{ total_discount|floatformat:2 }}</h6>
+        </div>
 
-                        <ul>
-                            <li>
-                                <input type="radio" id="f-option" name="selector">
-                                <label for="f-option">Free Shipping</label>
-                                <div class="check"></div>
-                            </li>
-
-                            <li>
-                                <input type="radio" id="s-option" name="selector">
-                                <label for="s-option">Flat Rate</label>
-
-                                <div class="check">
-                                    <div class="inside"></div>
-                                </div>
-                            </li>
-
-                            <li>
-                                <input type="radio" id="t-option" name="selector">
-                                <label for="t-option">Local Pickup</label>
-
-                                <div class="check">
-                                    <div class="inside"></div>
-                                </div>
-                            </li>
-
-                            <li>
-                                <p>
-                                    Shipping options will be updated
-                                    during checkout
-                                </p>
-
-                                <p class="bold">Calculate Shipping</p>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div class="bottom">
-                        <div class="wrapper">
-                            <span>Subtotal</span>
-                            <h6 class="price">$1100.00</h6>
-                        </div>
-
-                        <div class="button-area">
-                           <a href="{% url 'checkout' %}" class="rts-btn btn-primary">
-    Proceed To Checkout
-</a>
-                        </div>
-                    </div>
-
-                </div>
+        <div class="bottom">
+            <div class="wrapper">
+                <span>Grand Total</span>
+                <h6 class="price">₹{{ cart_total|floatformat:2 }}</h6>
             </div>
+
+            <div class="button-area">
+                <a href="{% url 'checkout' %}" class="rts-btn btn-primary">
+                    Proceed To Checkout
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
 
         </div>
     </div>

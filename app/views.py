@@ -518,6 +518,8 @@ def cart(request):
         'cart_total': cart_total,
         'original_cart_total': original_cart_total,
         'total_discount': total_discount,
+        'total_products': len(cart_products),
+        'total_quantity': sum(item['quantity'] for item in cart_products),
     })
 
 def _err(msg, status=400):
@@ -2404,6 +2406,10 @@ def product_detail(request, slug):
     }
     return render(request, 'product_details.html', context)
 
+from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
+from django.db.models import Avg, Count, Q
+
 def add_to_compare(request, product_id):
 
     # Selected Product
@@ -2476,12 +2482,38 @@ def add_to_compare(request, product_id):
         product.pk for product in compare_products
     ]
 
-    # Open modal after redirect
-    request.session['show_compare_modal'] = True
-    request.session.modified = True
+    # Get comparison details
+    products = Product.objects.filter(
+        pk__in=request.session['compare_products']
+    ).annotate(
+        avg_rating=Avg(
+            'reviews__rating',
+            filter=Q(reviews__status='published')
+        ),
+        review_count=Count(
+            'reviews',
+            filter=Q(reviews__status='published')
+        )
+    )
 
-    return redirect('shop')
+    # JSON Response
+    product_data = [{
+        'id': p.pk,
+        'name': p.name,
+        'price': str(p.price),
+        'description': p.short_description or p.description,
+        'image': p.cover_image.url if p.cover_image else '',
+        'rating': round(p.avg_rating or 0, 1),
+        'review_count': p.review_count,
+        'stock': p.stock,
+        'slug': p.slug,
+        'status': 'In Stock' if p.status == 'active' and p.stock > 0 else 'Out Of Stock',
+    } for p in products]
 
+    return JsonResponse({
+        'success': True,
+        'products': product_data
+    })
 
 def service_detail(request, slug):
     today = timezone.localdate()
@@ -3116,11 +3148,9 @@ def service_quick_view(request, service_id):
 
     service = get_object_or_404(
         Service_db.objects.select_related(
-            'service_category',
-            'vendor'
+            'service_category', 'vendor'
         ).prefetch_related(
-            'images',
-            'packages__points'
+            'images', 'packages__points'
         ),
         id=service_id,
         status='active'
@@ -3128,17 +3158,26 @@ def service_quick_view(request, service_id):
 
     data = {
         'id': service.id,
+        'service_id': service.service_id,
         'slug': service.slug,
         'name': service.name,
         'category': service.service_category.name if service.service_category else '',
-        'description': service.short_description or service.description,
+        'description': service.description or '',
+        'short_description': service.short_description or '',
         'price': str(service.price),
         'compare_price': str(service.compare_price) if service.compare_price else '',
-        'duration': service.duration,
-        'duration_unit': service.duration_unit,
+        'duration': service.duration or '',
+        'duration_unit': service.get_duration_unit_display(),
         'cover_image': service.cover_image.url if service.cover_image else '',
         'location_type': service.get_location_type_display(),
         'service_mode': service.get_service_mode_display(),
+        'service_location': service.service_location or '',
+        'service_radius': service.service_radius or '',
+        'images': [
+            {'image': image.image.url}
+            for image in service.images.all()
+            if image.image
+        ],
         'packages': [
             {
                 'id': package.id,

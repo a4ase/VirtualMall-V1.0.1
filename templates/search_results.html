@@ -95,10 +95,12 @@ const collections = data.collections || [];
                                     data-flow="up" title="Add To Wishlist">
                                     <i class="fa-light fa-heart"></i>
                                 </span>
-                                <div class="single-action openuptip" data-flow="up" title="Compare"
-                                    data-bs-toggle="modal" data-bs-target="#exampleModal">
-                                    <i class="fa-solid fa-arrows-retweet"></i>
-                                </div>
+    <div class="single-action openuptip compare-btn"
+         data-product-id="${p.id}"
+         data-flow="up"
+         title="Compare">
+        <i class="fa-solid fa-arrows-retweet"></i>
+    </div>
                                 <div class="single-action openuptip cta-quickview product-details-popup-btn"
                                     data-product-id="${p.id}" data-flow="up" title="Quick View">
                                     <i class="fa-regular fa-eye"></i>
@@ -194,11 +196,12 @@ const collections = data.collections || [];
                                     data-flow="up" title="Add To Wishlist">
                                     <i class="fa-light fa-heart"></i>
                                 </div>
-                                <div class="single-action openuptip" data-flow="up"
-                                    title="Compare" data-bs-toggle="modal"
-                                    data-bs-target="#exampleModal">
-                                    <i class="fa-solid fa-arrows-retweet"></i>
-                                </div>
+<div class="single-action openuptip service-compare-btn"
+     data-service-id="${s.id}"
+     data-flow="up"
+     title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</div>
                                 <div class="single-action openuptip product-details-popup-btn"
                                     data-service-id="${s.id}" data-flow="up" title="Quick View">
                                     <i class="fa-regular fa-eye"></i>
@@ -393,5 +396,5 @@ if (!products.length && !services.length && !allOffers.length && !collections.le
 });
 </script>
 <!-- SHOP AREA END -->
-{% include 'service_quick_view_modal.html' %}
+
 {% endblock %}

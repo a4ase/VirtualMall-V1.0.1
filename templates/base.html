@@ -67,7 +67,7 @@
                         <div class="header-mid-wrapper-between">
                             <div class="nav-sm-left">
                                 <ul class="nav-h_top">
-                                    <li><a href="about.html">About Us</a></li>
+                                    <!-- <li><a href="about.html">About Us</a></li> -->
                                     <li><a href="{% url 'account' %}">My Account</a></li>
                                     <li><a href="{% url 'wishlist' %}">Wishlist</a></li>
                                 </ul>
@@ -391,19 +391,19 @@
                                         <li class="parent with-megamenu">
                                             <a href="{% url 'services' %}">Service</a>
                                         </li>
-                                        <li class="parent"><a href="about.html">About</a></li>
+                                        <!-- <li class="parent"><a href="about.html">About</a></li> -->
 <li class="parent">
     <a href="{% url 'vendor_register' %}">Vendor Registration</a>
 </li>
-                                        <li class="parent has-dropdown">
+                                        <!-- <li class="parent has-dropdown">
                                             <a class="nav-link" href="#">Vendors</a>
                                             <ul class="submenu">
                                                 <li><a class="sub-b" href="vendor-list.html">Vendor List</a></li>
                                                 <li><a class="sub-b" href="vendor-grid.html">Vendor Grid</a></li>
                                                 <li><a class="sub-b" href="vendor-details.html">Vendor Details</a></li>
                                             </ul>
-                                        </li>
-                                        <li class="parent has-dropdown">
+                                        </li> -->
+                                        <!-- <li class="parent has-dropdown">
                                             <a class="nav-link" href="#">Pages</a>
                                             <ul class="submenu">
                                                 <li><a class="sub-b" href="about.html">About</a></li>
@@ -418,8 +418,8 @@
                                                 <li><a class="sub-b" href="terms-condition.html">Terms &amp; Condition</a></li>
                                                 <li><a class="sub-b" href="404.html">Error</a></li>
                                             </ul>
-                                        </li>
-                                        <li class="parent has-dropdown">
+                                        </li> -->
+                                        <!-- <li class="parent has-dropdown">
                                             <a class="nav-link" href="#">Blog</a>
                                             <ul class="submenu">
                                                 <li><a class="sub-b" href="blog.html">Blog</a></li>
@@ -428,7 +428,7 @@
                                                 <li><a class="sub-b" href="blog-details.html">Blog Details</a></li>
                                             </ul>
                                         </li>
-                                        <li class="parent"><a href="contact.html">Contact</a></li>
+                                        <li class="parent"><a href="contact.html">Contact</a></li> -->
                                     </ul>
                                 </nav>
                             </div>
@@ -627,7 +627,7 @@
                                     <a href="{% url 'index' %}" class="main">Home</a>
                                 </li>
                                 <li>
-                                    <a href="" class="main">About</a>
+                                    <!-- <a href="" class="main">About</a> -->
                                 </li>
                                 <li>
                                     <a href="{% url 'shop' %}" class="main">Shop</a>
@@ -702,9 +702,9 @@
                                         <li><a class="mobile-menu-link" href="blog-list-right-sidebar.html">Blog List Right Sidebar</a></li>
                                     </ul>
                                 </li> -->
-                                <li>
+                                <!-- <li>
                                     <a href="" class="main">Contact Us</a>
-                                </li>
+                                </li> -->
                             </ul>
                         </nav>
 
@@ -803,7 +803,7 @@
                         </div>
                         <!-- single footer area wrapper -->
                         <!-- single footer area wrapper -->
-                        <div class="single-footer-wized">
+                        <!-- <div class="single-footer-wized">
                             <h3 class="footer-title">Shop Categories</h3>
                             <div class="footer-nav">
                                 <ul>
@@ -814,7 +814,7 @@
                                     <li><a href="#">Nest Stories</a></li>
                                 </ul>
                             </div>
-                        </div>
+                        </div> -->
                         <!-- single footer area wrapper -->
                         <!-- single footer area wrapper -->
                         <div class="single-footer-wized">
@@ -1072,22 +1072,20 @@
     <!--================= Preloader End Here =================-->
 <div class="search-input-area">
     <div class="container">
-        <div class="search-input-inner">
-            <form action="" method="GET" class="input-div">
-                <input
-                    id="searchInput1"
-                    class="search-input"
-                    type="text"
-                    name="q"
-                    placeholder="Search for products, categories, brands or services"
-                    value="{{ request.GET.q|default:'' }}"
-                    required
-                >
-                <button type="submit">
-                    <i class="far fa-search"></i>
-                </button>
-            </form>
-        </div>
+<div class="search-input-inner">
+<form id="global-search-form" action="" method="GET" class="input-div">
+    <input
+        type="text"
+        name="q"
+        placeholder="Search for products, categories, brands or services"
+        value="{{ request.GET.q|default:'' }}"
+        required
+    >
+    <button type="submit">
+        <i class="far fa-search"></i>
+    </button>
+</form>
+</div>
     </div>
     <div id="close" class="search-close-icon">
         <i class="far fa-times"></i>
@@ -1227,6 +1225,52 @@
     </div>
 
 </div>
+
+<!-- Modal -->
+
+<div class="modal modal-compare-area-start fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="exampleModalLabel">Products Compare</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="compare-main-wrapper-body" id="compare-preview">
+                    <div class="single-compare-elements name">Preview</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname spacifiq" id="compare-name">
+                    <div class="single-compare-elements name">Name</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname" id="compare-price">
+                    <div class="single-compare-elements name">Price</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname" id="compare-description">
+                    <div class="single-compare-elements name">Description</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname" id="compare-rating">
+                    <div class="single-compare-elements name">Rating</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname" id="compare-stock">
+                    <div class="single-compare-elements name">Stock Status</div>
+                </div>
+
+                <div class="compare-main-wrapper-body productname" id="compare-buy">
+                    <div class="single-compare-elements name">Buy Now</div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% include 'service_quick_view_modal.html' %}
 
     <!-- plugins js -->
     <script src="{% static 'landing/js/plugins.js' %}"></script>
@@ -1427,6 +1471,76 @@ document.addEventListener('click', function(e) {
 });
 });
 </script>
+<script>
+document.addEventListener("click", function (e) {
+    const btn = e.target.closest(".compare-btn");
+    if (!btn) return;
+
+    const productId = btn.dataset.productId;
+    if (!productId) return;
+
+    fetch(`/compare/add/${productId}/`)
+        .then(response => {
+            if (!response.ok) throw new Error("Compare API failed");
+            return response.json();
+        })
+        .then(data => {
+            if (!data.success) return;
+
+            const rows = {
+                "compare-preview": p => `
+                    <div class="single-compare-elements">
+                        <div class="thumbnail-preview">
+                            <img src="${p.image}" alt="${p.name}">
+                        </div>
+                    </div>`,
+                "compare-name": p => `
+                    <div class="single-compare-elements"><p>${p.name}</p></div>`,
+                "compare-price": p => `
+                    <div class="single-compare-elements price"><p>₹${p.price}</p></div>`,
+                "compare-description": p => `
+                    <div class="single-compare-elements discription"><p>${p.description || ''}</p></div>`,
+                "compare-rating": p => `
+                    <div class="single-compare-elements">
+                        <div class="rating">
+                            ${'<i class="fa-solid fa-star"></i>'.repeat(Math.round(p.rating))}
+                            <span>(${p.review_count})</span>
+                        </div>
+                    </div>`,
+                "compare-stock": p => `
+                    <div class="single-compare-elements">
+                        <div class="${p.status === 'In Stock' ? 'instocks' : 'outstocks'}">
+                            <span>${p.status}</span>
+                        </div>
+                    </div>`,
+                "compare-buy": p => `
+                    <div class="single-compare-elements">
+                        <a href="/product/${p.slug}/" class="rts-btn btn-primary">
+                            View Product
+                        </a>
+                    </div>`
+            };
+
+            Object.entries(rows).forEach(([id, render]) => {
+                const container = document.getElementById(id);
+                if (!container) return;
+
+                const label = container.querySelector(".single-compare-elements.name");
+                container.innerHTML = "";
+                if (label) container.appendChild(label);
+
+                data.products.forEach(p => {
+                    container.insertAdjacentHTML("beforeend", render(p));
+                });
+            });
+
+            const modal = document.getElementById("exampleModal");
+            if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
+        })
+        .catch(error => console.error("Compare Error:", error));
+});
+</script>
+
 {% block extra_js %}{% endblock %}
 
 </body></html>

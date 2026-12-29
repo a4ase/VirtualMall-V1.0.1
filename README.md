@@ -11,6 +11,11 @@
 - Implement vendor payout management.
 - Track vendor earnings and payout transactions.
 
-### 4. Package-Specific Discount Management
-- Allow admins to select specific service packages while creating discounts.
-- Apply discounts only to selected packages.
+### 4. Online Payment Integration
+- Integrate Razorpay Payment Gateway.
+- Enable online payments through UPI and Cards.
+- Verify payment status.
+
+### 5. Payment Failure Management
+- Handle failed payments.
+- Allow customers to retry payments.

@@ -145,11 +145,12 @@
                                                 data-flow="up" title="Add To Wishlist">
                                                 <i class="fa-light fa-heart"></i>
                                             </span>
-
-                                            <div class="single-action openuptip" data-flow="up" title="Compare" data-bs-toggle="modal" data-bs-target="#exampleModal">
-                                                <i class="fa-solid fa-arrows-retweet"></i>
-                                            </div>
-
+<div class="single-action openuptip compare-btn"
+         data-product-id="{{ product.pk }}"
+         data-flow="up"
+         title="Compare">
+        <i class="fa-solid fa-arrows-retweet"></i>
+    </div>
                                             <div class="single-action openuptip cta-quickview product-details-popup-btn"
                                                 data-product-id="{{ product.product_id }}" data-flow="up" title="Quick View">
                                                 <i class="fa-regular fa-eye"></i>

@@ -1047,13 +1047,12 @@ const badgeHTML = hasOffer ? `
                                     <i class="fa-light fa-heart"></i>
                                 </span>
 
-                                <span class="single-action openuptip"
-                                      data-flow="up"
-                                      title="Compare"
-                                      data-bs-toggle="modal"
-                                      data-bs-target="#exampleModal">
-                                    <i class="fa-solid fa-arrows-retweet"></i>
-                                </span>
+<span class="single-action openuptip compare-btn"
+      data-product-id="${productId}"
+      data-flow="up"
+      title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</span>
 
                                 <div class="single-action openuptip cta-quickview product-details-popup-btn"
                                      data-product-id="${productId}"
@@ -1485,15 +1484,12 @@ async function loadWeeklyBestSellingProducts() {
                                               title="Add To Wishlist">
                                             <i class="fa-light fa-heart"></i>
                                         </span>
-
-                                        <span class="single-action openuptip"
-                                              data-flow="up"
-                                              title="Compare"
-                                              data-bs-toggle="modal"
-                                              data-bs-target="#exampleModal">
-                                            <i class="fa-solid fa-arrows-retweet"></i>
-                                        </span>
-
+<span class="single-action openuptip compare-btn"
+      data-product-id="${productId}"
+      data-flow="up"
+      title="Compare">
+    <i class="fa-solid fa-arrows-retweet"></i>
+</span>
                                         <div class="single-action openuptip cta-quickview product-details-popup-btn"
                                              data-product-id="${productId}"
                                              data-flow="up"
@@ -1711,57 +1707,35 @@ async function loadHomePopularDiscounts() {
             const discountName = escapeHTML(discount.name || "");
 
             discountsHTML += `
+    <div class="col-lg-3 col-md-6 col-sm-12 col-12">
+        <div class="single-feature-card bg_image two"
+             style="${imageStyle}">
 
-                <div class="col-lg-3 col-md-6 col-sm-12 col-12">
+            <div class="content-area">
 
-                    <div class="single-feature-card bg_image one"
-                         style="${imageStyle}">
+                <a href="${discountURL}" class="rts-btn btn-primary">
+                    ${discountName}
+                </a>
 
-                        <div class="content-area">
+                <h3 class="title">
+                    ${escapeHTML(offerText)}
+                    <span>${itemNames}</span>
+                </h3>
 
-                            <a href="${discountURL}"
-                               class="rts-btn btn-primary">
-
-                                ${discountName}
-
-                            </a>
-
-                            <a href="${discountURL}"
-                               class="discount-feature-details-link">
-
-                                <h3 class="title">
-
-                                    ${escapeHTML(offerText)}
-
-                                    <br>
-
-                                    <span>${itemNames}</span>
-
-                                </h3>
-
-                            </a>
-
-                            <a href="${discountURL}"
-                               class="shop-now-goshop-btn">
-
-                                <span class="text">
-                                    ${buttonText}
-                                </span>
-
-                                <div class="plus-icon">
-                                    <i class="fa-sharp fa-regular fa-plus"></i>
-                                </div>
-
-                            </a>
-
-                        </div>
-
+                <a href="${discountURL}" class="shop-now-goshop-btn">
+                    <span class="text">${buttonText}</span>
+                    <div class="plus-icon">
+                        <i class="fa-sharp fa-regular fa-plus"></i>
                     </div>
+                    <div class="plus-icon">
+                        <i class="fa-sharp fa-regular fa-plus"></i>
+                    </div>
+                </a>
 
-                </div>
-
-            `;
-
+            </div>
+        </div>
+    </div>
+`;
         });
 
         wrapper.innerHTML = discountsHTML || `
@@ -1977,4 +1951,5 @@ if ("IntersectionObserver" in window) {
 
 });
 </script>
+
     {% endblock %}
