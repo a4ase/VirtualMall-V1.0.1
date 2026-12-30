@@ -2928,7 +2928,7 @@ def vendor_orders(request):
     elif selected_order_type == 'normal':
         orders = orders.filter(is_quotation_order=False)
     # Recent Orders - Latest 50 only
-    orders = orders[:50]
+    orders = orders[:20]
 
     paginator = Paginator(orders, 50)
     page_number = request.GET.get('page')
@@ -7192,6 +7192,8 @@ def vendor_banner_add(request):
                 ),
                 recipient_field='recipient'
             )
+            messages.success(request, "Banner submitted successfully. Waiting for admin approval.", extra_tags="banner")
+            return redirect('vendor_banner_list')
         except (ValueError, InvalidOperation, ValidationError) as e:
 
             messages.error(request, str(e),extra_tags="banner")

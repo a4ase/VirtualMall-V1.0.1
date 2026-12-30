@@ -1027,7 +1027,98 @@
     </div>
 </div>
 
+<div class="tab-pane fade" id="profile-tab-panes" role="tabpanel" aria-labelledby="profile-tabt" tabindex="0">
+    <div class="single-tab-content-shop-details">
+        <div class="product-details-review-product-style">
+            <div class="row g-4">
 
+                <!-- Left Side: Submit Review -->
+                <div class="col-lg-6">
+                    <div class="submit-review-area">
+                        <h5 class="title">Submit Your Review</h5>
+
+                        {% if booking.booking_status == 'completed' and booking.service %}
+                            {% if not review %}
+                                <div class="product-review-item mb-3 active">
+                                    <div class="review-product-heading" onclick="toggleReviewForm(this)">
+                                        <h6>{{ booking.service_name }}</h6>
+                                        <i class="fa-solid fa-chevron-down review-arrow"></i>
+                                    </div>
+
+                                    <div class="review-product-content" style="display:block;">
+                                        <form action="{% url 'submit_service_review' booking.booking_id %}" method="POST" class="single-product-review-form">
+                                            {% csrf_token %}
+
+                                            <div class="your-rating">
+                                                <span>Your Rating Of This Service :</span>
+                                                <div class="stars">
+                                                    {% for i in "12345" %}
+                                                        <input type="radio" name="rating" value="{{ forloop.counter }}" id="service_rating_{{ forloop.counter }}" required>
+                                                        <label for="service_rating_{{ forloop.counter }}">
+                                                            <i class="fa-solid fa-star"></i>
+                                                        </label>
+                                                    {% endfor %}
+                                                </div>
+                                            </div>
+
+                                            <div class="half-input-wrapper">
+                                                <div class="half-input">
+                                                    <input type="text" name="title" placeholder="Review Title">
+                                                </div>
+                                            </div>
+
+                                            <textarea name="body" placeholder="Write Your Review" required></textarea>
+
+                                            <button type="submit" class="rts-btn btn-primary">SUBMIT REVIEW</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <p>You have already submitted a review for this service.</p>
+                            {% endif %}
+                        {% else %}
+                            <p>You can submit a review after completing the service.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Right Side: Submitted Reviews -->
+                <div class="col-lg-6">
+                    <div class="submitted-reviews-area">
+                        <h5 class="title">Submitted Reviews</h5>
+
+                        {% if review %}
+                            <div class="submitted-review-item mb-3">
+                                <h6>{{ booking.service_name }}</h6>
+
+                                <div class="your-rating">
+                                    <span>Your Rating:</span>
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= review.rating %}
+                                            <i class="fa-solid fa-star" style="color:#ff9f00;"></i>
+                                        {% else %}
+                                            <i class="fa-regular fa-star"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+
+                                {% if review.title %}
+                                    <h6>{{ review.title }}</h6>
+                                {% endif %}
+
+                                <p>{{ review.body }}</p>
+                                <small>{{ review.get_status_display }}</small>
+                            </div>
+                        {% else %}
+                            <p>No reviews submitted yet.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
                         </div>
 
                     </div>

@@ -170,7 +170,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     const allProducts = `
         <div class="swiper-slide">
-            <a href="/shop/" class="single-category-one">
+            <a href="{% url 'categories' %}" class="single-category-one">
                 <img src="{% static 'landing/images/all_products.webp' %}" alt="All Products">
                 <p>All Products</p>
             </a>

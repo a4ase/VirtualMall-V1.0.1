@@ -142,7 +142,7 @@
                         <th>Category Slug</th>
                         <th>Icon</th>
                         <th>Services</th>
-                        <th>Display Order</th>
+                        <!-- <th>Display Order</th> -->
                         <th>Created On</th>
                         <th>Status</th>
                         <th class="no-sort"></th>
@@ -167,7 +167,7 @@
                             {% endif %}
                         </td>
                         <td>{{ category.services.count }}</td>
-                        <td>{{ category.order }}</td>
+                        <!-- <td>{{ category.order }}</td> -->
                         <td>{{ category.created_at|date:"d M Y" }}</td>
 
                         <td>
@@ -236,20 +236,20 @@
                                                    required>
                                         </div>
 
-                                        <div class="mb-3">
+                                        <!-- <div class="mb-3">
                                             <label class="form-label">Description</label>
                                             <textarea name="description"
                                                       class="form-control"
                                                       rows="3">{{ category.description }}</textarea>
-                                        </div>
+                                        </div> -->
 
-                                        <div class="mb-3">
+                                        <!-- <div class="mb-3">
                                             <label class="form-label">Display Order</label>
                                             <input type="number"
                                                    name="order"
                                                    value="{{ category.order }}"
                                                    class="form-control">
-                                        </div>
+                                        </div> -->
 
                                         <div class="mb-3">
                                             <label class="form-label">Category Icon</label>
@@ -362,22 +362,22 @@
                     </div>
 
                     <!-- Description -->
-                    <div class="mb-3">
+                    <!-- <div class="mb-3">
                         <label class="form-label">Description</label>
                         <textarea name="description"
                                   class="form-control"
                                   rows="3"
                                   placeholder="Enter description"></textarea>
-                    </div>
+                    </div> -->
 
                     <!-- Display Order -->
-                    <div class="mb-3">
+                    <!-- <div class="mb-3">
                         <label class="form-label">Display Order</label>
                         <input type="number"
                                name="order"
                                class="form-control"
                                value="0">
-                    </div>
+                    </div> -->
 
                     <!-- Icon -->
                     <div class="mb-3">

@@ -24,11 +24,11 @@
                 </button>
             {% endif %}
             {% if banner.display_status == 'Expired' %}
-                <button href="{% url 'vendor_banner_resubmit' banner.id %}"
+                <a href="{% url 'vendor_banner_resubmit' banner.id %}"
                     class="btn btn-sm btn-outline-primary">
                     <i class="bx bx-refresh me-1"></i>
                     Resubmit
-                </button>
+                </a>
             {% endif %}
             <button type="button"
                     class="btn btn-sm btn-outline-danger"
