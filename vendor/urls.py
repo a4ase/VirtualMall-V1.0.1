@@ -78,6 +78,7 @@ urlpatterns = [
     path('service-bookings/', views.vendor_bookings,              name='vendor_bookings'),
     path('vendor_all_service_bookings/',views.vendor_all_service_bookings, name='vendor_all_service_bookings'),
     path('service-booking/<str:booking_id>/', views.vendor_booking_detail,name='vendor_booking_detail'),
+    path('service-booking/<str:booking_id>/update-payment/',views.vendor_booking_payment_update,name='vendor_booking_payment_update'),
     path('service-booking/<str:booking_id>/edit/',views.vendor_booking_edit,   name='vendor_booking_edit'),
     path('service-booking/<str:booking_id>/cancel/',views.vendor_booking_cancel,name='vendor_booking_cancel'),
     path('service-bookings/export/',views.vendor_export_all_bookings,      name='vendor_export_all_bookings'),

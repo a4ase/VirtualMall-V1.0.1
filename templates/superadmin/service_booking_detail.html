@@ -960,521 +960,428 @@
     </div>
 
 
-    <!-- ADDITIONAL INFORMATION + ACTIONS -->
-    <div class="row mb-3 align-items-stretch">
 
-        <!-- ADDITIONAL INFORMATION -->
-        <div class="col-xl-8 col-lg-7 mb-3">
+<!-- ADDITIONAL INFORMATION + ACTIONS -->
+<div class="row mb-3 align-items-start align-items-stretch">
 
-            <div class="booking-detail-card h-100">
+    <!-- ADDITIONAL INFORMATION -->
+    <div class="col-xl-8 col-lg-7 mb-3">
 
-                <div class="detail-section-title">
-                    <i class="ti ti-file-text"></i>
-                    Additional Information
-                </div>
+        <div class="booking-detail-card">
 
-                <div class="booking-information-row">
-                    <div class="detail-label">Appointment Date</div>
-                    <div class="detail-value">
-                        {{ booking.service_date|date:"d M Y" }}
-                    </div>
-                </div>
+            <div class="detail-section-title">
+                <i class="ti ti-file-text"></i>
+                Additional Information
+            </div>
 
-                <div class="booking-information-row">
-                    <div class="detail-label">Appointment Time</div>
-                    <div class="detail-value">
-                        {{ booking.service_time|time:"h:i A" }}
-                    </div>
-                </div>
+            <div class="booking-information-row">
+                <div class="detail-label">Appointment Date</div>
+                <div class="detail-value">{{ booking.service_date|date:"d M Y" }}</div>
+            </div>
 
-                <div class="booking-information-row">
-                    <div class="detail-label">Payment Method</div>
-                    <div class="detail-value">
-                        {{ booking.get_payment_method_display|default:"—" }}
-                    </div>
-                </div>
+            <div class="booking-information-row">
+                <div class="detail-label">Appointment Time</div>
+                <div class="detail-value">{{ booking.service_time|time:"h:i A" }}</div>
+            </div>
 
-                <div class="booking-information-row">
-                    <div class="detail-label">Payment Status</div>
-                    <div class="detail-value">
-                        {{ booking.get_payment_status_display|default:"—" }}
-                    </div>
-                </div>
+            <div class="booking-information-row">
+                <div class="detail-label">Payment Method</div>
+                <div class="detail-value">{{ booking.get_payment_method_display|default:"—" }}</div>
+            </div>
 
-                {% if booking.customer_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Customer Note</div>
-                    <div class="detail-value">
-                        {{ booking.customer_note }}
-                    </div>
-                </div>
-                {% endif %}
+            <div class="booking-information-row">
+                <div class="detail-label">Payment Status</div>
+                <div class="detail-value">{{ booking.get_payment_status_display|default:"—" }}</div>
+            </div>
 
-                {% if booking.vendor_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Vendor Note</div>
-                    <div class="detail-value">
-                        {{ booking.vendor_note }}
-                    </div>
-                </div>
-                {% endif %}
+            {% if booking.customer_note %}
+            <div class="booking-information-row">
+                <div class="detail-label">Customer Note</div>
+                <div class="detail-value">{{ booking.customer_note }}</div>
+            </div>
+            {% endif %}
 
-                {% if booking.cancellation_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Cancellation Note</div>
-                    <div class="detail-value">
-                        {{ booking.cancellation_note }}
-                    </div>
-                </div>
-                {% endif %}
-                <!-- BOOKING AMOUNT & COMMISSION -->
-                <hr class="my-3">
+            {% if booking.vendor_note %}
+            <div class="booking-information-row">
+                <div class="detail-label">Vendor Note</div>
+                <div class="detail-value">{{ booking.vendor_note }}</div>
+            </div>
+            {% endif %}
 
-                <div class="row g-3">
+            {% if booking.cancellation_note %}
+            <div class="booking-information-row">
+                <div class="detail-label">Cancellation Note</div>
+                <div class="detail-value">{{ booking.cancellation_note }}</div>
+            </div>
+            {% endif %}
 
-                    <!-- BOOKING AMOUNT DETAILS -->
-                    <div class="{% if booking.booking_source == 'vendor' and booking.vendor %}col-md-6{% else %}col-12{% endif %}">
+            <!-- BOOKING AMOUNT & COMMISSION -->
+            <hr class="my-3">
 
-                        <div class="border rounded-3 p-3 h-100">
+            <div class="row g-3">
 
-                            <div class="detail-section-title mb-3">
-                                <i class="ti ti-receipt"></i>
-                                Booking Amount
-                            </div>
+                <!-- BOOKING AMOUNT -->
+                <div class="{% if booking.booking_source == 'vendor' and booking.vendor %}col-md-6{% else %}col-12{% endif %}">
+                    <div class="border rounded-3 p-3 h-100">
 
-                            <!-- SERVICE / PACKAGE PRICE -->
+                        <div class="detail-section-title mb-3">
+                            <i class="ti ti-receipt"></i>
+                            Booking Amount
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted small">
+                                {% if booking.package %}Package Price{% else %}Service Price{% endif %}
+                            </span>
+                            <strong>
+                                {% if booking.package %}
+                                    ₹{{ booking.package.amount|floatformat:2 }}
+                                {% else %}
+                                    ₹{{ booking.service.price|floatformat:2 }}
+                                {% endif %}
+                            </strong>
+                        </div>
+
+                        <hr class="my-2">
+
+                        <div class="mb-3">
+
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="text-muted small">
-                                    {% if booking.package %}
-                                        Package Price
-                                    {% else %}
-                                        Service Price
-                                    {% endif %}
-                                </span>
-
-                                <strong>
-                                    {% if booking.package %}
-                                        ₹{{ booking.package.amount|floatformat:2 }}
-                                    {% else %}
-                                        ₹{{ booking.service.price|floatformat:2 }}
-                                    {% endif %}
-                                </strong>
+                                <span class="text-muted small">Additional Charges</span>
+                                {% if booking.addon_amount and booking.addon_amount > 0 %}
+                                    <strong class="text-primary">₹{{ booking.addon_amount|floatformat:2 }}</strong>
+                                {% else %}
+                                    <strong class="text-muted">₹0.00</strong>
+                                {% endif %}
                             </div>
 
-                            <hr class="my-2">
-
-                            <!-- ADDITIONAL CHARGES -->
-                            <div class="mb-3">
-
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="text-muted small">Additional Charges</span>
-
-                                    {% if booking.addon_amount and booking.addon_amount > 0 %}
-                                        <strong class="text-primary">
-                                            ₹{{ booking.addon_amount|floatformat:2 }}
-                                        </strong>
-                                    {% else %}
-                                        <strong class="text-muted">₹0.00</strong>
+                            {% if booking.addon_amount and booking.addon_amount > 0 %}
+                            <div class="bg-light rounded-2 p-2">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <small class="text-muted">{{ booking.addon_reason|default:"No reason provided" }}</small>
+                                    {% if booking.booking_source != 'vendor' %}
+                                    <button type="button" class="btn btn-sm btn-light text-primary py-0"
+                                            data-bs-toggle="modal" data-bs-target="#addonAmountModal">
+                                        <i class="ti ti-edit"></i>
+                                    </button>
                                     {% endif %}
                                 </div>
-
-                                {% if booking.addon_amount and booking.addon_amount > 0 %}
-
-                                    <div class="bg-light rounded-2 p-2">
-
-                                        <div class="d-flex justify-content-between align-items-start gap-2">
-
-                                            <small class="text-muted">
-                                                {{ booking.addon_reason|default:"No reason provided" }}
-                                            </small>
-
-                                            {% if booking.booking_source != 'vendor' %}
-                                                <button type="button"
-                                                        class="btn btn-sm btn-light text-primary py-0"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#addonAmountModal">
-                                                    <i class="ti ti-edit"></i>
-                                                </button>
-                                            {% endif %}
-
-                                        </div>
-
-                                    </div>
-
-                                {% elif booking.booking_source != 'vendor' %}
-
-                                    <div class="text-end">
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-primary"
-                                                data-bs-toggle="modal"
-                                                data-bs-target="#addonAmountModal">
-                                            <i class="ti ti-plus me-1"></i>
-                                            Add Charge
-                                        </button>
-                                    </div>
-
-                                {% else %}
-
-                                    <small class="text-muted">No additional charges added.</small>
-
-                                {% endif %}
-
                             </div>
-
-                            <hr class="my-2">
-
-                            <!-- TOTAL -->
-                            <div class="d-flex justify-content-between align-items-center">
-                                <strong>Booking Total</strong>
-
-                                <h5 class="text-primary fw-bold mb-0">
-                                    ₹{{ display_total_amount|floatformat:2 }}
-                                </h5>
+                            {% elif booking.booking_source != 'vendor' %}
+                            <div class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        data-bs-toggle="modal" data-bs-target="#addonAmountModal">
+                                    <i class="ti ti-plus me-1"></i> Add Charge
+                                </button>
                             </div>
+                            {% else %}
+                            <small class="text-muted">No additional charges added.</small>
+                            {% endif %}
 
                         </div>
 
-                    </div>
-                    <!-- VENDOR COMMISSION DETAILS -->
-                    {% if booking.booking_source == 'vendor' and booking.vendor %}
-                    <div class="col-md-6">
+                        <hr class="my-2">
 
-                        <div class="border rounded-3 p-3 h-100">
-
-                            <div class="detail-section-title mb-3">
-                                <i class="ti ti-chart-pie"></i>
-                                Commission Details
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted small">Commission Rate</span>
-                                <strong>{{ display_commission_rate }}%</strong>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="text-muted small">Admin Commission</span>
-
-                                <strong class="text-danger">
-                                    ₹{{ display_admin_commission|floatformat:2 }}
-                                </strong>
-                            </div>
-
-                            <hr class="my-2">
-
-                            <div class="d-flex justify-content-between align-items-center">
-                                <strong>Vendor Amount</strong>
-
-                                <h5 class="text-success fw-bold mb-0">
-                                    ₹{{ display_vendor_amount|floatformat:2 }}
-                                </h5>
-                            </div>
-
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>Booking Total</strong>
+                            <h5 class="text-primary fw-bold mb-0">
+                                ₹{{ display_total_amount|floatformat:2 }}
+                            </h5>
                         </div>
 
                     </div>
-                    {% endif %}
-
                 </div>
+
+                <!-- VENDOR COMMISSION -->
+                {% if booking.booking_source == 'vendor' and booking.vendor %}
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+
+                        <div class="detail-section-title mb-3">
+                            <i class="ti ti-chart-pie"></i>
+                            Commission Details
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-muted small">Commission Rate</span>
+                            <strong>{{ display_commission_rate }}%</strong>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-muted small">Admin Commission</span>
+                            <strong class="text-danger">₹{{ display_admin_commission|floatformat:2 }}</strong>
+                        </div>
+
+                        <hr class="my-2">
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>Vendor Amount</strong>
+                            <h5 class="text-success fw-bold mb-0">
+                                ₹{{ display_vendor_amount|floatformat:2 }}
+                            </h5>
+                        </div>
+
+                    </div>
+                </div>
+                {% endif %}
 
             </div>
 
         </div>
+    </div>
 
-        <!-- ADDITIONAL INFORMATION -->
-        <!-- <div class="col-xl-8 col-lg-7 mb-3">
-
-            <div class="booking-detail-card h-100">
-
-                <div class="detail-section-title">
-                    <i class="ti ti-file-text"></i>
-                    Additional Information
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Appointment Date</div>
-                    <div class="detail-value">
-                        {{ booking.service_date|date:"d M Y" }}
-                    </div>
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Appointment Time</div>
-                    <div class="detail-value">
-                        {{ booking.service_time|time:"h:i A" }}
-                    </div>
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Payment Method</div>
-                    <div class="detail-value">
-                        {{ booking.get_payment_method_display|default:"—" }}
-                    </div>
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Payment Status</div>
-                    <div class="detail-value">
-                        {{ booking.get_payment_status_display|default:"—" }}
-                    </div>
-                </div>
-
-                {% if booking.customer_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Customer Note</div>
-                    <div class="detail-value">
-                        {{ booking.customer_note }}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if booking.vendor_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Vendor Note</div>
-                    <div class="detail-value">
-                        {{ booking.vendor_note }}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if booking.cancellation_note %}
-                <div class="booking-information-row">
-                    <div class="detail-label">Cancellation Note</div>
-                    <div class="detail-value">
-                        {{ booking.cancellation_note }}
-                    </div>
-                </div>
-                {% endif %}
-
-                {% if booking.booking_source == 'vendor' and booking.vendor %}
-
-                <hr>
-
-                <div class="detail-section-title mt-3">
-                    <i class="ti ti-percentage"></i>
-                    Vendor Commission Details
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Commission Rate</div>
-                    <div class="detail-value">
-                        {{ booking.commission_rate }}%
-                    </div>
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Admin Commission</div>
-                    <div class="detail-value text-success fw-semibold">
-                        ₹{{ booking.admin_commission|floatformat:2 }}
-                    </div>
-                </div>
-
-                <div class="booking-information-row">
-                    <div class="detail-label">Vendor Amount</div>
-                    <div class="detail-value fw-semibold">
-                        ₹{{ booking.vendor_amount|floatformat:2 }}
-                    </div>
-                </div>
-
-                {% endif %}
-
-            </div>
-
-        </div> -->
-
+    <!-- BOOKING ACTIONS + VENDOR DETAILS -->
+    <div class="col-xl-4 col-lg-5 mb-3 d-flex flex-column">
 
         <!-- BOOKING ACTIONS -->
-        <div class="col-xl-4 col-lg-5 mb-3">
+        <div class="booking-detail-card booking-action-card mb-3">
 
-            <div class="booking-detail-card booking-action-card h-100">
-
-                <div class="detail-section-title">
-                    <i class="ti ti-settings"></i>
-                    Booking Actions
-                </div>
-
-                <div class="booking-action-buttons">
-                    {% if is_admin_service %}
-                    <button type="button"
-                            class="btn btn-primary"
-                            data-bs-toggle="modal"
-                            data-bs-target="#updateProgressModal">
-
-                        <i class="ti ti-edit me-1"></i>
-                        Update Status
-                        <i class="ti ti-chevron-down ms-1"></i>
-
-                    </button>
-                    {% endif %}
-                    <button type="button"
-                            class="btn"
-                            style="background:#0F9688; color:#fff; border:1px solid #0F9688;"
-                            onclick="window.print()">
-
-                        <i class="ti ti-printer me-1"></i>
-                        Print
-
-                    </button>
-
-                    {% if booking.customer and booking.customer.phone %}
-                    <a href="tel:{{ booking.customer.phone }}"
-                       class="btn btn-success">
-
-                        <i class="ti ti-phone me-1"></i>
-                        Contact Customer
-
-                    </a>
-                    {% endif %}
-
-                </div>
-
+            <div class="detail-section-title">
+                <i class="ti ti-settings"></i>
+                Booking Actions
             </div>
 
+            <div class="booking-action-buttons">
+
+                {% if is_admin_service %}
+                <button type="button" class="btn btn-primary"
+                        data-bs-toggle="modal" data-bs-target="#updateProgressModal">
+                    <i class="ti ti-edit me-1"></i>
+                    Update Status
+                    <i class="ti ti-chevron-down ms-1"></i>
+                </button>
+                {% endif %}
+
+                <button type="button" class="btn"
+                        style="background:#0F9688;color:#fff;border:1px solid #0F9688;"
+                        onclick="window.print()">
+                    <i class="ti ti-printer me-1"></i> Print
+                </button>
+
+                {% if booking.customer and booking.customer.phone %}
+                <a href="tel:{{ booking.customer.phone }}" class="btn btn-success">
+                    <i class="ti ti-phone me-1"></i> Contact Customer
+                </a>
+                {% endif %}
+
+            </div>
         </div>
+
+<!-- VENDOR DETAILS -->
+{% if booking.booking_source == 'vendor' and booking.vendor %}
+<div class="booking-detail-card flex-grow-1">
+
+    <div class="detail-section-title">
+        <i class="ti ti-building-store"></i>
+        Vendor Details
+        <a href="{% url 'vendor_detail' booking.vendor.id %}"
+           class="ms-auto text-decoration-none"
+           style="font-size:12px;color:var(--od-blue);">
+            View <i class="ti ti-external-link"></i>
+        </a>
+    </div>
+
+    <div class="p-3">
+
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="od-vendor-avatar"
+                 style="width:44px;height:44px;min-width:44px;overflow:hidden;border-radius:50%;">
+                {% if booking.vendor.logo %}
+                    <img src="{{ booking.vendor.logo.url }}"
+                         alt="{{ booking.vendor.name }}"
+                         style="width:100%;height:100%;object-fit:cover;">
+                {% else %}
+                    {{ booking.vendor.name|first|upper }}
+                {% endif %}
+            </div>
+
+            <div>
+                <p class="od-customer-name mb-1">{{ booking.vendor.name }}</p>
+                <p class="od-customer-sub mb-0">
+                    {{ booking.vendor.shop_name|default:booking.vendor.email }}
+                </p>
+            </div>
+        </div>
+
+        {% if booking.vendor.email %}
+        <div class="od-info-row">
+            <span class="od-info-label"><i class="ti ti-mail"></i> Email</span>
+            <a href="mailto:{{ booking.vendor.email }}"
+               style="color:var(--od-blue);font-size:12px;">
+                {{ booking.vendor.email }}
+            </a>
+        </div>
+        {% endif %}
+
+        {% if booking.vendor.phone %}
+        <div class="od-info-row">
+            <span class="od-info-label"><i class="ti ti-phone"></i> Phone</span>
+            <span class="od-info-value">{{ booking.vendor.phone }}</span>
+        </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endif %}
 
     </div>
 
+</div>
 
-    <!-- RECENT ACTIVITY -->
-    <div class="booking-detail-card mb-3">
 
-        <div class="detail-section-title">
-            <i class="ti ti-history"></i>
-            Recent Activity
-        </div>
+<!-- RECENT ACTIVITY -->
+<div class="booking-detail-card mb-3">
 
-        <div class="booking-activity-list">
+    <div class="detail-section-title">
+        <i class="ti ti-history"></i>
+        Recent Activity
+    </div>
 
-            {% for progress in progress_updates %}
+    <div class="booking-activity-list">
 
-            <div class="booking-activity-item">
+        {% for progress in progress_updates %}
 
-                <!-- ROUND IMAGE ICON -->
-                {% if progress.image %}
+        <div class="booking-activity-item">
+<!-- PROGRESS IMAGES -->
+{% with extra_images=progress.images.all %}
+    {% if progress.image or extra_images %}
 
+        <div class="d-flex flex-wrap gap-2">
+
+            {% if progress.image %}
                 <button type="button"
                         class="booking-activity-image-button"
                         data-bs-toggle="modal"
                         data-bs-target="#activityImageModal"
                         data-image="{{ progress.image.url }}"
                         aria-label="View progress image">
-
-                    <img src="{{ progress.image.url }}"
-                         alt="Progress image">
-
+                    <img src="{{ progress.image.url }}" alt="Progress image">
                 </button>
+            {% endif %}
 
-                {% else %}
-
-                <div class="booking-activity-icon">
-
-                    {% if progress.booking_status == 'completed' %}
-                        <i class="ti ti-checks"></i>
-                    {% elif progress.booking_status == 'confirmed' %}
-                        <i class="ti ti-check"></i>
-                    {% elif progress.booking_status == 'in_progress' %}
-                        <i class="ti ti-refresh"></i>
-                    {% elif progress.booking_status == 'cancelled' or progress.booking_status == 'rejected' %}
-                        <i class="ti ti-x"></i>
-                    {% else %}
-                        <i class="ti ti-clock"></i>
-                    {% endif %}
-
-                </div>
-
-                {% endif %}
-
-
-                <!-- ACTIVITY DETAILS -->
-                <div class="booking-activity-content">
-
-                    <h6>
-                        Status changed to
-                        {{ progress.get_booking_status_display }}
-                    </h6>
-
-                    <small>
-                        {{ progress.created_at|date:"d M Y, h:i A" }}
-                    </small>
-
-                    {% if progress.description %}
-                        <p>{{ progress.description }}</p>
-                    {% endif %}
-
-                </div>
-
-            </div>
-
-            {% empty %}
-
-            <div class="text-center py-4">
-                <i class="ti ti-history fs-1 text-muted"></i>
-                <p class="text-muted mt-2 mb-0">
-                    No recent activity available.
-                </p>
-            </div>
-
+            {% for progress_image in extra_images %}
+                <button type="button"
+                        class="booking-activity-image-button"
+                        data-bs-toggle="modal"
+                        data-bs-target="#activityImageModal"
+                        data-image="{{ progress_image.image.url }}"
+                        aria-label="View progress image">
+                    <img src="{{ progress_image.image.url }}" alt="Progress image">
+                </button>
             {% endfor %}
 
         </div>
 
+    {% else %}
+
+        <div class="booking-activity-icon">
+            {% if progress.booking_status == 'completed' %}
+                <i class="ti ti-checks"></i>
+            {% elif progress.booking_status == 'confirmed' %}
+                <i class="ti ti-check"></i>
+            {% elif progress.booking_status == 'in_progress' %}
+                <i class="ti ti-refresh"></i>
+            {% elif progress.booking_status == 'cancelled' or progress.booking_status == 'rejected' %}
+                <i class="ti ti-x"></i>
+            {% else %}
+                <i class="ti ti-clock"></i>
+            {% endif %}
+        </div>
+
+    {% endif %}
+{% endwith %}
+
+            <!-- ACTIVITY DETAILS -->
+            <div class="booking-activity-content">
+
+                <h6>
+                    Status changed to {{ progress.get_booking_status_display }}
+                </h6>
+
+                <small>
+                    {{ progress.created_at|date:"d M Y, h:i A" }}
+                </small>
+
+                {% if progress.description %}
+                    <p>{{ progress.description }}</p>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="text-center py-4">
+            <i class="ti ti-history fs-1 text-muted"></i>
+            <p class="text-muted mt-2 mb-0">
+                No recent activity available.
+            </p>
+        </div>
+
+        {% endfor %}
+
     </div>
 
+</div>
 
-    <!-- PROGRESS IMAGE VIEW MODAL -->
-    <div class="modal fade"
-         id="activityImageModal"
-         tabindex="-1"
-         aria-hidden="true">
 
-        <div class="modal-dialog modal-dialog-centered booking-activity-image-modal">
+<!-- PROGRESS IMAGE VIEW MODAL -->
+<div class="modal fade"
+     id="activityImageModal"
+     tabindex="-1"
+     aria-hidden="true">
 
-            <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered booking-activity-image-modal">
 
-                <div class="modal-header">
-                    <h5 class="modal-title">Progress Image</h5>
+        <div class="modal-content">
 
-             <button type="button"
-        class="btn text-dark p-0"
-        data-bs-dismiss="modal"
-        aria-label="Close"
-        style="background:transparent; border:0; font-size:24px;">
-    <i class="ti ti-x"></i>
-</button>
-                </div>
+            <div class="modal-header">
+                <h5 class="modal-title">Progress Image</h5>
 
-                <div class="modal-body text-center">
-                    <img src=""
-                         id="activityFullImage"
-                         alt="Uploaded progress image">
-                </div>
+                <button type="button"
+                        class="btn text-dark p-0"
+                        data-bs-dismiss="modal"
+                        aria-label="Close"
+                        style="background:transparent; border:0; font-size:24px;">
+                    <i class="ti ti-x"></i>
+                </button>
+            </div>
 
+            <div class="modal-body text-center">
+                <img src=""
+                     id="activityFullImage"
+                     alt="Uploaded progress image">
             </div>
 
         </div>
 
     </div>
 
-    {% if is_admin_service %}
-    <!-- UPDATE PROGRESS MODAL -->
-    <div class="modal fade"
-         id="updateProgressModal"
-         tabindex="-1"
-         aria-labelledby="updateProgressModalLabel"
-         aria-hidden="true">
+</div>
 
-        <div class="modal-dialog modal-dialog-centered">
 
-            <div class="modal-content">
+{% if is_admin_service %}
+<!-- UPDATE PROGRESS MODAL -->
+<div class="modal fade"
+     id="updateProgressModal"
+     tabindex="-1"
+     aria-labelledby="updateProgressModalLabel"
+     aria-hidden="true">
 
-                <div class="modal-header bg-primary text-white">
+    <div class="modal-dialog modal-dialog-centered">
 
-                    <h5 class="modal-title text-white"
-                        id="updateProgressModalLabel">
-                        <i class="ti ti-edit me-2"></i>
-                        Update Progress
-                    </h5>
+        <div class="modal-content">
 
-                    <button type="button"
+            <div class="modal-header bg-primary text-white">
+
+                <h5 class="modal-title text-white"
+                    id="updateProgressModalLabel">
+                    <i class="ti ti-edit me-2"></i>
+                    Update Progress
+                </h5>
+
+                <button type="button"
                         class="btn text-white p-0"
                         data-bs-dismiss="modal"
                         aria-label="Close"
@@ -1482,120 +1389,124 @@
                     <i class="ti ti-x"></i>
                 </button>
 
+            </div>
+
+            <form method="POST"
+                  enctype="multipart/form-data"
+                  id="progressUpdateForm">
+
+                {% csrf_token %}
+
+                <input type="hidden" name="action" value="update_status">
+
+                <div class="modal-body">
+
+                    <!-- CURRENT STATUS -->
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Current Status
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <select name="booking_status"
+                                class="form-select"
+                                required>
+
+                            {% for value, label in booking_statuses %}
+                                {% if value == 'pending' or value == 'confirmed' or value == 'in_progress' or value == 'completed' %}
+                                    <option value="{{ value }}"
+                                        {% if booking.booking_status == value %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+                    <!-- DESCRIPTION -->
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Update Description / Remarks
+                            <span class="text-danger">*</span>
+                        </label>
+
+                        <textarea name="description"
+                                  class="form-control"
+                                  rows="4"
+                                  placeholder="Enter progress details..."
+                                  required></textarea>
+
+                    </div>
+
+                    <!-- IMAGE UPLOAD -->
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Upload Screenshot
+                            <span class="text-muted fw-normal">(Optional)</span>
+                        </label>
+
+                        <label for="progressImage"
+                               class="progress-upload-area w-100">
+
+                            <i class="ti ti-cloud-upload"></i>
+
+                            <p class="fw-semibold">
+                                Click to upload or drag &amp; drop
+                            </p>
+
+                            <small class="text-muted">
+                                PNG, JPG, JPEG (Max 5 MB)
+                            </small>
+
+                            <img id="progressImagePreview"
+                                 src=""
+                                 alt="Selected image preview"
+                                 hidden>
+
+                        </label>
+
+                        <input type="file"
+                               name="image"
+                               id="progressImage"
+                               accept="image/png,image/jpeg"
+                               class="d-none">
+
+                    </div>
+
                 </div>
 
-                <form method="POST"
-                      enctype="multipart/form-data"
-                      id="progressUpdateForm">
+                <div class="modal-footer">
 
-                    {% csrf_token %}
-<input type="hidden" name="action" value="update_status">
-                    <div class="modal-body">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">
+                        Cancel
+                    </button>
 
-                        <!-- CURRENT STATUS -->
-                        <div class="mb-3">
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="progressSubmitButton">
 
-                            <label class="form-label fw-semibold">
-                                Current Status
-                                <span class="text-danger">*</span>
-                            </label>
-                            <select name="booking_status"
-                                    class="form-select"
-                                    required>
+                        <i class="ti ti-refresh me-1"></i>
+                        Update Status
 
-                                {% for value, label in booking_statuses %}
-                                    {% if value == 'pending' or value == 'confirmed' or value == 'in_progress' or value == 'completed' %}
-                                        <option value="{{ value }}"
-                                            {% if booking.booking_status == value %}selected{% endif %}>
-                                            {{ label }}
-                                        </option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <!-- DESCRIPTION -->
-                        <div class="mb-3">
+                    </button>
 
-                            <label class="form-label fw-semibold">
-                                Update Description / Remarks
-                                <span class="text-danger">*</span>
-                            </label>
+                </div>
 
-                            <textarea name="description"
-                                      class="form-control"
-                                      rows="4"
-                                      placeholder="Enter progress details..."
-                                      required></textarea>
-
-                        </div>
-
-
-                        <!-- IMAGE UPLOAD -->
-                        <div class="mb-3">
-
-                            <label class="form-label fw-semibold">
-                                Upload Screenshot
-                                <span class="text-muted fw-normal">(Optional)</span>
-                            </label>
-
-                            <label for="progressImage"
-                                   class="progress-upload-area w-100">
-
-                                <i class="ti ti-cloud-upload"></i>
-
-                                <p class="fw-semibold">
-                                    Click to upload or drag &amp; drop
-                                </p>
-
-                                <small class="text-muted">
-                                    PNG, JPG, JPEG (Max 5 MB)
-                                </small>
-
-                                <img id="progressImagePreview"
-                                     src=""
-                                     alt="Selected image preview"
-                                     hidden>
-
-                            </label>
-
-                            <input type="file"
-                                   name="image"
-                                   id="progressImage"
-                                   accept="image/png,image/jpeg"
-                                   class="d-none">
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="modal-footer">
-
-                        <button type="button"
-                                class="btn btn-outline-secondary"
-                                data-bs-dismiss="modal">
-                            Cancel
-                        </button>
-
-                        <button type="submit"
-                                class="btn btn-primary"
-                                id="progressSubmitButton">
-
-                            <i class="ti ti-refresh me-1"></i>
-                            Update Status
-
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
+            </form>
 
         </div>
 
     </div>
-    {% endif %}
+
+</div>
+{% endif %}
 
 </div>
 

@@ -5035,10 +5035,6 @@ def update_order_status(request, id):
         if new_status == 'delivered' and not order.delivered_at:
             order.delivered_at = timezone.now()
 
-        # Existing COD delivery behavior
-        if new_status == 'delivered' and order.payment_method == 'cod':
-            order.payment_status = 'paid'
-            order.is_paid = True
 
         order.save()
 
@@ -5111,6 +5107,37 @@ def update_shipping(request, id):
         request,
         f'Shipping information updated to "{order.get_shipping_status_display()}".'
     )
+
+    return redirect('order_detail', id=id)
+
+@login_required(login_url='superadmin_login')
+@require_POST
+def update_payment_status(request, id):
+
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('superadmin_login')
+
+    note = request.POST.get('note', '').strip()
+
+    with transaction.atomic():
+        order = get_object_or_404(
+            Order_db.objects.select_for_update(),
+            id=id
+        )
+
+        if order.order_status != 'delivered' or order.payment_method != 'cod':
+            messages.error(request, 'Payment can only be updated for delivered COD orders.')
+            return redirect('order_detail', id=id)
+
+        if order.payment_status == 'paid':
+            messages.info(request, 'Payment is already marked as paid.')
+            return redirect('order_detail', id=id)
+
+        order.payment_status = 'paid'
+        order.is_paid = True
+        order.save(update_fields=['payment_status', 'is_paid'])
+
+    messages.success(request, 'COD payment marked as paid successfully.')
 
     return redirect('order_detail', id=id)
 
@@ -10115,10 +10142,7 @@ def service_booking_detail(request, pk):
     # OTHER DETAILS
     # ----------------------------------
 
-    progress_updates = booking.progress_updates.all().order_by(
-        'created_at',
-        'id'
-    )
+    progress_updates = booking.progress_updates.prefetch_related('images').order_by('created_at', 'id')
 
     context = {
         'booking': booking,

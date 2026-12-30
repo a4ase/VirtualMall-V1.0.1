@@ -2232,6 +2232,37 @@ def vendor_booking_detail(request, booking_id):
         context
     )
 
+
+@require_POST
+def vendor_booking_payment_update(request, booking_id):
+
+    vendor_id = request.session.get('vendor_id')
+    if not vendor_id:
+        return redirect('vendor_login')
+
+    vendor = get_object_or_404(Vendor_db, id=vendor_id)
+
+    booking = get_object_or_404(
+        ServiceBooking_db,
+        booking_id=booking_id,
+        vendor=vendor
+    )
+
+    if booking.booking_status != 'completed':
+        messages.error(request, "Only completed bookings can be marked as paid.")
+        return redirect('vendor_booking_detail', booking_id=booking_id)
+
+    if booking.payment_status == 'paid':
+        messages.info(request, "Payment is already marked as paid.")
+        return redirect('vendor_booking_detail', booking_id=booking_id)
+
+    booking.payment_status = 'paid'
+    booking.save(update_fields=['payment_status'])
+
+    messages.success(request, "Payment status updated successfully.")
+
+    return redirect('vendor_booking_detail', booking_id=booking_id)
+
 def vendor_booking_edit(request, booking_id):
 
     # Get vendor ID from session
@@ -2333,6 +2364,9 @@ def vendor_booking_edit(request, booking_id):
     # Update booking
     booking.booking_status = booking_status
     booking.vendor_note = vendor_note
+
+    if booking_status == 'completed' and old_status != 'completed':
+        booking.completed_at = timezone.now()
     booking.save()
     # Save status history only when status changes
     if old_status != booking_status:
@@ -7714,7 +7748,7 @@ def vendor_wallet(request):
     ).select_related(
         'customer', 'service'
     ).order_by('-completed_at')
-
+    
     # MONTHLY FILTER - SAME AS ADMIN PAYOUT LOGIC
     monthly_orders = all_orders.filter(
         created_at__date__gte=month_start,

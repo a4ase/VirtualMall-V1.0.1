@@ -84,6 +84,7 @@ urlpatterns = [
     path('orders/<int:id>/', views.order_detail, name='order_detail'),
     path('orders/<int:id>/update-status/', views.update_order_status, name='update_order_status'),
     path('orders/<int:id>/update-shipping/', views.update_shipping, name='update_shipping'),
+    path('orders/<int:id>/update-payment/', views.update_payment_status, name='update_payment_status'),
     
     path('sales-returns/', views.sales_return_list, name='sales_return_list'),
     path('sales-return/<int:pk>/update-status/',views.update_sales_return_status,name='update_sales_return_status'),

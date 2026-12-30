@@ -386,6 +386,13 @@ a.od-btn, a.od-link { text-decoration: none; }
         <i class="ti ti-edit"></i> Update Status
     </button>
 {% endif %}
+{% if order.order_status == 'delivered' and order.payment_method == 'cod' and order.payment_status != 'paid' %}
+    <button class="od-btn od-btn-primary od-btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#updatePaymentStatusModal">
+        <i class="ti ti-cash"></i> Update Payment Status
+    </button>
+{% endif %}
   </div>
 </div>
 
@@ -1362,6 +1369,87 @@ a.od-btn, a.od-link { text-decoration: none; }
       </form>
     </div>
   </div>
+</div>
+
+<!-- UPDATE PAYMENT STATUS MODAL -->
+<div class="modal fade" id="updatePaymentStatusModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius:14px;border:var(--od-border);">
+
+            <div class="modal-header" style="border-bottom:var(--od-border);padding:18px 20px;">
+                <h5 class="modal-title" style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;">
+                    <i class="ti ti-cash" style="color:var(--od-orange);"></i>
+                    Update Payment Status
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form method="post" action="{% url 'update_payment_status' order.id %}">
+                {% csrf_token %}
+
+                <div class="modal-body" style="padding:20px;">
+
+                    <!-- Current Payment Status -->
+                    <div class="mb-3">
+                        <label class="form-label" style="font-size:13px;font-weight:600;">
+                            Current Payment Status
+                        </label>
+                        <div>
+                            <span class="od-badge od-badge-{{ order.payment_status }}">
+                                {{ order.get_payment_status_display }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="mb-3">
+                        <label class="form-label" style="font-size:13px;font-weight:600;">
+                            Payment Method
+                        </label>
+                        <div class="form-control" style="font-size:13px;">
+                            Cash on Delivery
+                        </div>
+                    </div>
+
+                    <!-- New Payment Status -->
+                    <div class="mb-3">
+                        <label class="form-label" style="font-size:13px;font-weight:600;">
+                            Change Payment Status To
+                        </label>
+
+                        <select name="payment_status" class="form-select" style="font-size:13px;" required>
+                            <option value="paid">Paid</option>
+                        </select>
+                    </div>
+
+                    <!-- Note -->
+                    <div class="mb-0">
+                        <label class="form-label" style="font-size:13px;font-weight:600;">
+                            Note <span style="font-weight:400;color:var(--od-muted);">(optional)</span>
+                        </label>
+
+                        <textarea name="note" class="form-control" rows="3"
+                                  style="font-size:13px;"
+                                  placeholder="Add a note about this payment..."></textarea>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer" style="border-top:var(--od-border);padding:14px 20px;gap:8px;">
+
+                    <button type="button" class="od-btn od-btn-ghost" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="od-btn od-btn-primary">
+                        <i class="ti ti-check"></i> Update Payment
+                    </button>
+
+                </div>
+            </form>
+
+        </div>
+    </div>
 </div>
 
 <!-- Update Shipping Modal -->

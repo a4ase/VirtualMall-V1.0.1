@@ -373,7 +373,15 @@
         class="btn btn-sm btn-outline-secondary btn-shadow waves-effect">
             <i class="fi fi-rr-print me-2"></i>Print
         </a>
-
+{% if booking.booking_status == 'completed' and booking.payment_status != 'paid' %}
+    <button type="button"
+            class="btn btn-success btn-sm"
+            data-bs-toggle="modal"
+            data-bs-target="#paymentModal{{ booking.pk }}">
+        <i class="ti ti-cash me-1"></i>
+        Update Payment Status
+    </button>
+{% endif %}
         {% if booking.booking_status == 'pending' or booking.booking_status == 'confirmed' or booking.booking_status == 'in_progress' %}
 
             <!-- Edit Booking -->
@@ -386,13 +394,13 @@
             </button>
 
             <!-- Cancel Booking -->
-            <button type="button"
+            <!-- <button type="button"
                     class="btn btn-outline-danger btn-sm"
                     data-bs-toggle="modal"
                     data-bs-target="#cancelModal{{ booking.pk }}">
                 <i class="ti ti-x me-1"></i>
                 Cancel Booking
-            </button>
+            </button> -->
 
         {% endif %}
 
@@ -1237,15 +1245,26 @@
 {% endcomment %}
 
     <!-- Page Header -->
-    <div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
+<div class="app-page-head d-flex flex-wrap gap-3 align-items-center justify-content-between mb-4">
 
-        <h1 class="app-page-title">Service Booking Details</h1>
+    <h1 class="app-page-title">Service Booking Details</h1>
 
+    <div class="d-flex gap-2">
         <a href="{% url 'vendor_bookings' %}" class="btn btn-light btn-sm">
             <i class="bx bx-arrow-back me-1"></i> Back
         </a>
 
+        {% if booking.booking_status == 'completed' and booking.payment_status != 'paid' %}
+            <button type="button"
+                    class="btn btn-success btn-sm"
+                    data-bs-toggle="modal"
+                    data-bs-target="#paymentModal{{ booking.pk }}">
+                <i class="ti ti-cash me-1"></i> Update Payment Status
+            </button>
+        {% endif %}
     </div>
+
+</div>
 
 
     <!-- Summary Cards -->
@@ -2566,6 +2585,64 @@
         </div>
     </div>
 </div>
+
+{% if booking.booking_status == 'completed' and booking.payment_status != 'paid' %}
+<div class="modal fade" id="paymentModal{{ booking.pk }}"
+     tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content booking-progress-modal">
+
+            <form method="POST"
+                  action="{% url 'vendor_booking_payment_update' booking.booking_id %}">
+
+                {% csrf_token %}
+
+                <div class="modal-header px-4 py-3">
+                    <div>
+                        <h5 class="modal-title fw-bold mb-1">Update Payment Status</h5>
+                        <div class="text-muted small">
+                            Booking ID: {{ booking.booking_id }}
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="booking-status-summary">
+                        <div>
+                            <small class="text-muted d-block mb-1">Payment Status</small>
+                            <span class="fw-semibold">
+                                {{ booking.get_payment_status_display }}
+                            </span>
+                        </div>
+                        <span class="badge bg-success-subtle text-success">
+                            Completed
+                        </span>
+                    </div>
+
+                    <div class="mt-3">
+                        <label class="form-label fw-semibold">New Payment Status</label>
+                        <select name="payment_status" class="form-select" required>
+                            <option value="paid">Paid</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-footer px-4 py-3">
+                    <button type="button" class="btn btn-light px-4"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success px-4">
+                        <i class="ti ti-check me-1"></i> Mark as Paid
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- Activity Image Modal -->
 <div class="modal fade" id="activityImageModal" tabindex="-1">
