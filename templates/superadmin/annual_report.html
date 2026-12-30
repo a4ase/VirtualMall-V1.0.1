@@ -188,77 +188,6 @@
         </li>
     </ul>
 </div>
-<!-- Filters -->
-<div class="card">
-    <div class="card-body">
-
-        <form method="GET">
-            <div class="row g-2 align-items-end">
-
-                <!-- Year -->
-                <div class="col-md-3">
-                    <label class="form-label">Year</label>
-
-                    <div class="input-icon position-relative">
-                        <span class="input-icon-addon">
-                            <i class="ti ti-calendar text-gray-9"></i>
-                        </span>
-
-                        <select name="year" class="form-select ps-5">
-                            {% for year in years %}
-                                <option value="{{ year }}"
-                                    {% if selected_year == year %}selected{% endif %}>
-                                    {{ year }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Vendor -->
-                <div class="col-md-3">
-                    <label class="form-label">Vendor</label>
-
-                    <select name="vendor" class="form-select">
-                        <option value="">All Vendors</option>
-
-                        {% for vendor in vendors %}
-                            <option value="{{ vendor.id }}"
-                                {% if selected_vendor == vendor.id|stringformat:"s" %}
-                                    selected
-                                {% endif %}>
-                                {{ vendor }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <!-- Generate Report -->
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        Generate Report
-                    </button>
-                </div>
-
-                <!-- Excel Export -->
-                <div class="col-auto ms-auto">
-                    <button type="button"
-                            class="btn btn-outline-success"
-                            onclick="(function(){
-                                const params = new URLSearchParams(window.location.search);
-                                params.set('export', 'excel');
-                                window.location.href = window.location.pathname + '?' + params.toString();
-                            })()">
-
-                        <i class="ti ti-file-spreadsheet"></i> Excel
-                    </button>
-                </div>
-
-            </div>
-        </form>
-
-    </div>
-</div>
 
 <!-- Overall Summary -->
 <div class="mb-3">
@@ -337,6 +266,78 @@
                 </div>
             </div>
         </div>
+
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card">
+    <div class="card-body">
+
+        <form method="GET">
+            <div class="row g-2 align-items-end">
+
+                <!-- Year -->
+                <div class="col-md-3">
+                    <label class="form-label">Year</label>
+
+                    <div class="input-icon position-relative">
+                        <span class="input-icon-addon">
+                            <i class="ti ti-calendar text-gray-9"></i>
+                        </span>
+
+                        <select name="year" class="form-select ps-5">
+                            {% for year in years %}
+                                <option value="{{ year }}"
+                                    {% if selected_year == year %}selected{% endif %}>
+                                    {{ year }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Vendor -->
+                <div class="col-md-3">
+                    <label class="form-label">Vendor</label>
+
+                    <select name="vendor" class="form-select">
+                        <option value="">All Vendors</option>
+
+                        {% for vendor in vendors %}
+                            <option value="{{ vendor.id }}"
+                                {% if selected_vendor == vendor.id|stringformat:"s" %}
+                                    selected
+                                {% endif %}>
+                                {{ vendor }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Generate Report -->
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Generate Report
+                    </button>
+                </div>
+
+                <!-- Excel Export -->
+                <div class="col-auto ms-auto">
+                    <button type="button"
+                            class="btn btn-outline-success"
+                            onclick="(function(){
+                                const params = new URLSearchParams(window.location.search);
+                                params.set('export', 'excel');
+                                window.location.href = window.location.pathname + '?' + params.toString();
+                            })()">
+
+                        <i class="ti ti-file-spreadsheet"></i> Excel
+                    </button>
+                </div>
+
+            </div>
+        </form>
 
     </div>
 </div>

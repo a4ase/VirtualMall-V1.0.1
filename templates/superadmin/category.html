@@ -186,6 +186,7 @@
             <table class="table datatable">
                 <thead class="thead-light">
                     <tr>
+                        <th>Image</th>
                         <th>Category</th>
                         <th>Category Slug</th>
                         <th>Created On</th>
@@ -196,6 +197,18 @@
                 <tbody>
                     {% for category in categories %}
                     <tr>
+                        <td>
+                            {% if category.image %}
+                                <img src="{{ category.image.url }}"
+                                    alt="{{ category.name }}"
+                                    width="60"
+                                    height="50"
+                                    style="object-fit: cover; border-radius: 6px;">
+                            {% else %}
+                                <span class="text-muted">No Image</span>
+                            {% endif %}
+                        </td>
+
                         <td>{{ category.name }}</td>
                         <td>{{ category.slug }}</td>
                         <td>{{ category.created_at|date:"d M Y" }}</td>

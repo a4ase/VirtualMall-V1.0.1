@@ -164,51 +164,49 @@
 
                                         <div class="product-bottom-action">
 
-                                            <div class="cart-edits">
-                                                <div class="quantity-edit action-item">
+    <div class="cart-edits">
+        <div class="quantity-edit action-item">
 
-                                                    <button class="button">
-                                                        <i class="fal fa-minus minus"></i>
-                                                    </button>
+            <button type="button" class="button product-minus">
+                <i class="fal fa-minus minus"></i>
+            </button>
 
-                                                    <input type="text"
-                                                        class="input"
-                                                        value="{{ product.min_order_quantity|stringformat:'02d' }}"
-                                                        readonly>
+            <input type="text"
+                   class="input product-quantity"
+                   value="1"
+                   data-stock="{{ product.stock }}"
+                   readonly>
 
-                                                    <button class="button plus">
-                                                        +<i class="fal fa-plus plus"></i>
-                                                    </button>
+            <button type="button" class="button product-plus">
+                <i class="fal fa-plus plus"></i>
+            </button>
 
-                                                </div>
-                                            </div>
-
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-product-id="{{ product.id }}"
-   data-offer-source="{{ product.offer_source }}"
-   data-offer-id="{{ product.offer_id }}">
-
-    <div class="btn-text">Add to Cart</div>
-
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
+        </div>
     </div>
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+       data-product-id="{{ product.id }}"
+       data-offer-source="{{ product.offer_source }}"
+       data-offer-id="{{ product.offer_id }}">
 
+        <div class="btn-text">Add to Cart</div>
 
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
 
-                                            <a href="javascript:void(0);"
-                                            class="rts-btn btn-primary ml--20">
-                                                <i class="fa-light fa-heart"></i>
-                                            </a>
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+    </a>
 
-                                        </div>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary ml--20">
+        <i class="fa-light fa-heart"></i>
+    </a>
 
+</div>
                                         <div class="product-uniques">
 
                                             <span class="sku product-unipue mb--10">
@@ -777,31 +775,47 @@
 
                                             <div class="cart-counter-action">
 
-                                                <div class="quantity-edit">
-                                                    <input type="text"
-                                                        class="input"
-                                                        value="{{ related.min_order_quantity|default:1 }}"
-                                                        readonly>
-                                                </div>
+    <div class="quantity-edit">
 
-                                                <div class="button-wrapper-action">
-<a href="javascript:void(0);"
-   class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
-   data-offer-source="{{ related.offer_source }}"
-   data-offer-id="{{ related.offer_id }}"
-   data-product-id="{{ related.id }}">
+        <input type="text"
+               class="input product-quantity"
+               value="1"
+               data-stock="{{ related.stock }}"
+               readonly>
 
-    <div class="btn-text">Add</div>
+        <div class="button-wrapper-action">
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
+            <button type="button" class="button product-minus">
+                <i class="fa-regular fa-chevron-down"></i>
+            </button>
+
+            <button type="button" class="button product-plus">
+                <i class="fa-regular fa-chevron-up"></i>
+            </button>
+
+        </div>
+
     </div>
 
-    <div class="arrow-icon">
-        <i class="fa-regular fa-cart-shopping"></i>
-    </div>
-</a>
-                                                </div>
+    <a href="javascript:void(0);"
+       class="rts-btn btn-primary radious-sm with-icon add-to-cart-btn"
+       data-offer-source="{{ related.offer_source }}"
+       data-offer-id="{{ related.offer_id }}"
+       data-product-id="{{ related.id }}">
+
+        <div class="btn-text">Add</div>
+
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+
+        <div class="arrow-icon">
+            <i class="fa-regular fa-cart-shopping"></i>
+        </div>
+
+    </a>
+
+</div>
 
                                             </div>
 

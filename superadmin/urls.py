@@ -6,6 +6,8 @@ urlpatterns = [
     path('', views.superadmin_login, name='superadmin_login'),
     path('logout/', views.superadmin_logout, name='superadmin_logout'),
     path('home/', views.superadmin_home, name='home'),
+    path('profile/', views.admin_profile, name='admin_profile'),
+
 
     # --- User & Entity Management ---
     path('admin/', views.admin_list, name='admin_list'),

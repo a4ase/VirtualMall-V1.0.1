@@ -1036,6 +1036,7 @@ function updateHeaderCart(data) {
     );
 }
 
+
 // ADD PRODUCT TO CART
 $(document).off('click', '.add-to-cart-btn');
 
@@ -1046,15 +1047,37 @@ $(document).on('click', '.add-to-cart-btn', function (e) {
 
     var button = $(this);
     var productId = button.attr('data-product-id');
-var card = button.closest('.item-parent');
 
-if (!card.length) {
-    card = button.closest('.single-shopping-card-one');
-}
+    // GET QUANTITY INPUT
+    var quantityInput;
 
-var quantityInput = card.find('.quantity-edit .input');
+    // PRODUCT DETAIL MAIN PRODUCT
+    var productDetails = button.closest('.rts-product-details-section');
 
-var quantity = parseInt(quantityInput.val(), 10) || 1;
+    if (productDetails.length) {
+
+        quantityInput = productDetails
+            .find('.product-bottom-action .quantity-edit .product-quantity')
+            .first();
+
+    }
+
+    // SHOP / RELATED PRODUCTS
+    if (!quantityInput || !quantityInput.length) {
+
+        var card = button.closest('.item-parent');
+
+        if (!card.length) {
+            card = button.closest('.single-shopping-card-one');
+        }
+
+        quantityInput = card
+            .find('.quantity-edit .product-quantity')
+            .first();
+    }
+
+    var quantity = parseInt(quantityInput.val(), 10) || 1;
+
 
     if (!productId || button.data('cart-loading')) {
         return;
@@ -1080,27 +1103,29 @@ var quantity = parseInt(quantityInput.val(), 10) || 1;
             offer_id: button.attr('data-offer-id') || ''
         },
 
-        success: function (data) {
+        
+success: function (data) {
 
-            if (data.success) {
+    if (data.success) {
 
-                updateHeaderCart(data);
+        updateHeaderCart(data);
 
-                if (typeof window.showWishlistNotification === 'function') {
-                    window.showWishlistNotification(data.message);
-                }
+        if (typeof window.showWishlistNotification === 'function') {
+            window.showWishlistNotification(data.message);
+        }
 
-            } else {
+    } else {
 
-                if (typeof window.showWishlistNotification === 'function') {
-                    window.showWishlistNotification(
-                        data.message || 'Unable to add product to cart.'
-                    );
-                }
+        if (typeof window.showWishlistNotification === 'function') {
+            window.showWishlistNotification(
+                data.message || 'Unable to add product to cart.'
+            );
+        }
 
-            }
+    }
 
-        },
+},
+
 
         error: function (xhr) {
 
@@ -1108,7 +1133,6 @@ var quantity = parseInt(quantityInput.val(), 10) || 1;
 
             if (xhr.status === 401) {
 
-                // Retry cart action after successful login
                 window.pendingLoginAction = function () {
                     button.trigger('click');
                 };
@@ -1139,6 +1163,7 @@ var quantity = parseInt(quantityInput.val(), 10) || 1;
     });
 
 });
+
 
 
 // REMOVE PRODUCT FROM CART

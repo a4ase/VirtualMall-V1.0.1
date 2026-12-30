@@ -90,3 +90,4 @@ def cart_count(request):
         'header_cart_items': cart_items,
         'header_cart_total': cart_total,
     }
+

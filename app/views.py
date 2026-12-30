@@ -325,7 +325,6 @@ def index(request):
             status='approved',
             banner_type='priority',
             order_id=position,
-            payment_status__in=['paid', 'not_required'],
             start_date__lte=today,
             end_date__gte=today
         ).order_by(
@@ -345,6 +344,14 @@ def index(request):
     ).order_by('-created_at')
     # COMBINE PRIORITY + NORMAL
     home_banners = home_priority_banners + list(home_normal_banners)
+    # ACTIVE COLLECTIONS
+    collections = Collection_db.objects.filter(
+        created_by='admin',
+        vendor__isnull=True,
+        status='show'
+    ).filter(
+        Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
+    ).order_by('order_id')
     # ACTIVE DISCOUNTS
     # COMMON DISCOUNT FILTER
     valid_discounts = Discount.objects.filter(
@@ -388,6 +395,7 @@ def index(request):
         'top_banners':top_banners,
         'home_banners':home_banners,
         'discounts':discounts,
+        'collections' : collections,
     }
     return render(request, 'index.html', context)
 
@@ -3522,7 +3530,9 @@ def request_product_return(request, item_id):
     with transaction.atomic():
 
         order_item = get_object_or_404(
-            OrderItem_db.objects.select_for_update().select_related(
+            OrderItem_db.objects.select_for_update(
+                of=('self',)
+            ).select_related(
                 'order',
                 'product',
                 'vendor'
@@ -3744,4 +3754,29 @@ def banner_discount_items(request, banner_id):
     return render(request, 'discount_items.html', {
         'banner': banner, 'items': items, 'is_banner_details': True,
         'product_count': products.count(), 'service_count': services.count(),
+    })
+
+def collection_items(request, collection_id):
+    today = timezone.localdate()
+    today_name = today.strftime('%A')
+
+    collection = get_object_or_404(
+        Collection_db.objects.filter(
+            id=collection_id, created_by='admin',
+            vendor__isnull=True, status='show'
+        ).filter(
+            Q(expiry_date__isnull=True) | Q(expiry_date__gte=today)
+        )
+    )
+
+    items = list(collection.products.filter(
+        status='active', stock__gt=0, product_type='physical'
+    ).select_related('category', 'subcategory', 'unit', 'vendor'))
+
+    items = attach_latest_offers(items, 'product', today, today_name)
+
+    return render(request, 'collection_items.html', {
+        'collection': collection,
+        'items': items,
+        'item_type': 'product',
     })

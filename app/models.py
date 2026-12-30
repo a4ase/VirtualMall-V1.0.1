@@ -1666,6 +1666,7 @@ class Collection_db(models.Model):
         ('vendor', 'Vendor'),
     ) 
     name        = models.CharField(max_length=255)
+    description = models.TextField(null=True, blank=True)
     expiry_date = models.DateField(null=True, blank=True)
     order_id    = models.PositiveIntegerField(unique=True, null=True, blank=True)  
     image = WebPImageField(upload_to='collections/', null=True, blank=True)
@@ -1686,9 +1687,7 @@ class Collection_db(models.Model):
         blank=True,
         related_name='collections'
     )
-    products    = models.ManyToManyField(
-        'Product', blank=True, related_name='collections'
-    )
+    products    = models.ManyToManyField('Product', blank=True, related_name='collections')
     created_at  = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ['order_id', '-created_at']
@@ -1696,12 +1695,9 @@ class Collection_db(models.Model):
     def __str__(self):
         return self.name
 
-
 # service Booking
 
 from decimal import Decimal, ROUND_HALF_UP
-
-
 class ServiceBooking_db(models.Model):
 
     BOOKING_STATUS_CHOICES = (
@@ -2315,3 +2311,35 @@ class Banner_db(models.Model):
             self.approved_at = timezone.now()
 
         super().save(*args, **kwargs)
+
+class Notification_db(models.Model):
+    CATEGORY_CHOICES = (
+        ('registration', 'Registration'),
+        ('product', 'Product'),
+        ('service', 'Service'),
+        ('order', 'Order'),
+        ('booking', 'Booking'),
+        ('payment', 'Payment'),
+        ('refund', 'Refund'),
+        ('approval', 'Approval'),
+        ('review', 'Review'),
+        ('announcement', 'Announcement'),
+    )
+
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='admin_notifications', null=True, blank=True)
+    recipient_vendor = models.ForeignKey(Vendor_db, on_delete=models.CASCADE, related_name='vendor_notifications', null=True, blank=True)
+    recipient_customer = models.ForeignKey(Customer_db, on_delete=models.CASCADE, related_name='customer_notifications', null=True, blank=True)
+    title = models.CharField(max_length=255)
+    message = models.TextField()
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
+    target_url = models.CharField(max_length=500, blank=True)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
+
+    def __str__(self):
+        return self.title

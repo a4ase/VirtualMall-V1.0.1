@@ -71,6 +71,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'vendor.context_processors.vendor_context',
+                'app.context_processors.admin_notifications',
                 
                 'app.context_processors.header_categories',
                 'app.context_processors.wishlist_count',

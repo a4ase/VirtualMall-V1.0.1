@@ -29,6 +29,7 @@ urlpatterns = [
     path('search/', app_views.global_search, name='global_search'),
     path('categories/', app_views.categories_page, name='categories'),
     path('product/<slug:slug>/',app_views.product_detail,name='product_detail'),
+    path('collection/<int:collection_id>/', app_views.collection_items, name='collection_items'),
 
     path('cart/', app_views.cart, name='cart'),
     path('cart/add/', app_views.add_to_cart, name='add_to_cart'),

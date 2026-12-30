@@ -326,43 +326,91 @@
                         <a href="javascript:void(0);"><i class="ti ti-mail"></i><span class="badge rounded-pill">1</span></a>
                     </li> -->
 
-                    <!-- Notifications -->
-                    <li class="nav-item dropdown nav-item-box">
-                        <a href="javascript:void(0);" class="dropdown-toggle nav-link" data-bs-toggle="dropdown">
-                            <i class="ti ti-bell"></i>
-                        </a>
-                        <div class="dropdown-menu notifications">
-                            <div class="topnav-dropdown-header">
-                                <h5 class="notification-title">Notifications</h5>
-                                <a href="javascript:void(0)" class="clear-noti">Mark all as read</a>
+                   <!-- Notifications -->
+<li class="nav-item dropdown nav-item-box">
+    <a href="javascript:void(0);"
+       class="dropdown-toggle nav-link"
+       data-bs-toggle="dropdown">
+
+        <i class="ti ti-bell"></i>
+
+        {% if admin_unread_count > 0 %}
+        <span class="badge bg-danger rounded-pill">
+            {{ admin_unread_count }}
+        </span>
+        {% endif %}
+    </a>
+
+    <div class="dropdown-menu notifications">
+
+        <div class="topnav-dropdown-header">
+            <h5 class="notification-title">Notifications</h5>
+
+            <form method="POST"
+                  action="{% url 'mark_all_notifications_read' %}">
+                {% csrf_token %}
+                <button type="submit"
+                        class="clear-noti border-0 bg-transparent">
+                    Mark all as read
+                </button>
+            </form>
+        </div>
+
+        <div class="noti-content">
+            <ul class="notification-list">
+
+                {% for notification in admin_notifications %}
+                <li class="notification-message">
+                    <a href="{{ notification.target_url|default:'#' }}">
+                        <div class="media d-flex">
+                            <div class="media-body">
+                                <p class="noti-details">
+                                    <strong>{{ notification.title }}</strong>
+                                </p>
+
+                                <p class="noti-title">
+                                    {{ notification.message }}
+                                </p>
+
+                                <p class="noti-time">
+                                    {{ notification.created_at|timesince }} ago
+                                </p>
                             </div>
-                            <div class="noti-content">
-                                <ul class="notification-list">
-                                    <!-- <li class="notification-message">
-                                        <a href="javascript:void(0);">
-                                            <div class="media d-flex">
-                                                <span class="avatar flex-shrink-0">
-                                                    <img alt="Img" src="{% static 'images/avatar-13.jpg' %}">
-                                                </span>
-                                                <div class="flex-grow-1">
-                                                    <p class="noti-details"><span class="noti-title">James Kirwin</span> confirmed his order. Order No: #78901. Estimated delivery: 2 days</p>
-                                                    <p class="noti-time">4 mins ago</p>
-                                                </div>
-                                            </div>
-                                        </a>
-                                    </li> -->
-                                    
-                                </ul>
-                            </div>
-                            <div class="topnav-dropdown-footer d-flex align-items-center gap-3">
-                                <a href="#" class="btn btn-secondary btn-md w-100">Cancel</a>
-                                <a href="javascript:void(0);" class="btn btn-primary btn-md w-100">View all</a>
-                            </div>
+
+                            {% if not notification.is_read %}
+                            <span class="badge bg-primary">New</span>
+                            {% endif %}
                         </div>
-                    </li>
+                    </a>
+                </li>
+
+                {% empty %}
+                <li class="notification-message text-center p-3">
+                    No notifications yet
+                </li>
+                {% endfor %}
+
+            </ul>
+        </div>
+
+        <div class="topnav-dropdown-footer d-flex align-items-center gap-3">
+            <a href="javascript:void(0);"
+               class="btn btn-secondary btn-md w-100"
+               data-bs-dismiss="dropdown">
+                Close
+            </a>
+
+            <a href="#"
+               class="btn btn-primary btn-md w-100">
+                View all
+            </a>
+        </div>
+
+    </div>
+</li>
 
                     <li class="nav-item nav-item-box">
-                        <a href="javascript:void(0);"><i class="ti ti-settings"></i></a>
+                        <a href="{% url 'settings' %}"><i class="ti ti-settings"></i></a>
                     </li>
 
                     <!-- Profile -->
@@ -384,7 +432,7 @@
                                     <p>Admin</p>
                                 </div>
                             </div>
-                            <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-user-circle me-2"></i>My Profile</a>
+                            <a class="dropdown-item" href="{% url 'admin_profile' %}"><i class="ti ti-user-circle me-2"></i>My Profile</a>
                             <a class="dropdown-item" href="javascript:void(0);"><i class="ti ti-file-text me-2"></i>Reports</a>
                             <a class="dropdown-item" href="{% url 'settings' %}"><i class="ti ti-settings-2 me-2"></i>Settings</a>
                             <hr class="my-2">
@@ -404,8 +452,8 @@
                         <i class="fa fa-ellipsis-v"></i>
                     </a>
                     <div class="dropdown-menu dropdown-menu-right">
-                        <a class="dropdown-item" href="javascript:void(0);">My Profile</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Settings</a>
+                        <a class="dropdown-item" href="{% url 'admin_profile' %}">My Profile</a>
+                        <a class="dropdown-item" href="{% url 'settings' %}">Settings</a>
                         <a class="dropdown-item" 
                         href="#"
                         data-bs-toggle="modal"
@@ -467,7 +515,7 @@
                             <span class="notification-status-dot"></span>
                         </a>
                     </div>
-                    <div class="me-0"><a href="javascript:void(0);" class="btn btn-sm btn-icon bg-light"><i class="ti ti-settings"></i></a></div>
+                    <div class="me-0"><a href="{% url 'settings' %}" class="btn btn-sm btn-icon bg-light"><i class="ti ti-settings"></i></a></div>
                 </div>
             </div>
 
